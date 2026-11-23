@@ -149,6 +149,9 @@
 #include "utils/URIUtils.h"
 #include "utils/Variant.h"
 #include "utils/log.h"
+#ifdef HAVE_OPENXR
+#include "windowing/openxr/XrDiagnostics.h"
+#endif
 #include "video/PlayerController.h"
 #include "video/VideoLibraryQueue.h"
 #include "video/dialogs/GUIDialogVideoBookmarks.h"
@@ -2959,6 +2962,10 @@ void CApplication::PrintStartupLog()
               g_sysinfo.GetKernelVersionFull());
 
   CLog::Log(LOGINFO, "FFmpeg version/source: {}", av_version_info());
+
+#ifdef HAVE_OPENXR
+  KODI::WINDOWING::OPENXR::LogOpenXRStatus();
+#endif
 
   std::string cpuModel(CServiceBroker::GetCPUInfo()->GetCPUModel());
   if (!cpuModel.empty())

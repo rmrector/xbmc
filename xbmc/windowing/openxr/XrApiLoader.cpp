@@ -1,0 +1,224 @@
+/*
+ *  Copyright (C) 2026 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "XrApiLoader.h"
+
+#ifdef TARGET_WINDOWS
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
+using namespace KODI::WINDOWING::OPENXR;
+
+namespace
+{
+void* OpenLoaderLibrary()
+{
+#ifdef TARGET_WINDOWS
+  return LoadLibraryExW(L"openxr_loader.dll", nullptr, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+#elif defined(TARGET_DARWIN)
+  return dlopen("libopenxr_loader.dylib", RTLD_NOW | RTLD_LOCAL);
+#else
+  return dlopen("libopenxr_loader.so.1", RTLD_NOW | RTLD_LOCAL);
+#endif
+}
+
+void* FindSymbol(void* library, const char* name)
+{
+#ifdef TARGET_WINDOWS
+  return reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(library), name));
+#else
+  return dlsym(library, name);
+#endif
+}
+
+void CloseLoaderLibrary(void* library)
+{
+#ifdef TARGET_WINDOWS
+  FreeLibrary(static_cast<HMODULE>(library));
+#else
+  dlclose(library);
+#endif
+}
+
+template<typename Pfn>
+bool Resolve(PFN_xrGetInstanceProcAddr getProcAddr, XrInstance instance, const char* name, Pfn& fn)
+{
+  PFN_xrVoidFunction raw{nullptr};
+  if (XR_FAILED(getProcAddr(instance, name, &raw)) || !raw)
+    return false;
+  fn = reinterpret_cast<Pfn>(raw);
+  return true;
+}
+} // namespace
+
+CXrApiLoader::~CXrApiLoader()
+{
+  Unload();
+}
+
+bool CXrApiLoader::Load()
+{
+  if (m_library)
+    return true;
+
+  m_library = OpenLoaderLibrary();
+  if (!m_library)
+    return false;
+
+  m_fn.getInstanceProcAddr =
+      reinterpret_cast<PFN_xrGetInstanceProcAddr>(FindSymbol(m_library, "xrGetInstanceProcAddr"));
+  if (!m_fn.getInstanceProcAddr ||
+      !Resolve(m_fn.getInstanceProcAddr, XR_NULL_HANDLE, "xrCreateInstance", m_fn.createInstance))
+  {
+    Unload();
+    return false;
+  }
+  return true;
+}
+
+void CXrApiLoader::Unload()
+{
+  if (m_library)
+    CloseLoaderLibrary(m_library);
+  m_library = nullptr;
+  m_fn = {};
+}
+
+XrResult CXrApiLoader::CreateInstance(const XrInstanceCreateInfo* createInfo, XrInstance* instance)
+{
+  if (!m_fn.createInstance)
+    return XR_ERROR_RUNTIME_UNAVAILABLE;
+  return m_fn.createInstance(createInfo, instance);
+}
+
+XrResult CXrApiLoader::DestroyInstance(XrInstance instance)
+{
+  if (!m_fn.destroyInstance)
+    return XR_ERROR_HANDLE_INVALID;
+  return m_fn.destroyInstance(instance);
+}
+
+bool CXrApiLoader::BindInstance(XrInstance instance)
+{
+  if (!m_fn.getInstanceProcAddr)
+    return false;
+
+  const auto get = m_fn.getInstanceProcAddr;
+  return Resolve(get, instance, "xrDestroyInstance", m_fn.destroyInstance) &&
+         Resolve(get, instance, "xrGetInstanceProperties", m_fn.getInstanceProperties) &&
+         Resolve(get, instance, "xrCreateSession", m_fn.createSession) &&
+         Resolve(get, instance, "xrDestroySession", m_fn.destroySession) &&
+         Resolve(get, instance, "xrBeginSession", m_fn.beginSession) &&
+         Resolve(get, instance, "xrEndSession", m_fn.endSession) &&
+         Resolve(get, instance, "xrRequestExitSession", m_fn.requestExitSession) &&
+         Resolve(get, instance, "xrPollEvent", m_fn.pollEvent) &&
+         Resolve(get, instance, "xrWaitFrame", m_fn.waitFrame) &&
+         Resolve(get, instance, "xrBeginFrame", m_fn.beginFrame) &&
+         Resolve(get, instance, "xrEndFrame", m_fn.endFrame) &&
+         Resolve(get, instance, "xrCreateSwapchain", m_fn.createSwapchain) &&
+         Resolve(get, instance, "xrDestroySwapchain", m_fn.destroySwapchain) &&
+         Resolve(get, instance, "xrAcquireSwapchainImage", m_fn.acquireSwapchainImage) &&
+         Resolve(get, instance, "xrWaitSwapchainImage", m_fn.waitSwapchainImage) &&
+         Resolve(get, instance, "xrReleaseSwapchainImage", m_fn.releaseSwapchainImage);
+}
+
+PFN_xrVoidFunction CXrApiLoader::GetProcAddress(XrInstance instance, const char* name) const
+{
+  PFN_xrVoidFunction fn{nullptr};
+  if (!m_fn.getInstanceProcAddr || XR_FAILED(m_fn.getInstanceProcAddr(instance, name, &fn)))
+    return nullptr;
+  return fn;
+}
+
+XrResult CXrApiLoader::GetInstanceProperties(XrInstance instance, XrInstanceProperties* properties)
+{
+  if (!m_fn.getInstanceProperties)
+    return XR_ERROR_HANDLE_INVALID;
+  return m_fn.getInstanceProperties(instance, properties);
+}
+
+XrResult CXrApiLoader::CreateSession(XrInstance instance,
+                                     const XrSessionCreateInfo* createInfo,
+                                     XrSession* session)
+{
+  return m_fn.createSession(instance, createInfo, session);
+}
+
+XrResult CXrApiLoader::DestroySession(XrSession session)
+{
+  return m_fn.destroySession(session);
+}
+
+XrResult CXrApiLoader::BeginSession(XrSession session, const XrSessionBeginInfo* beginInfo)
+{
+  return m_fn.beginSession(session, beginInfo);
+}
+
+XrResult CXrApiLoader::EndSession(XrSession session)
+{
+  return m_fn.endSession(session);
+}
+
+XrResult CXrApiLoader::RequestExitSession(XrSession session)
+{
+  return m_fn.requestExitSession(session);
+}
+
+XrResult CXrApiLoader::PollEvent(XrInstance instance, XrEventDataBuffer* eventData)
+{
+  return m_fn.pollEvent(instance, eventData);
+}
+
+XrResult CXrApiLoader::WaitFrame(XrSession session,
+                                 const XrFrameWaitInfo* waitInfo,
+                                 XrFrameState* frameState)
+{
+  return m_fn.waitFrame(session, waitInfo, frameState);
+}
+
+XrResult CXrApiLoader::BeginFrame(XrSession session, const XrFrameBeginInfo* beginInfo)
+{
+  return m_fn.beginFrame(session, beginInfo);
+}
+
+XrResult CXrApiLoader::EndFrame(XrSession session, const XrFrameEndInfo* endInfo)
+{
+  return m_fn.endFrame(session, endInfo);
+}
+
+XrResult CXrApiLoader::CreateSwapchain(XrSession session,
+                                       const XrSwapchainCreateInfo* createInfo,
+                                       XrSwapchain* swapchain)
+{
+  return m_fn.createSwapchain(session, createInfo, swapchain);
+}
+
+XrResult CXrApiLoader::DestroySwapchain(XrSwapchain swapchain)
+{
+  return m_fn.destroySwapchain(swapchain);
+}
+
+XrResult CXrApiLoader::AcquireSwapchainImage(XrSwapchain swapchain,
+                                             const XrSwapchainImageAcquireInfo* acquireInfo,
+                                             uint32_t* index)
+{
+  return m_fn.acquireSwapchainImage(swapchain, acquireInfo, index);
+}
+
+XrResult CXrApiLoader::WaitSwapchainImage(XrSwapchain swapchain,
+                                          const XrSwapchainImageWaitInfo* waitInfo)
+{
+  return m_fn.waitSwapchainImage(swapchain, waitInfo);
+}
+
+XrResult CXrApiLoader::ReleaseSwapchainImage(XrSwapchain swapchain,
+                                             const XrSwapchainImageReleaseInfo* releaseInfo)
+{
+  return m_fn.releaseSwapchainImage(swapchain, releaseInfo);
+}

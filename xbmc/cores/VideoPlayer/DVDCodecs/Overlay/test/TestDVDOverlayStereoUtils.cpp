@@ -24,6 +24,7 @@ TEST(TestDVDOverlayStereoUtils, DetectsStereoscopicOutputModes)
   EXPECT_TRUE(IsStereoscopicOutputMode(RenderStereoMode::INTERLACED));
   EXPECT_TRUE(IsStereoscopicOutputMode(RenderStereoMode::CHECKERBOARD));
   EXPECT_TRUE(IsStereoscopicOutputMode(RenderStereoMode::MONO));
+  EXPECT_TRUE(IsStereoscopicOutputMode(RenderStereoMode::SEPARATE_EYES));
 }
 
 TEST(TestDVDOverlayStereoUtils, SelectsEyeForLeftRightSource)

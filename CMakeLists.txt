@@ -134,6 +134,7 @@ dependent_option(ENABLE_INTERNAL_NFS "Enable internal libnfs?")
 dependent_option(ENABLE_INTERNAL_PCRE2 "Enable internal pcre2?")
 dependent_option(ENABLE_INTERNAL_MARIADBCLIENT "Enable internal mariadb-c-connector?")
 dependent_option(ENABLE_INTERNAL_NLOHMANNJSON "Enable internal nlohmannjson?")
+dependent_option(ENABLE_INTERNAL_OPENXR "Enable internal OpenXR headers?")
 dependent_option(ENABLE_INTERNAL_SWIG "Enable internal swig?")
 dependent_option(ENABLE_INTERNAL_UDFREAD "Enable internal libudfread?")
 dependent_option(ENABLE_INTERNAL_XSLT "Enable internal libxslt?")
@@ -282,6 +283,7 @@ set(optional_deps Alsa>=1.0.27
                   MDNS
                   MicroHttpd>=0.9.40
                   NFS>=3.0.0
+                  OpenXR
                   Pipewire>=0.3.50
                   Plist
                   PulseAudio>=11.0.0
@@ -298,6 +300,8 @@ foreach(excludedep ${PLATFORM_OPTIONAL_DEPS_EXCLUDE})
   list(FILTER optional_deps EXCLUDE REGEX ${excludedep})
 endforeach()
 
+# OpenXR support is opt-in
+set(ENABLE_OPENXR OFF CACHE STRING "Enable OPENXR support?")
 # Check optional deps first, since their availability can influence required ones, e.g. ffmpeg
 core_optional_dep(${optional_deps})
 core_require_dep(${required_deps})

@@ -29,6 +29,9 @@ enum class RenderStereoMode
   MONO,
   COUNT,
 
+  // Each eye is rendered to its own target by the backend. Not user selectable.
+  SEPARATE_EYES = 101,
+
   // Pseudo modes
   AUTO = 100,
   UNDEFINED = 999,
