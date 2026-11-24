@@ -17,6 +17,7 @@ abstraction, architecture agreed before large implementation.
 | D7 | Stereo output modelled as a per-eye target, not by reusing `HARDWAREBASED` | Stereo today is two GUI passes into split viewports. |
 | D9 | XR backend is selected only by the `--vr` command-line flag (maps to the `openxr` windowing name) | Never auto-selected; settings UI deferred to Phase 5. |
 | D10 | The DX XR backend renders into swapchain images by redirecting `DX::DeviceResources` backbuffer/RTV to the acquired image, not by an offscreen copy | Renderers (incl. Phase 4 video) keep calling `GetBackBuffer()`; no extra copy per frame. |
+| D11 | While video is drawn in the GUI pass, video, subtitles and GUI are drawn into three swapchains and submitted as three quad layers, each `0.1 m` nearer than the one behind and the same size | Gives depth between them; the split points are `CWinSystemBase::SetRenderLayer` calls in `CRenderManager::Render`, a no-op on every other backend. |
 | D8 | XR input works around the pointer-hiding behaviour; no core change to `CMouseStat`/`CJoystickMonitor` | Keeps the first input PR out of core input code. Revisit only if the workaround proves insufficient. |
 
 ## 1a. Phase 1: stereo output (D7 detail)
@@ -88,8 +89,8 @@ Backend (`CWinSystemOpenXR`, `CXrD3D11Output`): derives from
 (never a fallback). The device is created on the runtime's adapter
 (`DeviceResources::LockAdapter`). `BeginRender` acquires a swapchain image
 and attaches it as the backbuffer; `PresentRenderImpl` executes the command
-list, releases the image, then runs wait/begin/end with one quad layer
-(opaque, LOCAL space, 2 m ahead, 3.2 m wide: placeholders until Phase 5
+list, releases the images, then runs wait/begin/end with the layers below
+(LOCAL space, 2 m ahead, 3.2 m wide: placeholders until Phase 5
 settings). Rendering happens before `xrWaitFrame`, which paces the loop.
 The swapchain follows the output size and is recreated when it changes.
 The desktop window is not presented while a session runs, and is used
@@ -97,13 +98,25 @@ normally when no runtime or session is available. Session destruction by
 the runtime abandons the swapchain and space handles instead of destroying
 them.
 
-Not done: verification on SteamVR, alpha/blend flags on the layer,
-`xrWaitFrame` timing feeding `GetVideoSync`, session-exit handling beyond
+Layers (D11): `CRenderManager::Render` calls `SetRenderLayer` with video,
+subtitles and GUI, in the order it draws them, only when the renderer draws
+in the GUI pass, full screen or not. The backend switches the backbuffer to
+that layer's image and clears it: opaque black for the video, transparent
+for the rest. When the video is not full screen the GUI layer already holds
+the window drawn so far, so only the video's rectangle is made transparent
+instead of clearing it. Subtitle and GUI layers use
+`BLEND_TEXTURE_SOURCE_ALPHA`; the DX GUI blend state (`SrcBlendAlpha ONE`,
+`DestBlendAlpha INV_SRC_ALPHA`) already writes premultiplied alpha, so the
+unpremultiplied flag is not set. Otherwise only the GUI layer exists. Layers
+not drawn in a frame are left out of the submitted frame. Screen captures
+taken from the backbuffer see only the layer that is attached at that time.
+
+Not done: verification on SteamVR, `xrWaitFrame` timing feeding `GetVideoSync`, session-exit handling beyond
 falling back to the desktop window, `--vr` help text.
 
 ## 2. Open decisions (need maintainer/user input)
 
-- Alpha handling: premultiplied vs unpremultiplied flag (decide after Phase 3 test).
+- Alpha handling: premultiplied alpha is assumed (see D11); confirm on SteamVR.
 
 ## 3. Layers and frame loop
 

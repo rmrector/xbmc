@@ -51,6 +51,14 @@ struct REFRESHRATE
   int   ResInfo_Index;
 };
 
+//! Parts of the picture that can be drawn into separate targets, from the back to the front.
+enum class RenderLayer
+{
+  VIDEO,
+  SUBTITLES,
+  GUI,
+};
+
 class CDPMSSupport;
 class CGraphicContext;
 class CRenderSystemBase;
@@ -284,6 +292,17 @@ public:
   virtual bool BeginGuiComposite(bool guiWillRender) { return false; }
   virtual void EndGuiComposite() {}
   virtual void CompositeGui() {}
+
+  /*!
+   * \brief Tells which part of the picture the following drawing belongs to.
+   *
+   * Called in the order video, subtitles, GUI while video is drawn in the GUI pass.
+   * Implementations may use a separate target for each; by default all of it goes to the same
+   * one.
+   * \param layer The layer drawn from now on.
+   * \param videoRect Where the video is shown, in screen coordinates.
+   */
+  virtual void SetRenderLayer(RenderLayer layer, const CRect& videoRect) {}
 
   // True when GUI is rendered to an FBO that is then color-transformed
   // (sRGB -> PQ/HLG) and composited against HDR video in that non-linear

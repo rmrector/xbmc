@@ -11,6 +11,7 @@
 #include "XrD3D11Output.h"
 #include "windowing/windows/WinSystemWin32DX.h"
 
+#include <array>
 #include <memory>
 
 namespace KODI::WINDOWING::OPENXR
@@ -33,11 +34,26 @@ public:
 
   bool BeginRender() override;
   void PresentRenderImpl(bool rendered) override;
+  void SetRenderLayer(RenderLayer layer, const CRect& videoRect) override;
 
 private:
+  struct Target
+  {
+    ID3D11Texture2D* texture{nullptr};
+    DXGI_FORMAT viewFormat{DXGI_FORMAT_UNKNOWN};
+  };
+
+  //! Acquires the layer's image if needed and renders into it from now on.
+  bool AttachLayer(XrLayerKind kind);
+
   CXrD3D11Output m_xr;
   bool m_xrAvailable{false};
+  //! True when this frame renders into the images of the headset session.
   bool m_xrAttached{false};
+  //! Images acquired for the current frame, by layer.
+  std::array<Target, XR_LAYER_COUNT> m_targets;
+  //! Layers drawn into during the current frame.
+  std::array<bool, XR_LAYER_COUNT> m_used{};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

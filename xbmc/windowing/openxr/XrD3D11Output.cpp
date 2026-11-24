@@ -20,6 +20,8 @@ namespace
 // Placeholder placement until the settings of a later phase exist.
 constexpr float QUAD_DISTANCE = 2.5f;
 constexpr float QUAD_WIDTH = 3.2f;
+// How much nearer each layer is than the one behind it.
+constexpr float QUAD_LAYER_STEP = 0.1f;
 } // namespace
 
 bool CXrD3D11Output::Initialize(LUID& adapterLuid)
@@ -111,13 +113,12 @@ void CXrD3D11Output::DestroySession()
   if (!m_session)
     return;
 
-  m_swapchain.reset();
+  for (auto& layer : m_layers)
+    layer = Layer{};
   if (m_space != XR_NULL_HANDLE)
     m_loader.DestroySpace(m_space);
   m_space = XR_NULL_HANDLE;
   m_session.reset();
-  m_images.clear();
-  m_hasImage = false;
 }
 
 void CXrD3D11Output::Shutdown()
@@ -132,12 +133,13 @@ void CXrD3D11Output::Shutdown()
 void CXrD3D11Output::ReleaseSessionChildren()
 {
   // The runtime destroys swapchains and spaces together with their session.
-  if (m_swapchain)
-    m_swapchain->Abandon();
-  m_swapchain.reset();
+  for (auto& layer : m_layers)
+  {
+    if (layer.swapchain)
+      layer.swapchain->Abandon();
+    layer = Layer{};
+  }
   m_space = XR_NULL_HANDLE;
-  m_images.clear();
-  m_hasImage = false;
 }
 
 void CXrD3D11Output::ProcessEvents()
@@ -156,7 +158,7 @@ void CXrD3D11Output::ProcessEvents()
   }
 }
 
-bool CXrD3D11Output::CreateSwapchain(int width, int height)
+bool CXrD3D11Output::CreateSwapchain(XrLayerKind kind, int width, int height)
 {
   uint32_t count = 0;
   XrResult result = m_loader.EnumerateSwapchainFormats(m_session->Get(), 0, &count, nullptr);
@@ -193,18 +195,20 @@ bool CXrD3D11Output::CreateSwapchain(int width, int height)
   if (XR_FAILED(m_binding.EnumerateImages(m_loader, swapchain->Get(), images)) || images.empty())
     return false;
 
-  m_swapchain = std::move(swapchain);
-  m_images = std::move(images);
-  m_viewFormat = GetD3D11RenderViewFormat(static_cast<DXGI_FORMAT>(format));
-  m_width = width;
-  m_height = height;
-  m_hasImage = false;
-  CLog::Log(LOGINFO, "OpenXR: swapchain {}x{}, format {}, {} images", width, height, format,
-            m_images.size());
+  Layer& layer = m_layers[static_cast<size_t>(kind)];
+  layer.swapchain = std::move(swapchain);
+  layer.images = std::move(images);
+  layer.viewFormat = GetD3D11RenderViewFormat(static_cast<DXGI_FORMAT>(format));
+  layer.width = width;
+  layer.height = height;
+  layer.hasImage = false;
+  CLog::Log(LOGINFO, "OpenXR: layer {} swapchain {}x{}, format {}, {} images",
+            static_cast<int>(kind), width, height, format, layer.images.size());
   return true;
 }
 
-bool CXrD3D11Output::AcquireImage(int width,
+bool CXrD3D11Output::AcquireImage(XrLayerKind kind,
+                                  int width,
                                   int height,
                                   ID3D11Texture2D*& texture,
                                   DXGI_FORMAT& viewFormat)
@@ -212,26 +216,33 @@ bool CXrD3D11Output::AcquireImage(int width,
   if (!IsRunning())
     return false;
 
-  if (!m_swapchain || width != m_width || height != m_height)
+  Layer& layer = m_layers[static_cast<size_t>(kind)];
+  if (!layer.swapchain || width != layer.width || height != layer.height)
   {
-    m_swapchain.reset();
-    if (!CreateSwapchain(width, height))
+    layer.swapchain.reset();
+    if (!CreateSwapchain(kind, width, height))
       return false;
   }
 
   uint32_t index = 0;
-  if (XR_FAILED(m_swapchain->Acquire(index)) || index >= m_images.size())
+  if (XR_FAILED(layer.swapchain->Acquire(index)) || index >= layer.images.size())
     return false;
 
-  texture = m_images[index];
-  viewFormat = m_viewFormat;
+  texture = layer.images[index];
+  viewFormat = layer.viewFormat;
   return true;
 }
 
-void CXrD3D11Output::ReleaseImage()
+void CXrD3D11Output::ReleaseImage(XrLayerKind kind)
 {
-  if (m_swapchain && m_swapchain->IsAcquired() && XR_SUCCEEDED(m_swapchain->Release()))
-    m_hasImage = true;
+  Layer& layer = m_layers[static_cast<size_t>(kind)];
+  if (layer.swapchain && layer.swapchain->IsAcquired() && XR_SUCCEEDED(layer.swapchain->Release()))
+    layer.hasImage = true;
+}
+
+void CXrD3D11Output::SetLayerVisible(XrLayerKind kind, bool visible)
+{
+  m_layers[static_cast<size_t>(kind)].visible = visible;
 }
 
 void CXrD3D11Output::SubmitFrame()
@@ -239,29 +250,37 @@ void CXrD3D11Output::SubmitFrame()
   if (!m_session)
     return;
 
-  if (!m_loggedFirstFrame && m_hasImage)
+  if (!m_loggedFirstFrame && m_layers[static_cast<size_t>(XrLayerKind::GUI)].hasImage)
   {
     CLog::Log(LOGINFO, "OpenXR: submitting the first frame");
     m_loggedFirstFrame = true;
   }
 
-  const GuiQuad quad = ComputeGuiQuad(QUAD_DISTANCE, QUAD_WIDTH, m_width, m_height);
-
   m_session->RunFrame(
       XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
       [&](const XrFrameState&, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
-        if (!m_hasImage || !m_swapchain)
-          return;
+        for (int i = 0; i < XR_LAYER_COUNT; ++i)
+        {
+          Layer& layer = m_layers[i];
+          if (!layer.visible || !layer.hasImage || !layer.swapchain)
+            continue;
 
-        m_quadLayer = {XR_TYPE_COMPOSITION_LAYER_QUAD};
-        m_quadLayer.space = m_space;
-        m_quadLayer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-        m_quadLayer.subImage.swapchain = m_swapchain->Get();
-        m_quadLayer.subImage.imageRect.extent = {m_width, m_height};
-        m_quadLayer.pose = quad.pose;
-        m_quadLayer.size = quad.size;
-        layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&m_quadLayer));
+          const GuiQuad quad = ComputeLayerQuad(static_cast<XrLayerKind>(i), QUAD_DISTANCE,
+                                                QUAD_WIDTH, QUAD_LAYER_STEP, layer.width,
+                                                layer.height);
+          layer.quad = {XR_TYPE_COMPOSITION_LAYER_QUAD};
+          // The GUI blend state writes premultiplied alpha.
+          if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
+            layer.quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+          layer.quad.space = m_space;
+          layer.quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+          layer.quad.subImage.swapchain = layer.swapchain->Get();
+          layer.quad.subImage.imageRect.extent = {layer.width, layer.height};
+          layer.quad.pose = quad.pose;
+          layer.quad.size = quad.size;
+          layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer.quad));
+        }
       });
 
   if (!m_session->IsCreated())

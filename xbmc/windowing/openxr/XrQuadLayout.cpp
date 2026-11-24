@@ -21,4 +21,14 @@ GuiQuad ComputeGuiQuad(float distance, float width, int guiWidth, int guiHeight)
   return quad;
 }
 
+GuiQuad ComputeLayerQuad(XrLayerKind kind,
+                         float distance,
+                         float width,
+                         float step,
+                         int guiWidth,
+                         int guiHeight)
+{
+  return ComputeGuiQuad(distance - step * static_cast<float>(kind), width, guiWidth, guiHeight);
+}
+
 } // namespace KODI::WINDOWING::OPENXR

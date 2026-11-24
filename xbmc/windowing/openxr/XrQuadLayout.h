@@ -28,4 +28,27 @@ struct GuiQuad
  */
 GuiQuad ComputeGuiQuad(float distance, float width, int guiWidth, int guiHeight);
 
+//! Layers of the picture, from the farthest to the nearest; also the order they are drawn in.
+enum class XrLayerKind
+{
+  VIDEO,
+  SUBTITLES,
+  GUI,
+};
+
+constexpr int XR_LAYER_COUNT = 3;
+
+/*!
+ * \brief Places one layer of the picture.
+ *
+ * The video sits at \p distance; each following layer is \p step meters nearer. All layers have
+ * the same size.
+ */
+GuiQuad ComputeLayerQuad(XrLayerKind kind,
+                         float distance,
+                         float width,
+                         float step,
+                         int guiWidth,
+                         int guiHeight);
+
 } // namespace KODI::WINDOWING::OPENXR

@@ -32,6 +32,33 @@ TEST(TestXrQuadLayout, HeightFollowsGuiAspect)
   EXPECT_FLOAT_EQ(square.size.height, 2.0f);
 }
 
+TEST(TestXrQuadLayout, VideoLayerIsAtTheGivenDistance)
+{
+  const GuiQuad video = ComputeLayerQuad(XrLayerKind::VIDEO, 2.0f, 3.2f, 0.1f, 1920, 1080);
+  const GuiQuad plain = ComputeGuiQuad(2.0f, 3.2f, 1920, 1080);
+
+  EXPECT_FLOAT_EQ(video.pose.position.z, plain.pose.position.z);
+  EXPECT_FLOAT_EQ(video.size.width, plain.size.width);
+}
+
+TEST(TestXrQuadLayout, NearerLayersAreCloserByTheStep)
+{
+  const GuiQuad subs = ComputeLayerQuad(XrLayerKind::SUBTITLES, 2.0f, 3.2f, 0.1f, 1920, 1080);
+  const GuiQuad gui = ComputeLayerQuad(XrLayerKind::GUI, 2.0f, 3.2f, 0.1f, 1920, 1080);
+
+  EXPECT_FLOAT_EQ(subs.pose.position.z, -1.9f);
+  EXPECT_FLOAT_EQ(gui.pose.position.z, -1.8f);
+}
+
+TEST(TestXrQuadLayout, AllLayersHaveTheSameSize)
+{
+  const GuiQuad video = ComputeLayerQuad(XrLayerKind::VIDEO, 2.0f, 3.2f, 0.1f, 1920, 1080);
+  const GuiQuad gui = ComputeLayerQuad(XrLayerKind::GUI, 2.0f, 3.2f, 0.1f, 1920, 1080);
+
+  EXPECT_FLOAT_EQ(gui.size.width, video.size.width);
+  EXPECT_FLOAT_EQ(gui.size.height, video.size.height);
+}
+
 TEST(TestXrQuadLayout, ZeroGuiWidthGivesEmptyHeight)
 {
   EXPECT_FLOAT_EQ(ComputeGuiQuad(2.0f, 3.0f, 0, 1080).size.height, 0.0f);

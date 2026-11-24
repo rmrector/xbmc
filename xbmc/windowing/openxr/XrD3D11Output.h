@@ -14,6 +14,7 @@
 #include "XrSession.h"
 #include "XrSwapchain.h"
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -24,7 +25,7 @@ namespace KODI::WINDOWING::OPENXR
  * \brief Presents Kodi's GUI as a quad layer in an OpenXR session using D3D11.
  *
  * Usage: Initialize() before the D3D11 device exists, CreateSession() once it does, then per
- * frame AcquireImage() / render / ReleaseImage() and SubmitFrame(). Everything that was
+ * frame AcquireImage() / render / ReleaseImage() for each layer in use and SubmitFrame(). Everything that was
  * created from the device must be released with DestroySession() before the device goes away.
  */
 class CXrD3D11Output
@@ -47,18 +48,36 @@ public:
   bool IsRunning() const { return m_session && m_session->GetState().IsRunning(); }
 
   /*!
-   * \brief Acquires the swapchain image to render the GUI into.
+   * \brief Acquires the swapchain image of a layer to render into.
    *
    * The swapchain is recreated when the size changes.
    */
-  bool AcquireImage(int width, int height, ID3D11Texture2D*& texture, DXGI_FORMAT& viewFormat);
-  void ReleaseImage();
+  bool AcquireImage(XrLayerKind kind,
+                    int width,
+                    int height,
+                    ID3D11Texture2D*& texture,
+                    DXGI_FORMAT& viewFormat);
+  void ReleaseImage(XrLayerKind kind);
+  //! Layers that are not visible are left out of the submitted frames.
+  void SetLayerVisible(XrLayerKind kind, bool visible);
 
-  //! Paces on the runtime and submits the GUI, reusing the last released image.
+  //! Paces on the runtime and submits the visible layers, reusing their last released images.
   void SubmitFrame();
 
 private:
-  bool CreateSwapchain(int width, int height);
+  struct Layer
+  {
+    std::unique_ptr<CXrSwapchain> swapchain;
+    std::vector<ID3D11Texture2D*> images;
+    DXGI_FORMAT viewFormat{DXGI_FORMAT_UNKNOWN};
+    int width{0};
+    int height{0};
+    bool hasImage{false};
+    bool visible{false};
+    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+  };
+
+  bool CreateSwapchain(XrLayerKind kind, int width, int height);
   void ReleaseSessionChildren();
 
   CXrApiLoader m_loader;
@@ -67,16 +86,9 @@ private:
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
 
   std::unique_ptr<CXrSession> m_session;
-  std::unique_ptr<CXrSwapchain> m_swapchain;
   XrSpace m_space{XR_NULL_HANDLE};
-  std::vector<ID3D11Texture2D*> m_images;
-  DXGI_FORMAT m_viewFormat{DXGI_FORMAT_UNKNOWN};
-  int m_width{0};
-  int m_height{0};
-  bool m_hasImage{false};
+  std::array<Layer, XR_LAYER_COUNT> m_layers;
   bool m_loggedFirstFrame{false};
-
-  XrCompositionLayerQuad m_quadLayer{XR_TYPE_COMPOSITION_LAYER_QUAD};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

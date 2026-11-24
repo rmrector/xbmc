@@ -8,7 +8,9 @@
 
 #include "WinSystemOpenXR.h"
 
+#include "guilib/GUITextureD3D.h"
 #include "utils/log.h"
+#include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
 
 #include <cmath>
@@ -64,22 +66,73 @@ bool CWinSystemOpenXR::BeginRender()
     return false;
 
   m_xrAttached = false;
+  m_targets.fill({});
+  m_used.fill(false);
   if (!m_xrAvailable || !m_xr.IsRunning())
     return true;
 
-  const auto size = m_deviceResources->GetOutputSize();
-  ID3D11Texture2D* texture{nullptr};
-  DXGI_FORMAT viewFormat{DXGI_FORMAT_UNKNOWN};
-  if (!m_xr.AcquireImage(static_cast<int>(std::lround(size.Width)),
-                         static_cast<int>(std::lround(size.Height)), texture, viewFormat))
-    return true;
-
-  if (m_deviceResources->AttachExternalBackBuffer(texture, viewFormat))
-    m_xrAttached = true;
-  else
-    m_xr.ReleaseImage();
-
+  m_xrAttached = AttachLayer(XrLayerKind::GUI);
   return true;
+}
+
+bool CWinSystemOpenXR::AttachLayer(XrLayerKind kind)
+{
+  const auto index = static_cast<size_t>(kind);
+  Target& target = m_targets[index];
+  if (!target.texture)
+  {
+    const auto size = m_deviceResources->GetOutputSize();
+    if (!m_xr.AcquireImage(kind, static_cast<int>(std::lround(size.Width)),
+                           static_cast<int>(std::lround(size.Height)), target.texture,
+                           target.viewFormat))
+    {
+      target = {};
+      return false;
+    }
+  }
+
+  if (!m_deviceResources->AttachExternalBackBuffer(target.texture, target.viewFormat))
+    return false;
+
+  m_used[index] = true;
+  return true;
+}
+
+void CWinSystemOpenXR::SetRenderLayer(RenderLayer layer, const CRect& videoRect)
+{
+  if (!m_xrAttached)
+    return;
+
+  XrLayerKind kind{XrLayerKind::GUI};
+  switch (layer)
+  {
+    case RenderLayer::VIDEO:
+      kind = XrLayerKind::VIDEO;
+      break;
+    case RenderLayer::SUBTITLES:
+      kind = XrLayerKind::SUBTITLES;
+      break;
+    case RenderLayer::GUI:
+      break;
+  }
+
+  if (!AttachLayer(kind))
+    return;
+
+  // Over a video that is not full screen the GUI has already drawn the rest of the window, so
+  // only the video's area is made transparent.
+  if (kind == XrLayerKind::GUI && !GetGfxContext().IsFullScreenVideo())
+  {
+    SetAlphaBlendEnable(false);
+    CGUITextureD3D::DrawQuad(videoRect, 0x00000000);
+    SetAlphaBlendEnable(true);
+    return;
+  }
+
+  // Only the video is opaque; what is drawn over it must leave it visible.
+  float clearColor[4] = {0.0f, 0.0f, 0.0f, kind == XrLayerKind::VIDEO ? 1.0f : 0.0f};
+  m_deviceResources->ClearRenderTarget(m_deviceResources->GetBackBuffer().GetRenderTarget(),
+                                       clearColor);
 }
 
 void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
@@ -95,9 +148,18 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   {
     m_deviceResources->FinishCommandList();
     m_deviceResources->DetachExternalBackBuffer();
-    m_xr.ReleaseImage();
     m_xrAttached = false;
   }
+
+  for (size_t i = 0; i < m_targets.size(); ++i)
+  {
+    const auto kind = static_cast<XrLayerKind>(i);
+    if (m_targets[i].texture)
+      m_xr.ReleaseImage(kind);
+    if (rendered && wasAttached)
+      m_xr.SetLayerVisible(kind, m_used[i]);
+  }
+  m_targets.fill({});
 
   m_xr.ProcessEvents();
   if (m_xr.IsRunning())

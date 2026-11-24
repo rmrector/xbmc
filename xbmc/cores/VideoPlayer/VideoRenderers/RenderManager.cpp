@@ -628,9 +628,20 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
   if (!gui && m_pRenderer->IsGuiLayer())
     return;
 
+  // video, subtitles and GUI can each get their own layer
+  const bool splitLayers = gui && m_pRenderer->IsGuiLayer();
+  CRect videoRect;
+
   bool presented = false;
   if (!gui || m_pRenderer->IsGuiLayer())
   {
+    if (splitLayers)
+    {
+      CRect srcRect, viewRect;
+      m_pRenderer->GetVideoRect(srcRect, videoRect, viewRect);
+      CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::VIDEO, videoRect);
+    }
+
     SPresent& m = m_Queue[m_presentsource];
 
     if( m.presentmethod == PRESENT_METHOD_BOB )
@@ -663,7 +674,11 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
     CRect src, dst, view;
     m_pRenderer->GetVideoRect(src, dst, view);
     m_overlays.SetVideoRect(src, dst, view);
+    if (splitLayers)
+      CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::SUBTITLES, dst);
     m_overlays.Render(m_presentsource);
+    if (splitLayers)
+      CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::GUI, dst);
 
     if (m_renderDebug)
     {
