@@ -135,11 +135,8 @@ age 0 while rendering to the headset, so every GUI pass is a full redraw
 (also required because swapchain images return in no fixed order).
 Costs: no partial redraws while in XR (Phase 7 power work).
 
-Depth magnitude uses the existing strength-based path in
-`UpdateCameraPosition` (default strength 5). The physical disparity formula
-is Phase 4. Stereoscopic video (SBS/TAB) needs the right pass even without
-GUI depth; Phase 4 must force it, since the fast path would otherwise show
-the left eye to both.
+Depth magnitude and the forced right pass for stereoscopic video were
+completed in Phase 4 (1e).
 
 Not done: verification on SteamVR/Frame (validation layer, frame time at
 90 Hz, sharpness, depth comfort), `xrWaitFrame` timing feeding
@@ -185,6 +182,36 @@ and `/user/gamepad`, and for each action its bound source paths with the
 runtime's localized names. The runtime reports the profile it chose among
 those we suggested, so a controller we suggest no bindings for is not
 listed. Dpad binding for Touch (`XR_EXT_dpad_binding`) is not used yet.
+
+## 1e. Phase 4: stereo video and physical skin depth (implemented; hardware verification pending)
+
+Deviation from the plan: no per-eye UV rect or squeezed-aspect math. With
+per-eye swapchains (1c) `CBaseRenderer::ManageRenderArea` already crops
+SBS/TAB per view, applies the cadence (eye swap) and keeps the aspect, so
+the video layer rendered once per eye is already correct. Half-SBS/TAB
+need nothing extra for the same reason. Adding pure UV/aspect functions
+would duplicate that logic.
+
+Stereo video: `CRenderManager::Render` marks the graphics context
+(`SetStereoFactorUsed`) when the picture's stereo mode maps to SBS/TAB, so
+the right pass is not skipped by the fast path. The video layer then
+shows up in both passes and is submitted as two eye-visibility quads
+(`ChooseEyeQuads`); 2D video keeps one BOTH quad.
+
+Skin depth: `UpdateCameraPosition` asks the backend
+(`CWinSystemBase::GetSeparateEyesShift`, default 0) for the left eye shift
+in pixels when the mode is `SEPARATE_EYES`; other modes keep the
+strength-based path. `ComputeGuiShiftPixels` (pure) implements
+`e * (1 / (1 - d*k) - 1) / meters_per_pixel` with `k = 0.3` and `d*k`
+clamped to 0.75 on the near side. `e` is half the distance between the
+views of `xrLocateViews` (`IXrApi::LocateViews`), refreshed each submitted
+frame; it starts at 32 mm and a failed or invalid locate keeps the last
+value. Quad width and distance are still the Phase 3 placeholders. The
+strength setting is not used in XR.
+
+Not done: 3D to 2D conversion, a setting for `k`, verification on
+SteamVR/Frame (comfort of depth values, 24p SBS/TAB test files, OSD over
+video).
 
 ## 2. Open decisions (need maintainer/user input)
 

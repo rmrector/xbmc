@@ -79,6 +79,23 @@ Re-verify any name before building on it.
 - `lookandfeel.stereostrength` defaults to 5, so `<depth>` controls separate
   without configuration.
 
+## 3b. Phase 4 findings
+
+- Per-eye crop, eye swap (cadence) and aspect for SBS/TAB are done by
+  `CBaseRenderer::ManageRenderArea` from the picture's stereo mode, using
+  `GetStereoView()`, whatever the GUI stereo mode is. The plan's UV rect
+  math is therefore not needed (DESIGN 1e).
+- `GetFlagsStereoMode(std::string)` (`RenderFlags.cpp`) maps the picture's
+  stereo mode string to flags; only `left_right`, `right_left`,
+  `top_bottom` and `bottom_top` are non-zero.
+- `UpdateCameraPosition` is the only place the skin depth factor becomes
+  pixels; `factor` is the `<depth>` value, the existing shift is
+  `factor * strength * scaleRes`.
+- Built and run standalone (MSVC, gtest): 8 new `TestXrDisparity` cases
+  pass. Not built: the full tree with the `WinSystem.h`/`GraphicContext`/
+  `RenderManager` changes, and the new `LocateViews` loader path against a
+  runtime.
+
 ## 4. Input recon (virtual joystick, no mouse)
 
 | Plan term | Real name / location | Notes |

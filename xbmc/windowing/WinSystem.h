@@ -304,6 +304,14 @@ public:
    */
   virtual void SetRenderLayer(RenderLayer layer, const CRect& videoRect) {}
 
+  /*!
+   * \brief Horizontal shift of the left eye image of a control with skin depth, for
+   *        RenderStereoMode::SEPARATE_EYES.
+   * \param factor The control's skin depth.
+   * \return Pixels in GUI coordinates; the right eye shifts the opposite way.
+   */
+  virtual float GetSeparateEyesShift(float factor) { return 0.0f; }
+
   // True when GUI is rendered to an FBO that is then color-transformed
   // (sRGB -> PQ/HLG) and composited against HDR video in that non-linear
   // space. Alpha blending assumes linear light; blending non-linear values

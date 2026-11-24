@@ -9,6 +9,7 @@
 #pragma once
 
 #include "XrApiLoader.h"
+#include "XrDisparity.h"
 #include "XrGraphicsBindingD3D11.h"
 #include "XrInput.h"
 #include "XrQuadLayout.h"
@@ -16,6 +17,7 @@
 #include "XrSwapchain.h"
 
 #include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <string>
@@ -77,6 +79,9 @@ public:
   //! Paces on the runtime and submits the visible layers, reusing their last released images.
   void SubmitFrame();
 
+  //! Left eye shift in pixels of a GUI control with skin depth, for a GUI \p guiWidth pixels wide.
+  float GetGuiShiftPixels(float depth, int guiWidth) const;
+
   //! Drains session events and submits a frame without touching input.
   void KeepAlive();
 
@@ -102,6 +107,7 @@ private:
 
   bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
   void ReleaseSessionChildren();
+  void UpdateEyeSeparation(XrTime displayTime);
 
   CXrApiLoader m_loader;
   CXrGraphicsBindingD3D11 m_binding;
@@ -117,6 +123,8 @@ private:
   XrSpace m_space{XR_NULL_HANDLE};
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   bool m_loggedFirstFrame{false};
+  //! Written by whichever thread submits a frame, read while rendering.
+  std::atomic<float> m_halfIpd{0.032f};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

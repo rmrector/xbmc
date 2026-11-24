@@ -202,6 +202,13 @@ public:
     calls.emplace_back("DestroySpace");
     return XR_SUCCESS;
   }
+  XrResult LocateViews(XrSession, const XrViewLocateInfo*, XrViewState*, uint32_t, uint32_t* count,
+                       XrView*) override
+  {
+    calls.emplace_back("LocateViews");
+    *count = 0;
+    return XR_SUCCESS;
+  }
   PFN_xrVoidFunction GetProcAddress(XrInstance, const char*) const override { return nullptr; }
 
   XrResult StringToPath(XrInstance, const char* name, XrPath* path) override

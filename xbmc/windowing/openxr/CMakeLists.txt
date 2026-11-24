@@ -2,6 +2,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES PeripheralBusOpenXR.cpp
               XrApiLoader.cpp
               XrDiagnostics.cpp
+              XrDisparity.cpp
               XrFrameLoop.cpp
               XrGamepadDriver.cpp
               XrInput.cpp
@@ -15,6 +16,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               PeripheralBusOpenXR.h
               XrApiLoader.h
               XrDiagnostics.h
+              XrDisparity.h
               XrFrameLoop.h
               XrGamepadDriver.h
               XrInput.h

@@ -40,6 +40,7 @@ public:
   void PresentRenderImpl(bool rendered) override;
   void SetRenderLayer(RenderLayer layer, const CRect& videoRect) override;
   void SetStereoMode(RenderStereoMode mode, RenderStereoView view) override;
+  float GetSeparateEyesShift(float factor) override;
   //! The images of a swapchain come back in no fixed order, so nothing of an earlier frame is kept.
   int GetBufferAge() override;
 

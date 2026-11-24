@@ -65,6 +65,12 @@ public:
                                         const XrReferenceSpaceCreateInfo* createInfo,
                                         XrSpace* space) = 0;
   virtual XrResult DestroySpace(XrSpace space) = 0;
+  virtual XrResult LocateViews(XrSession session,
+                               const XrViewLocateInfo* locateInfo,
+                               XrViewState* viewState,
+                               uint32_t capacity,
+                               uint32_t* count,
+                               XrView* views) = 0;
 
   virtual XrResult StringToPath(XrInstance instance, const char* name, XrPath* path) = 0;
   virtual XrResult PathToString(XrInstance instance,

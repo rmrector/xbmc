@@ -909,8 +909,13 @@ CRect CGraphicContext::GenerateAABB(const CRect &rect) const
 void CGraphicContext::UpdateCameraPosition(const CPoint &camera, const float &factor)
 {
   float stereoFactor = 0.f;
-  if (m_stereoMode != RenderStereoMode::OFF && m_stereoMode != RenderStereoMode::MONO &&
-      m_stereoView != RenderStereoView::OFF)
+  if (m_stereoMode == RenderStereoMode::SEPARATE_EYES && m_stereoView != RenderStereoView::OFF)
+  {
+    const float shift = CServiceBroker::GetWinSystem()->GetSeparateEyesShift(factor);
+    stereoFactor = m_stereoView == RenderStereoView::LEFT ? shift : -shift;
+  }
+  else if (m_stereoMode != RenderStereoMode::OFF && m_stereoMode != RenderStereoMode::MONO &&
+           m_stereoView != RenderStereoView::OFF)
   {
     RESOLUTION_INFO res = GetResInfo();
     RESOLUTION_INFO desktop = GetResInfo(RES_DESKTOP);

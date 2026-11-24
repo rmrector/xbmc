@@ -203,6 +203,12 @@ void CWinSystemOpenXR::SetStereoMode(RenderStereoMode mode, RenderStereoView vie
   AttachLayer(XrLayerKind::GUI);
 }
 
+float CWinSystemOpenXR::GetSeparateEyesShift(float factor)
+{
+  return m_xr.GetGuiShiftPixels(factor,
+                                static_cast<int>(std::lround(m_deviceResources->GetOutputSize().Width)));
+}
+
 int CWinSystemOpenXR::GetBufferAge()
 {
   return m_xrAttached ? 0 : CWinSystemWin32DX::GetBufferAge();

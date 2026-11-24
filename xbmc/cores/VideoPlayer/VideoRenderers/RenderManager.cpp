@@ -619,10 +619,12 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
 {
   CSingleExit exitLock(CServiceBroker::GetWinSystem()->GetGfxContext());
 
+  bool stereoVideo;
   {
     std::unique_lock lock(m_statelock);
     if (m_renderState != STATE_CONFIGURED)
       return;
+    stereoVideo = GetFlagsStereoMode(m_picture.stereoMode) != 0;
   }
 
   if (!gui && m_pRenderer->IsGuiLayer())
@@ -637,6 +639,10 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
   {
     if (splitLayers)
     {
+      // Stereoscopic video needs a separate right eye pass.
+      if (stereoVideo)
+        CServiceBroker::GetWinSystem()->GetGfxContext().SetStereoFactorUsed();
+
       CRect srcRect, viewRect;
       m_pRenderer->GetVideoRect(srcRect, videoRect, viewRect);
       CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::VIDEO, videoRect);

@@ -25,6 +25,8 @@ constexpr float QUAD_DISTANCE = 2.5f;
 constexpr float QUAD_WIDTH = 3.2f;
 // How much nearer each layer is than the one behind it.
 constexpr float QUAD_LAYER_STEP = 0.1f;
+// Skin depth to fraction of the screen distance; see ComputeGuiShiftPixels.
+constexpr float DEPTH_COMFORT = 0.3f;
 } // namespace
 
 bool CXrD3D11Output::Initialize(LUID& adapterLuid)
@@ -303,6 +305,30 @@ void CXrD3D11Output::SetLayerVisible(XrLayerKind kind, bool visible, bool perEye
   layer.perEye = perEye;
 }
 
+float CXrD3D11Output::GetGuiShiftPixels(float depth, int guiWidth) const
+{
+  return ComputeGuiShiftPixels(depth, {m_halfIpd, QUAD_WIDTH, guiWidth, DEPTH_COMFORT});
+}
+
+void CXrD3D11Output::UpdateEyeSeparation(XrTime displayTime)
+{
+  XrViewLocateInfo info{XR_TYPE_VIEW_LOCATE_INFO};
+  info.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+  info.displayTime = displayTime;
+  info.space = m_space;
+
+  XrViewState state{XR_TYPE_VIEW_STATE};
+  std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+  uint32_t count = 0;
+  if (XR_FAILED(m_loader.LocateViews(m_session->Get(), &info, &state, 2, &count, views.data())) ||
+      count != 2 || !(state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT))
+    return;
+
+  const float halfIpd = ComputeHalfIpd(views);
+  if (halfIpd > 0.0f)
+    m_halfIpd = halfIpd;
+}
+
 void CXrD3D11Output::SubmitFrame()
 {
   if (!m_session)
@@ -316,8 +342,10 @@ void CXrD3D11Output::SubmitFrame()
 
   m_session->RunFrame(
       XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
-      [&](const XrFrameState&, std::vector<const XrCompositionLayerBaseHeader*>& layers)
+      [&](const XrFrameState& frameState, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
+        UpdateEyeSeparation(frameState.predictedDisplayTime);
+
         for (int i = 0; i < XR_LAYER_COUNT; ++i)
         {
           Layer& layer = m_layers[i];

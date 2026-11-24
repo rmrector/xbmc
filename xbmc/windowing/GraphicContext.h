@@ -170,6 +170,8 @@ public:
   void RestoreStereoFactor();
   //! True if a control with a non-zero depth was rendered since ResetStereoFactorUsed().
   bool StereoFactorUsed() const { return m_stereoFactorUsed; }
+  //! Marks that the right eye differs from the left one, e.g. for stereoscopic video.
+  void SetStereoFactorUsed() { m_stereoFactorUsed = true; }
   void ResetStereoFactorUsed() { m_stereoFactorUsed = false; }
   /*! \brief Gets the depth information of the current transform matrix
    \param depthOffset adds an offset to the current depth
