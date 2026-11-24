@@ -1,0 +1,271 @@
+/*
+ *  Copyright (C) 2026 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "XrD3D11Output.h"
+
+#include "utils/log.h"
+
+#include <cstring>
+
+namespace KODI::WINDOWING::OPENXR
+{
+
+namespace
+{
+// Placeholder placement until the settings of a later phase exist.
+constexpr float QUAD_DISTANCE = 2.5f;
+constexpr float QUAD_WIDTH = 3.2f;
+} // namespace
+
+bool CXrD3D11Output::Initialize(LUID& adapterLuid)
+{
+  if (!m_loader.Load())
+  {
+    CLog::Log(LOGERROR, "OpenXR: loader not found");
+    return false;
+  }
+
+  const char* extension = m_binding.RequiredExtension();
+
+  XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
+  std::strncpy(createInfo.applicationInfo.applicationName, "Kodi",
+               XR_MAX_APPLICATION_NAME_SIZE - 1);
+  createInfo.applicationInfo.apiVersion = XR_API_VERSION_1_0;
+  createInfo.enabledExtensionCount = 1;
+  createInfo.enabledExtensionNames = &extension;
+
+  XrResult result = m_loader.CreateInstance(&createInfo, &m_instance);
+  if (XR_FAILED(result) || !m_loader.BindInstance(m_instance))
+  {
+    CLog::Log(LOGERROR, "OpenXR: unable to create an instance ({})", static_cast<int>(result));
+    Shutdown();
+    return false;
+  }
+
+  XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
+  systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
+  result = m_loader.GetSystem(m_instance, &systemInfo, &m_systemId);
+  if (XR_FAILED(result))
+  {
+    CLog::Log(LOGERROR, "OpenXR: no headset available ({})", static_cast<int>(result));
+    Shutdown();
+    return false;
+  }
+
+  XrGraphicsRequirementsD3D11KHR requirements;
+  result = m_binding.GetRequirements(m_loader, m_instance, m_systemId, requirements);
+  if (XR_FAILED(result))
+  {
+    CLog::Log(LOGERROR, "OpenXR: unable to query D3D11 requirements ({})",
+              static_cast<int>(result));
+    Shutdown();
+    return false;
+  }
+
+  adapterLuid = requirements.adapterLuid;
+  return true;
+}
+
+bool CXrD3D11Output::CreateSession(ID3D11Device* device)
+{
+  if (m_instance == XR_NULL_HANDLE || !device)
+    return false;
+
+  m_binding.SetDevice(device);
+
+  XrSessionCreateInfo sessionInfo{XR_TYPE_SESSION_CREATE_INFO};
+  sessionInfo.next = m_binding.SessionBinding();
+  sessionInfo.systemId = m_systemId;
+
+  m_session = std::make_unique<CXrSession>(m_loader, m_instance);
+  XrResult result = m_session->Create(sessionInfo);
+  if (XR_FAILED(result))
+  {
+    CLog::Log(LOGERROR, "OpenXR: unable to create a session ({})", static_cast<int>(result));
+    m_session.reset();
+    return false;
+  }
+
+  XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+  spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
+  spaceInfo.poseInReferenceSpace.orientation.w = 1.0f;
+  result = m_loader.CreateReferenceSpace(m_session->Get(), &spaceInfo, &m_space);
+  if (XR_FAILED(result))
+  {
+    CLog::Log(LOGERROR, "OpenXR: unable to create a reference space ({})",
+              static_cast<int>(result));
+    DestroySession();
+    return false;
+  }
+  CLog::Log(LOGINFO, "OpenXR: session created");
+  return true;
+}
+
+void CXrD3D11Output::DestroySession()
+{
+  if (!m_session)
+    return;
+
+  m_swapchain.reset();
+  if (m_space != XR_NULL_HANDLE)
+    m_loader.DestroySpace(m_space);
+  m_space = XR_NULL_HANDLE;
+  m_session.reset();
+  m_images.clear();
+  m_hasImage = false;
+}
+
+void CXrD3D11Output::Shutdown()
+{
+  DestroySession();
+  if (m_instance != XR_NULL_HANDLE)
+    m_loader.DestroyInstance(m_instance);
+  m_instance = XR_NULL_HANDLE;
+  m_loader.Unload();
+}
+
+void CXrD3D11Output::ReleaseSessionChildren()
+{
+  // The runtime destroys swapchains and spaces together with their session.
+  if (m_swapchain)
+    m_swapchain->Abandon();
+  m_swapchain.reset();
+  m_space = XR_NULL_HANDLE;
+  m_images.clear();
+  m_hasImage = false;
+}
+
+void CXrD3D11Output::ProcessEvents()
+{
+  if (!m_session)
+    return;
+
+  const bool wasRunning = IsRunning();
+  m_session->ProcessEvents();
+  if (wasRunning != IsRunning())
+    CLog::Log(LOGINFO, "OpenXR: session {}", IsRunning() ? "running" : "stopped");
+  if (!m_session->IsCreated())
+  {
+    CLog::Log(LOGINFO, "OpenXR: session ended");
+    ReleaseSessionChildren();
+  }
+}
+
+bool CXrD3D11Output::CreateSwapchain(int width, int height)
+{
+  uint32_t count = 0;
+  XrResult result = m_loader.EnumerateSwapchainFormats(m_session->Get(), 0, &count, nullptr);
+  if (XR_FAILED(result) || count == 0)
+    return false;
+
+  std::vector<int64_t> formats(count);
+  result = m_loader.EnumerateSwapchainFormats(m_session->Get(), count, &count, formats.data());
+  if (XR_FAILED(result))
+    return false;
+
+  const int64_t format = m_binding.ChooseSwapchainFormat(formats);
+  if (format == 0)
+  {
+    CLog::Log(LOGERROR, "OpenXR: the runtime offers no usable swapchain format");
+    return false;
+  }
+
+  XrSwapchainCreateInfo info{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+  info.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_SAMPLED_BIT;
+  info.format = format;
+  info.sampleCount = 1;
+  info.width = static_cast<uint32_t>(width);
+  info.height = static_cast<uint32_t>(height);
+  info.faceCount = 1;
+  info.arraySize = 1;
+  info.mipCount = 1;
+
+  auto swapchain = std::make_unique<CXrSwapchain>(m_loader);
+  if (XR_FAILED(swapchain->Create(m_session->Get(), info)))
+    return false;
+
+  std::vector<ID3D11Texture2D*> images;
+  if (XR_FAILED(m_binding.EnumerateImages(m_loader, swapchain->Get(), images)) || images.empty())
+    return false;
+
+  m_swapchain = std::move(swapchain);
+  m_images = std::move(images);
+  m_viewFormat = GetD3D11RenderViewFormat(static_cast<DXGI_FORMAT>(format));
+  m_width = width;
+  m_height = height;
+  m_hasImage = false;
+  CLog::Log(LOGINFO, "OpenXR: swapchain {}x{}, format {}, {} images", width, height, format,
+            m_images.size());
+  return true;
+}
+
+bool CXrD3D11Output::AcquireImage(int width,
+                                  int height,
+                                  ID3D11Texture2D*& texture,
+                                  DXGI_FORMAT& viewFormat)
+{
+  if (!IsRunning())
+    return false;
+
+  if (!m_swapchain || width != m_width || height != m_height)
+  {
+    m_swapchain.reset();
+    if (!CreateSwapchain(width, height))
+      return false;
+  }
+
+  uint32_t index = 0;
+  if (XR_FAILED(m_swapchain->Acquire(index)) || index >= m_images.size())
+    return false;
+
+  texture = m_images[index];
+  viewFormat = m_viewFormat;
+  return true;
+}
+
+void CXrD3D11Output::ReleaseImage()
+{
+  if (m_swapchain && m_swapchain->IsAcquired() && XR_SUCCEEDED(m_swapchain->Release()))
+    m_hasImage = true;
+}
+
+void CXrD3D11Output::SubmitFrame()
+{
+  if (!m_session)
+    return;
+
+  if (!m_loggedFirstFrame && m_hasImage)
+  {
+    CLog::Log(LOGINFO, "OpenXR: submitting the first frame");
+    m_loggedFirstFrame = true;
+  }
+
+  const GuiQuad quad = ComputeGuiQuad(QUAD_DISTANCE, QUAD_WIDTH, m_width, m_height);
+
+  m_session->RunFrame(
+      XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
+      [&](const XrFrameState&, std::vector<const XrCompositionLayerBaseHeader*>& layers)
+      {
+        if (!m_hasImage || !m_swapchain)
+          return;
+
+        m_quadLayer = {XR_TYPE_COMPOSITION_LAYER_QUAD};
+        m_quadLayer.space = m_space;
+        m_quadLayer.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
+        m_quadLayer.subImage.swapchain = m_swapchain->Get();
+        m_quadLayer.subImage.imageRect.extent = {m_width, m_height};
+        m_quadLayer.pose = quad.pose;
+        m_quadLayer.size = quad.size;
+        layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&m_quadLayer));
+      });
+
+  if (!m_session->IsCreated())
+    ReleaseSessionChildren();
+}
+
+} // namespace KODI::WINDOWING::OPENXR

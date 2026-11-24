@@ -15,6 +15,8 @@ abstraction, architecture agreed before large implementation.
 | D5 | GUI rendered offscreen via the existing `BeginGuiComposite/EndGuiComposite/CompositeGui` seam where possible | Already exists, upstream-accepted pattern. |
 | D6 | Video and GUI submitted as separate quad layers | Compositor resampling; per-eye layers. |
 | D7 | Stereo output modelled as a per-eye target, not by reusing `HARDWAREBASED` | Stereo today is two GUI passes into split viewports. |
+| D9 | XR backend is selected only by the `--vr` command-line flag (maps to the `openxr` windowing name) | Never auto-selected; settings UI deferred to Phase 5. |
+| D10 | The DX XR backend renders into swapchain images by redirecting `DX::DeviceResources` backbuffer/RTV to the acquired image, not by an offscreen copy | Renderers (incl. Phase 4 video) keep calling `GetBackBuffer()`; no extra copy per frame. |
 | D8 | XR input works around the pointer-hiding behaviour; no core change to `CMouseStat`/`CJoystickMonitor` | Keeps the first input PR out of core input code. Revisit only if the workaround proves insufficient. |
 
 ## 1a. Phase 1: stereo output (D7 detail)
@@ -65,10 +67,42 @@ mirrors.kodi.tv.
 Instance loss: the core flags it and destroys the session. Recreating the
 instance belongs to the future backend owner, not `CXrSession`.
 
+## 1c. Phase 3: D3D11 binding and GUI quad (in progress)
+
+Landed: `IXrApi` gained swapchain format/image enumeration, `GetSystem`,
+reference spaces and `GetProcAddress`; `ComputeGuiQuad` (pure quad
+placement); `IXrGraphicsBinding` and the D3D11 binding (requirements
+query, format choice, image enumeration); `DeviceResources::
+AttachExternalBackBuffer/DetachExternalBackBuffer`.
+
+Swapchain format: an sRGB format is preferred and the GUI is written
+through the UNORM view (`GetD3D11RenderViewFormat`), so the compositor
+decodes Kodi's gamma-encoded output. This needs the runtime to hand out
+typeless or otherwise cast-compatible textures; unverified, check on
+SteamVR in the backend step (`AttachExternalBackBuffer` returns false if
+the view cannot be created). The external texture must match the output
+size, so the backend sets the window/GUI resolution to the XR GUI size.
+
+Backend (`CWinSystemOpenXR`, `CXrD3D11Output`): derives from
+`CWinSystemWin32DX`, registered as `openxr` only when `--vr` was given
+(never a fallback). The device is created on the runtime's adapter
+(`DeviceResources::LockAdapter`). `BeginRender` acquires a swapchain image
+and attaches it as the backbuffer; `PresentRenderImpl` executes the command
+list, releases the image, then runs wait/begin/end with one quad layer
+(opaque, LOCAL space, 2 m ahead, 3.2 m wide: placeholders until Phase 5
+settings). Rendering happens before `xrWaitFrame`, which paces the loop.
+The swapchain follows the output size and is recreated when it changes.
+The desktop window is not presented while a session runs, and is used
+normally when no runtime or session is available. Session destruction by
+the runtime abandons the swapchain and space handles instead of destroying
+them.
+
+Not done: verification on SteamVR, alpha/blend flags on the layer,
+`xrWaitFrame` timing feeding `GetVideoSync`, session-exit handling beyond
+falling back to the desktop window, `--vr` help text.
+
 ## 2. Open decisions (need maintainer/user input)
 
-- Selection mechanism for the XR backend (CLI flag vs setting vs both).
-- Backbuffer indirection approach for DX renderers (see FINDINGS 2.4).
 - Alpha handling: premultiplied vs unpremultiplied flag (decide after Phase 3 test).
 
 ## 3. Layers and frame loop

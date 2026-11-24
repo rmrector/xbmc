@@ -34,7 +34,7 @@ public:
   //! Resolves the instance-level functions. Required before any IXrApi call.
   bool BindInstance(XrInstance instance);
   //! Resolves any OpenXR function by name. Pass XR_NULL_HANDLE for pre-instance functions.
-  PFN_xrVoidFunction GetProcAddress(XrInstance instance, const char* name) const;
+  PFN_xrVoidFunction GetProcAddress(XrInstance instance, const char* name) const override;
   XrResult GetInstanceProperties(XrInstance instance, XrInstanceProperties* properties);
 
   // IXrApi
@@ -62,6 +62,21 @@ public:
                               const XrSwapchainImageWaitInfo* waitInfo) override;
   XrResult ReleaseSwapchainImage(XrSwapchain swapchain,
                                  const XrSwapchainImageReleaseInfo* releaseInfo) override;
+  XrResult EnumerateSwapchainFormats(XrSession session,
+                                     uint32_t capacity,
+                                     uint32_t* count,
+                                     int64_t* formats) override;
+  XrResult EnumerateSwapchainImages(XrSwapchain swapchain,
+                                    uint32_t capacity,
+                                    uint32_t* count,
+                                    XrSwapchainImageBaseHeader* images) override;
+  XrResult GetSystem(XrInstance instance,
+                     const XrSystemGetInfo* getInfo,
+                     XrSystemId* systemId) override;
+  XrResult CreateReferenceSpace(XrSession session,
+                                const XrReferenceSpaceCreateInfo* createInfo,
+                                XrSpace* space) override;
+  XrResult DestroySpace(XrSpace space) override;
 
 private:
   struct Dispatch
@@ -84,6 +99,11 @@ private:
     PFN_xrAcquireSwapchainImage acquireSwapchainImage{nullptr};
     PFN_xrWaitSwapchainImage waitSwapchainImage{nullptr};
     PFN_xrReleaseSwapchainImage releaseSwapchainImage{nullptr};
+    PFN_xrEnumerateSwapchainFormats enumerateSwapchainFormats{nullptr};
+    PFN_xrEnumerateSwapchainImages enumerateSwapchainImages{nullptr};
+    PFN_xrGetSystem getSystem{nullptr};
+    PFN_xrCreateReferenceSpace createReferenceSpace{nullptr};
+    PFN_xrDestroySpace destroySpace{nullptr};
   };
 
   void* m_library{nullptr};

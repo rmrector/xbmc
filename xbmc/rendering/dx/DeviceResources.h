@@ -86,6 +86,23 @@ namespace DX
     void CreateBackBuffer();
     void ResizeBuffers();
 
+    /*!
+     * \brief Creates the device on the adapter with the given LUID, whatever monitor is used.
+     *
+     * Must be called before the device is created. Returns false if there is no such adapter.
+     */
+    bool LockAdapter(const LUID& luid);
+
+    /*!
+     * \brief Renders into an external texture instead of the swap chain buffer.
+     * \param texture Render target texture of the same size as the output.
+     * \param viewFormat Format of the render target view created on the texture.
+     * \return False if the texture cannot be used; the swap chain buffer stays in use.
+     */
+    bool AttachExternalBackBuffer(ID3D11Texture2D* texture, DXGI_FORMAT viewFormat);
+    //! Returns to rendering into the swap chain buffer.
+    void DetachExternalBackBuffer();
+
     bool SetFullScreen(bool fullscreen, RESOLUTION_INFO& res);
 
     // Apply display settings changes
@@ -138,6 +155,7 @@ namespace DX
       CBackBuffer() : CD3DTexture() {}
       void SetViewIdx(unsigned idx) { m_viewIdx = idx; }
       bool Acquire(ID3D11Texture2D* pTexture);
+      bool AcquireExternal(ID3D11Texture2D* pTexture, DXGI_FORMAT viewFormat);
     };
 
     HRESULT CreateSwapChain(DXGI_SWAP_CHAIN_DESC1 &desc, DXGI_SWAP_CHAIN_FULLSCREEN_DESC &fsDesc, IDXGISwapChain1 **ppSwapChain) const;
@@ -191,6 +209,7 @@ namespace DX
     Concurrency::critical_section m_resourceSection;
     std::vector<ID3DResource*> m_resources;
 
+    bool m_adapterLocked{false};
     bool m_stereoEnabled;
     bool m_bDeviceCreated;
     bool m_IsHDROutput;

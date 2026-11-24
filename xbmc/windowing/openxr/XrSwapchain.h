@@ -35,6 +35,13 @@ public:
   //! Does nothing when no image is acquired.
   XrResult Release();
 
+  //! Forgets the handle without calling the runtime, for when the session already destroyed it.
+  void Abandon()
+  {
+    m_swapchain = XR_NULL_HANDLE;
+    m_acquired = false;
+  }
+
   XrSwapchain Get() const { return m_swapchain; }
   bool IsAcquired() const { return m_acquired; }
 

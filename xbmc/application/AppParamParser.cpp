@@ -100,6 +100,10 @@ void CAppParamParser::ParseArg(const std::string &arg)
   }
   else if (arg == "-v" || arg == "--version")
     DisplayVersion();
+#ifdef HAVE_OPENXR
+  else if (arg == "--vr")
+    m_params->SetWindowing("openxr");
+#endif
   else if (arg == "--standalone")
     m_params->SetStandAlone(true);
   else if (arg == "-p" || arg == "--portable")

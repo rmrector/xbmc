@@ -49,6 +49,25 @@ public:
                                       const XrSwapchainImageWaitInfo* waitInfo) = 0;
   virtual XrResult ReleaseSwapchainImage(XrSwapchain swapchain,
                                          const XrSwapchainImageReleaseInfo* releaseInfo) = 0;
+  virtual XrResult EnumerateSwapchainFormats(XrSession session,
+                                             uint32_t capacity,
+                                             uint32_t* count,
+                                             int64_t* formats) = 0;
+  virtual XrResult EnumerateSwapchainImages(XrSwapchain swapchain,
+                                            uint32_t capacity,
+                                            uint32_t* count,
+                                            XrSwapchainImageBaseHeader* images) = 0;
+
+  virtual XrResult GetSystem(XrInstance instance,
+                             const XrSystemGetInfo* getInfo,
+                             XrSystemId* systemId) = 0;
+  virtual XrResult CreateReferenceSpace(XrSession session,
+                                        const XrReferenceSpaceCreateInfo* createInfo,
+                                        XrSpace* space) = 0;
+  virtual XrResult DestroySpace(XrSpace space) = 0;
+
+  //! Resolves an extension function, e.g. the graphics requirements query of a binding.
+  virtual PFN_xrVoidFunction GetProcAddress(XrInstance instance, const char* name) const = 0;
 };
 
 } // namespace KODI::WINDOWING::OPENXR

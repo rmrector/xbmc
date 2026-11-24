@@ -1,10 +1,15 @@
 if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES TestXrFrameLoop.cpp
+              TestXrQuadLayout.cpp
               TestXrSession.cpp
               TestXrSessionStateMachine.cpp
               TestXrSwapchain.cpp)
 
   set(HEADERS FakeXrApi.h)
+
+  if(WIN32)
+    list(APPEND SOURCES TestXrGraphicsBindingD3D11.cpp)
+  endif()
 
   core_add_test_library(windowing_openxr_test)
 endif()

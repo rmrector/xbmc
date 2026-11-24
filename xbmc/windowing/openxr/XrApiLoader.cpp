@@ -125,7 +125,12 @@ bool CXrApiLoader::BindInstance(XrInstance instance)
          Resolve(get, instance, "xrDestroySwapchain", m_fn.destroySwapchain) &&
          Resolve(get, instance, "xrAcquireSwapchainImage", m_fn.acquireSwapchainImage) &&
          Resolve(get, instance, "xrWaitSwapchainImage", m_fn.waitSwapchainImage) &&
-         Resolve(get, instance, "xrReleaseSwapchainImage", m_fn.releaseSwapchainImage);
+         Resolve(get, instance, "xrReleaseSwapchainImage", m_fn.releaseSwapchainImage) &&
+         Resolve(get, instance, "xrEnumerateSwapchainFormats", m_fn.enumerateSwapchainFormats) &&
+         Resolve(get, instance, "xrEnumerateSwapchainImages", m_fn.enumerateSwapchainImages) &&
+         Resolve(get, instance, "xrGetSystem", m_fn.getSystem) &&
+         Resolve(get, instance, "xrCreateReferenceSpace", m_fn.createReferenceSpace) &&
+         Resolve(get, instance, "xrDestroySpace", m_fn.destroySpace);
 }
 
 PFN_xrVoidFunction CXrApiLoader::GetProcAddress(XrInstance instance, const char* name) const
@@ -221,4 +226,39 @@ XrResult CXrApiLoader::ReleaseSwapchainImage(XrSwapchain swapchain,
                                              const XrSwapchainImageReleaseInfo* releaseInfo)
 {
   return m_fn.releaseSwapchainImage(swapchain, releaseInfo);
+}
+
+XrResult CXrApiLoader::EnumerateSwapchainFormats(XrSession session,
+                                                 uint32_t capacity,
+                                                 uint32_t* count,
+                                                 int64_t* formats)
+{
+  return m_fn.enumerateSwapchainFormats(session, capacity, count, formats);
+}
+
+XrResult CXrApiLoader::EnumerateSwapchainImages(XrSwapchain swapchain,
+                                                uint32_t capacity,
+                                                uint32_t* count,
+                                                XrSwapchainImageBaseHeader* images)
+{
+  return m_fn.enumerateSwapchainImages(swapchain, capacity, count, images);
+}
+
+XrResult CXrApiLoader::GetSystem(XrInstance instance,
+                                 const XrSystemGetInfo* getInfo,
+                                 XrSystemId* systemId)
+{
+  return m_fn.getSystem(instance, getInfo, systemId);
+}
+
+XrResult CXrApiLoader::CreateReferenceSpace(XrSession session,
+                                            const XrReferenceSpaceCreateInfo* createInfo,
+                                            XrSpace* space)
+{
+  return m_fn.createReferenceSpace(session, createInfo, space);
+}
+
+XrResult CXrApiLoader::DestroySpace(XrSpace space)
+{
+  return m_fn.destroySpace(space);
 }

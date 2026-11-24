@@ -73,6 +73,30 @@ bool DX::DeviceResources::CBackBuffer::Acquire(ID3D11Texture2D* pTexture)
   return true;
 }
 
+bool DX::DeviceResources::CBackBuffer::AcquireExternal(ID3D11Texture2D* pTexture,
+                                                       DXGI_FORMAT viewFormat)
+{
+  if (!pTexture)
+    return false;
+
+  CD3D11_RENDER_TARGET_VIEW_DESC viewDesc(D3D11_RTV_DIMENSION_TEXTURE2DARRAY, viewFormat, 0, 0, 1);
+  Microsoft::WRL::ComPtr<ID3D11RenderTargetView> view;
+  if (FAILED(DX::DeviceResources::Get()->GetD3DDevice()->CreateRenderTargetView(pTexture, &viewDesc,
+                                                                                &view)))
+  {
+    CLog::LogF(LOGERROR, "cannot create render target view for the external back buffer.");
+    return false;
+  }
+
+  Release();
+  if (!Acquire(pTexture))
+    return false;
+
+  m_format = viewFormat;
+  m_renderTargets[0] = std::move(view);
+  return true;
+}
+
 std::shared_ptr<DX::DeviceResources> DX::DeviceResources::Get()
 {
   static std::shared_ptr<DeviceResources> sDeviceResources(new DeviceResources);
@@ -107,6 +131,7 @@ void DX::DeviceResources::Release()
   DestroySwapChain();
 
   m_adapter = nullptr;
+  m_adapterLocked = false;
   m_dxgiFactory = nullptr;
   m_output = nullptr;
   m_deferrContext = nullptr;
@@ -539,6 +564,67 @@ void DX::DeviceResources::CreateBackBuffer()
   );
 
   m_deferrContext->RSSetViewports(1, &m_screenViewport);
+}
+
+bool DX::DeviceResources::LockAdapter(const LUID& luid)
+{
+  ComPtr<IDXGIFactory1> factory;
+  if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))))
+    return false;
+
+  ComPtr<IDXGIAdapter1> adapter;
+  for (UINT i = 0; factory->EnumAdapters1(i, adapter.ReleaseAndGetAddressOf()) !=
+                   DXGI_ERROR_NOT_FOUND;
+       ++i)
+  {
+    DXGI_ADAPTER_DESC desc;
+    adapter->GetDesc(&desc);
+    if (desc.AdapterLuid.LowPart == luid.LowPart && desc.AdapterLuid.HighPart == luid.HighPart)
+    {
+      m_adapter = adapter;
+      m_adapterLocked = true;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool DX::DeviceResources::AttachExternalBackBuffer(ID3D11Texture2D* texture, DXGI_FORMAT viewFormat)
+{
+  if (!m_bDeviceCreated || !texture || !m_d3dDepthStencilView)
+    return false;
+
+  D3D11_TEXTURE2D_DESC desc;
+  texture->GetDesc(&desc);
+  if (desc.Width != static_cast<UINT>(lround(m_outputSize.Width)) ||
+      desc.Height != static_cast<UINT>(lround(m_outputSize.Height)))
+  {
+    CLog::LogF(LOGERROR, "external back buffer size {}x{} does not match output size {}x{}",
+               desc.Width, desc.Height, lround(m_outputSize.Width), lround(m_outputSize.Height));
+    return false;
+  }
+
+  if (!m_backBufferTex.AcquireExternal(texture, viewFormat))
+    return false;
+
+  m_deferrContext->OMSetRenderTargets(1, m_backBufferTex.GetAddressOfRTV(),
+                                      m_d3dDepthStencilView.Get());
+  return true;
+}
+
+void DX::DeviceResources::DetachExternalBackBuffer()
+{
+  if (!m_bDeviceCreated || !m_swapChain)
+    return;
+
+  ComPtr<ID3D11Texture2D> backBuffer;
+  if (FAILED(m_swapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer))))
+    return;
+
+  m_backBufferTex.Release();
+  if (m_backBufferTex.Acquire(backBuffer.Get()))
+    m_deferrContext->OMSetRenderTargets(1, m_backBufferTex.GetAddressOfRTV(),
+                                        m_d3dDepthStencilView.Get());
 }
 
 HRESULT DX::DeviceResources::CreateSwapChain(DXGI_SWAP_CHAIN_DESC1& desc, DXGI_SWAP_CHAIN_FULLSCREEN_DESC& fsDesc, IDXGISwapChain1** ppSwapChain) const
@@ -1063,8 +1149,8 @@ void DX::DeviceResources::HandleOutputChange(const std::function<bool(DXGI_OUTPU
         output.As(&m_output);
         m_outputDesc = outputDesc;
         // check if adapter is changed
-        if (currentDesc.AdapterLuid.HighPart != foundDesc.AdapterLuid.HighPart
-          || currentDesc.AdapterLuid.LowPart != foundDesc.AdapterLuid.LowPart)
+        if (!m_adapterLocked && (currentDesc.AdapterLuid.HighPart != foundDesc.AdapterLuid.HighPart
+          || currentDesc.AdapterLuid.LowPart != foundDesc.AdapterLuid.LowPart))
         {
           // adapter is changed
           m_adapter = adapter;

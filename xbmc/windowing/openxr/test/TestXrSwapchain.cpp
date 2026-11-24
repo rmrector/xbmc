@@ -103,3 +103,18 @@ TEST(TestXrSwapchain, DestroyIsIdempotentAndRecreateReplaces)
   swapchain.Create(kSession, kCreateInfo);
   EXPECT_EQ(api.Count("DestroySwapchain"), 2);
 }
+
+TEST(TestXrSwapchain, AbandonSkipsRuntimeCalls)
+{
+  CFakeXrApi api;
+  {
+    CXrSwapchain swapchain(api);
+    swapchain.Create(kSession, kCreateInfo);
+    uint32_t index = 0;
+    swapchain.Acquire(index);
+    swapchain.Abandon();
+    EXPECT_FALSE(swapchain.IsAcquired());
+  }
+  EXPECT_EQ(api.Count("DestroySwapchain"), 0);
+  EXPECT_EQ(api.Count("ReleaseSwapchainImage"), 0);
+}

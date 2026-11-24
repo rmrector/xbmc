@@ -8,12 +8,18 @@
 
 #include "PlatformWin32.h"
 
+#include "ServiceBroker.h"
+#include "application/AppParams.h"
 #include "filesystem/SpecialProtocol.h"
 #include "platform/Environment.h"
 #include "win32util.h"
 #include "windowing/windows/WinSystemWin32DX.h"
 
 #include "platform/win32/powermanagement/Win32PowerSyscall.h"
+
+#ifdef HAVE_OPENXR
+#include "windowing/openxr/WinSystemOpenXR.h"
+#endif
 
 CPlatform* CPlatform::CreateInstance()
 {
@@ -41,6 +47,11 @@ bool CPlatformWin32::InitStageOne()
   CWIN32Util::SetThreadLocalLocale(true);
 
   CWinSystemWin32DX::Register();
+#ifdef HAVE_OPENXR
+  // only selectable with --vr, never as a fallback
+  if (CServiceBroker::GetAppParams()->GetWindowing() == "openxr")
+    KODI::WINDOWING::OPENXR::CWinSystemOpenXR::Register();
+#endif
 
   CWin32PowerSyscall::Register();
 

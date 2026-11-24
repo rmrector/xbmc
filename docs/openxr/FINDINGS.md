@@ -56,3 +56,19 @@ Re-verify any name before building on it.
 - A headers-only install has no CMake package config, so
   `SEARCH_EXISTING_PACKAGES` only finds full SDK installs (e.g. distro
   `libopenxr-dev`); otherwise use `ENABLE_INTERNAL_OPENXR`.
+
+## Steam Frame OpenXR details
+
+Here is the log output for running on the Steam Frame with SteamOS 0.4.5. 
+
+```
+OpenXR: support built in, headers 1.1.65
+OpenXR: 42 extensions: XR_KHR_vulkan_enable, XR_KHR_vulkan_enable2, XR_KHR_D3D11_enable, XR_KHR_D3D12_enable, XR_KHR_opengl_enable, XR_KHR_win32_convert_performance_counter_time, XR_EXT_win32_appcontainer_compatible, XR_KHR_binding_modification, XR_KHR_composition_layer_depth, XR_KHR_locate_spaces, XR_KHR_visibility_mask, XR_EXT_active_action_set_priority, XR_EXT_dpad_binding, XR_EXT_eye_gaze_interaction, XR_EXT_frame_composition_report, XR_EXT_hand_interaction, XR_EXT_hand_tracking, XR_EXT_hand_tracking_data_source, XR_EXT_hand_joints_motion_range, XR_EXT_hp_mixed_reality_controller, XR_EXT_local_floor, XR_EXT_palm_pose, XR_EXT_uuid, XR_EXT_user_presence, XR_EXT_view_configuration_views_change, XR_EXT_render_model, XR_EXT_interaction_render_model, XR_EXT_interaction_profile_battery_state_display, XR_FB_display_refresh_rate, XR_HTC_vive_cosmos_controller_interaction, XR_HTC_vive_focus3_controller_interaction, XR_HTC_vive_wrist_tracker_interaction, XR_MND_headless, XR_VALVE_analog_threshold, XR_META_performance_metrics, XR_VALVE_timing_utils, XR_META_recommended_layer_resolution, XR_HTCX_vive_tracker_interaction, XR_KHR_generic_controller, XR_VALVE_frame_controller_interaction, XR_VALVE_app_space_delta_pose, XR_EXT_debug_utils
+OpenXR: runtime SteamVR/OpenXR 2.18.4
+OpenXR: system "SteamVR/OpenXR : cv" vendor 0x28de, max swapchain 8192x8192, max layers 16, orientation tracking yes, position tracking yes
+OpenXR: stereo view 0: recommended 2644x2644 (max 8192x8192), samples 1
+OpenXR: stereo view 1: recommended 2644x2644 (max 8192x8192), samples 1
+OpenXR: blend modes: opaque
+...
+OpenXR: swapchain 3840x2160, format 91, 3 images
+```

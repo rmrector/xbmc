@@ -2,6 +2,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES XrApiLoader.cpp
               XrDiagnostics.cpp
               XrFrameLoop.cpp
+              XrQuadLayout.cpp
               XrSession.cpp
               XrSessionStateMachine.cpp
               XrSwapchain.cpp)
@@ -10,9 +11,20 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrApiLoader.h
               XrDiagnostics.h
               XrFrameLoop.h
+              XrQuadLayout.h
               XrSession.h
               XrSessionStateMachine.h
               XrSwapchain.h)
+
+  list(APPEND HEADERS XrGraphicsBinding.h)
+  if(WIN32)
+    list(APPEND SOURCES WinSystemOpenXR.cpp
+                        XrD3D11Output.cpp
+                        XrGraphicsBindingD3D11.cpp)
+    list(APPEND HEADERS WinSystemOpenXR.h
+                        XrD3D11Output.h
+                        XrGraphicsBindingD3D11.h)
+  endif()
 
   core_add_library(windowing_openxr)
 endif()

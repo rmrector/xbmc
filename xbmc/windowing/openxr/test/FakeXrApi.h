@@ -9,6 +9,7 @@
 
 #include "windowing/openxr/IXrApi.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <string>
@@ -45,6 +46,7 @@ public:
   XrTime predictedDisplayTime{1000};
   XrDuration predictedDisplayPeriod{11111111};
   uint32_t lastLayerCount{0};
+  std::vector<int64_t> swapchainFormats;
 
   int Count(const std::string& name) const
   {
@@ -159,6 +161,47 @@ public:
     calls.emplace_back("ReleaseSwapchainImage");
     return XR_SUCCESS;
   }
+  XrResult EnumerateSwapchainFormats(XrSession,
+                                     uint32_t capacity,
+                                     uint32_t* count,
+                                     int64_t* formats) override
+  {
+    calls.emplace_back("EnumerateSwapchainFormats");
+    *count = static_cast<uint32_t>(swapchainFormats.size());
+    if (capacity == 0)
+      return XR_SUCCESS;
+    if (capacity < swapchainFormats.size())
+      return XR_ERROR_SIZE_INSUFFICIENT;
+    std::copy(swapchainFormats.begin(), swapchainFormats.end(), formats);
+    return XR_SUCCESS;
+  }
+  XrResult EnumerateSwapchainImages(XrSwapchain,
+                                    uint32_t,
+                                    uint32_t* count,
+                                    XrSwapchainImageBaseHeader*) override
+  {
+    calls.emplace_back("EnumerateSwapchainImages");
+    *count = 0;
+    return XR_SUCCESS;
+  }
+  XrResult GetSystem(XrInstance, const XrSystemGetInfo*, XrSystemId* systemId) override
+  {
+    calls.emplace_back("GetSystem");
+    *systemId = 1;
+    return XR_SUCCESS;
+  }
+  XrResult CreateReferenceSpace(XrSession, const XrReferenceSpaceCreateInfo*, XrSpace* space) override
+  {
+    calls.emplace_back("CreateReferenceSpace");
+    *space = MakeHandle<XrSpace>(++m_nextHandle);
+    return XR_SUCCESS;
+  }
+  XrResult DestroySpace(XrSpace) override
+  {
+    calls.emplace_back("DestroySpace");
+    return XR_SUCCESS;
+  }
+  PFN_xrVoidFunction GetProcAddress(XrInstance, const char*) const override { return nullptr; }
 
 private:
   uint64_t m_nextHandle{0};
