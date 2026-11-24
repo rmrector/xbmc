@@ -12,7 +12,10 @@
 #include "windowing/windows/WinSystemWin32DX.h"
 
 #include <array>
+#include <chrono>
 #include <memory>
+#include <mutex>
+#include <thread>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -31,6 +34,7 @@ public:
 
   bool CreateNewWindow(const std::string& name, bool fullScreen, RESOLUTION_INFO& res) override;
   bool DestroyRenderSystem() override;
+  bool DestroyWindowSystem() override;
 
   bool BeginRender() override;
   void PresentRenderImpl(bool rendered) override;
@@ -49,9 +53,21 @@ private:
   //! Adds the virtual gamepad while a session runs and removes it afterwards.
   void SetGamepadActive(bool active);
 
+  //! Waits briefly for the runtime to start the session.
+  void WaitForSessionRunning();
+
+  //! Keeps the session alive while the render thread is busy elsewhere, e.g. loading the skin.
+  void KeepAliveLoop(std::stop_token stop);
+
   CXrD3D11Output m_xr;
+  //! Guards m_xr, m_frameInProgress and m_lastPresent against the keep-alive thread.
+  std::mutex m_xrMutex;
+  bool m_frameInProgress{false};
+  std::chrono::steady_clock::time_point m_lastPresent{std::chrono::steady_clock::now()};
+  std::jthread m_keepAlive;
   bool m_xrAvailable{false};
   bool m_gamepadActive{false};
+  bool m_wasFocused{false};
   //! True when this frame renders into the images of the headset session.
   bool m_xrAttached{false};
   //! Images acquired for the current frame, by layer.

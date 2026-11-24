@@ -196,6 +196,20 @@ void CXrD3D11Output::ProcessEvents()
   }
 }
 
+void CXrD3D11Output::KeepAlive()
+{
+  if (!m_session)
+    return;
+
+  m_session->ProcessEvents();
+  if (!m_session->IsCreated())
+  {
+    ReleaseSessionChildren();
+    return;
+  }
+  SubmitFrame();
+}
+
 bool CXrD3D11Output::CreateSwapchain(XrLayerKind kind, int width, int height)
 {
   uint32_t count = 0;

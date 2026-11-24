@@ -53,6 +53,7 @@ public:
   void ProcessEvents();
   //! True while the runtime wants frames.
   bool IsRunning() const { return m_session && m_session->GetState().IsRunning(); }
+  bool IsFocused() const { return m_session && m_session->GetState().IsFocused(); }
 
   /*!
    * \brief Acquires the swapchain image of a layer to render into.
@@ -70,6 +71,9 @@ public:
 
   //! Paces on the runtime and submits the visible layers, reusing their last released images.
   void SubmitFrame();
+
+  //! Drains session events and submits a frame without touching input.
+  void KeepAlive();
 
 private:
   struct Layer

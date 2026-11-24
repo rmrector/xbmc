@@ -12,6 +12,8 @@
 #include "ServiceBroker.h"
 #include "guilib/GUITextureD3D.h"
 #include "peripherals/Peripherals.h"
+#include "resources/LocalizeStrings.h"
+#include "resources/ResourcesComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -82,15 +84,67 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
           bus->Update(state);
       });
 
+  if (m_xrAvailable)
+  {
+    WaitForSessionRunning();
+    m_keepAlive = std::jthread([this](std::stop_token stop) { KeepAliveLoop(stop); });
+  }
+
   return true;
+}
+
+void CWinSystemOpenXR::WaitForSessionRunning()
+{
+  using namespace std::chrono_literals;
+  constexpr auto READY_TIMEOUT = 2s;
+
+  // The splash is rendered right after the window is created and must reach the headset.
+  const auto deadline = std::chrono::steady_clock::now() + READY_TIMEOUT;
+  while (!m_xr.IsRunning() && std::chrono::steady_clock::now() < deadline)
+  {
+    m_xr.ProcessEvents();
+    std::this_thread::sleep_for(10ms);
+  }
+}
+
+void CWinSystemOpenXR::KeepAliveLoop(std::stop_token stop)
+{
+  using namespace std::chrono_literals;
+  // Longer than any frame interval, shorter than the runtime's hang detection.
+  constexpr auto IDLE_THRESHOLD = 200ms;
+
+  while (!stop.stop_requested())
+  {
+    std::this_thread::sleep_for(50ms);
+
+    std::unique_lock lock(m_xrMutex);
+    if (m_frameInProgress ||
+        std::chrono::steady_clock::now() - m_lastPresent < IDLE_THRESHOLD)
+      continue;
+
+    m_xr.KeepAlive();
+  }
 }
 
 bool CWinSystemOpenXR::DestroyRenderSystem()
 {
-  m_xr.Shutdown();
+  // The keep-alive thread keeps showing this until the session is destroyed with the window
+  // system, so the headset isn't left in empty space while the rest of Kodi shuts down.
+  if (m_xrAvailable && m_xr.IsRunning())
+  {
+    ShowSplash(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(13005));
+  }
+
   SetGamepadActive(false);
   m_xrAvailable = false;
   return CWinSystemWin32DX::DestroyRenderSystem();
+}
+
+bool CWinSystemOpenXR::DestroyWindowSystem()
+{
+  m_keepAlive = {};
+  m_xr.Shutdown();
+  return CWinSystemWin32DX::DestroyWindowSystem();
 }
 
 bool CWinSystemOpenXR::BeginRender()
@@ -101,7 +155,12 @@ bool CWinSystemOpenXR::BeginRender()
   m_xrAttached = false;
   m_targets.fill({});
   m_used.fill(false);
-  if (!m_xrAvailable || !m_xr.IsRunning())
+  if (!m_xrAvailable)
+    return true;
+
+  std::unique_lock lock(m_xrMutex);
+  m_frameInProgress = true;
+  if (!m_xr.IsRunning())
     return true;
 
   m_xrAttached = AttachLayer(XrLayerKind::GUI);
@@ -176,6 +235,10 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
     return;
   }
 
+  std::unique_lock lock(m_xrMutex);
+  m_frameInProgress = false;
+  m_lastPresent = std::chrono::steady_clock::now();
+
   const bool wasAttached = m_xrAttached;
   if (wasAttached)
   {
@@ -196,6 +259,13 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
 
   m_xr.ProcessEvents();
   SetGamepadActive(m_xr.IsRunning());
+
+  // The runtime's dashboard takes the desktop foreground, and keyboard input follows it.
+  const bool focused = m_xr.IsFocused();
+  if (focused && !m_wasFocused && GetForegroundWindow() != m_hWnd)
+    SetForegroundWindowInternal(m_hWnd);
+  m_wasFocused = focused;
+
   if (m_xr.IsRunning())
   {
     if (rendered && !wasAttached)
