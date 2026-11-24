@@ -39,6 +39,9 @@ public:
   bool BeginRender() override;
   void PresentRenderImpl(bool rendered) override;
   void SetRenderLayer(RenderLayer layer, const CRect& videoRect) override;
+  void SetStereoMode(RenderStereoMode mode, RenderStereoView view) override;
+  //! The images of a swapchain come back in no fixed order, so nothing of an earlier frame is kept.
+  int GetBufferAge() override;
 
 private:
   struct Target
@@ -47,7 +50,7 @@ private:
     DXGI_FORMAT viewFormat{DXGI_FORMAT_UNKNOWN};
   };
 
-  //! Acquires the layer's image if needed and renders into it from now on.
+  //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
   //! Adds the virtual gamepad while a session runs and removes it afterwards.
@@ -70,10 +73,12 @@ private:
   bool m_wasFocused{false};
   //! True when this frame renders into the images of the headset session.
   bool m_xrAttached{false};
-  //! Images acquired for the current frame, by layer.
-  std::array<Target, XR_LAYER_COUNT> m_targets;
-  //! Layers drawn into during the current frame.
-  std::array<bool, XR_LAYER_COUNT> m_used{};
+  //! Eye being rendered: 0 for the left or both, 1 for the right.
+  int m_eye{0};
+  //! Images acquired for the current frame, by layer and eye.
+  std::array<std::array<Target, 2>, XR_LAYER_COUNT> m_targets;
+  //! Layers drawn into during the current frame, by eye.
+  std::array<std::array<bool, 2>, XR_LAYER_COUNT> m_used{};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

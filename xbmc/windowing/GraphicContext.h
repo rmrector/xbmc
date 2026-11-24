@@ -168,6 +168,9 @@ public:
   void RestoreCameraPosition();
   void SetStereoFactor(float factor);
   void RestoreStereoFactor();
+  //! True if a control with a non-zero depth was rendered since ResetStereoFactorUsed().
+  bool StereoFactorUsed() const { return m_stereoFactorUsed; }
+  void ResetStereoFactorUsed() { m_stereoFactorUsed = false; }
   /*! \brief Gets the depth information of the current transform matrix
    \param depthOffset adds an offset to the current depth
    \returns float normalized -1 to 1
@@ -276,6 +279,7 @@ protected:
   RenderStereoView m_stereoView = RenderStereoView::OFF;
   RenderStereoMode m_stereoMode = RenderStereoMode::OFF;
   RenderStereoMode m_nextStereoMode = RenderStereoMode::OFF;
+  bool m_stereoFactorUsed{false};
 
   bool m_isTransferPQ{false};
   RENDER_ORDER m_renderOrder{RENDER_ORDER_ALL_BACK_TO_FRONT};

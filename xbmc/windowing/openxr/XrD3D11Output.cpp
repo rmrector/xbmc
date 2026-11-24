@@ -159,8 +159,11 @@ void CXrD3D11Output::ReleaseSessionChildren()
   m_input.reset();
   for (auto& layer : m_layers)
   {
-    if (layer.swapchain)
-      layer.swapchain->Abandon();
+    for (auto& eye : layer.eyes)
+    {
+      if (eye.swapchain)
+        eye.swapchain->Abandon();
+    }
     layer = Layer{};
   }
   m_space = XR_NULL_HANDLE;
@@ -210,7 +213,7 @@ void CXrD3D11Output::KeepAlive()
   SubmitFrame();
 }
 
-bool CXrD3D11Output::CreateSwapchain(XrLayerKind kind, int width, int height)
+bool CXrD3D11Output::CreateSwapchain(XrLayerKind kind, int eye, int width, int height)
 {
   uint32_t count = 0;
   XrResult result = m_loader.EnumerateSwapchainFormats(m_session->Get(), 0, &count, nullptr);
@@ -247,19 +250,20 @@ bool CXrD3D11Output::CreateSwapchain(XrLayerKind kind, int width, int height)
   if (XR_FAILED(m_binding.EnumerateImages(m_loader, swapchain->Get(), images)) || images.empty())
     return false;
 
-  Layer& layer = m_layers[static_cast<size_t>(kind)];
-  layer.swapchain = std::move(swapchain);
-  layer.images = std::move(images);
-  layer.viewFormat = GetD3D11RenderViewFormat(static_cast<DXGI_FORMAT>(format));
-  layer.width = width;
-  layer.height = height;
-  layer.hasImage = false;
-  CLog::Log(LOGINFO, "OpenXR: layer {} swapchain {}x{}, format {}, {} images",
-            static_cast<int>(kind), width, height, format, layer.images.size());
+  EyeImages& target = m_layers[static_cast<size_t>(kind)].eyes[eye];
+  target.swapchain = std::move(swapchain);
+  target.images = std::move(images);
+  target.viewFormat = GetD3D11RenderViewFormat(static_cast<DXGI_FORMAT>(format));
+  target.width = width;
+  target.height = height;
+  target.hasImage = false;
+  CLog::Log(LOGINFO, "OpenXR: layer {} eye {} swapchain {}x{}, format {}, {} images",
+            static_cast<int>(kind), eye, width, height, format, target.images.size());
   return true;
 }
 
 bool CXrD3D11Output::AcquireImage(XrLayerKind kind,
+                                  int eye,
                                   int width,
                                   int height,
                                   ID3D11Texture2D*& texture,
@@ -268,33 +272,35 @@ bool CXrD3D11Output::AcquireImage(XrLayerKind kind,
   if (!IsRunning())
     return false;
 
-  Layer& layer = m_layers[static_cast<size_t>(kind)];
-  if (!layer.swapchain || width != layer.width || height != layer.height)
+  EyeImages& target = m_layers[static_cast<size_t>(kind)].eyes[eye];
+  if (!target.swapchain || width != target.width || height != target.height)
   {
-    layer.swapchain.reset();
-    if (!CreateSwapchain(kind, width, height))
+    target.swapchain.reset();
+    if (!CreateSwapchain(kind, eye, width, height))
       return false;
   }
 
   uint32_t index = 0;
-  if (XR_FAILED(layer.swapchain->Acquire(index)) || index >= layer.images.size())
+  if (XR_FAILED(target.swapchain->Acquire(index)) || index >= target.images.size())
     return false;
 
-  texture = layer.images[index];
-  viewFormat = layer.viewFormat;
+  texture = target.images[index];
+  viewFormat = target.viewFormat;
   return true;
 }
 
-void CXrD3D11Output::ReleaseImage(XrLayerKind kind)
+void CXrD3D11Output::ReleaseImage(XrLayerKind kind, int eye)
 {
-  Layer& layer = m_layers[static_cast<size_t>(kind)];
-  if (layer.swapchain && layer.swapchain->IsAcquired() && XR_SUCCEEDED(layer.swapchain->Release()))
-    layer.hasImage = true;
+  EyeImages& target = m_layers[static_cast<size_t>(kind)].eyes[eye];
+  if (target.swapchain && target.swapchain->IsAcquired() && XR_SUCCEEDED(target.swapchain->Release()))
+    target.hasImage = true;
 }
 
-void CXrD3D11Output::SetLayerVisible(XrLayerKind kind, bool visible)
+void CXrD3D11Output::SetLayerVisible(XrLayerKind kind, bool visible, bool perEye)
 {
-  m_layers[static_cast<size_t>(kind)].visible = visible;
+  Layer& layer = m_layers[static_cast<size_t>(kind)];
+  layer.visible = visible;
+  layer.perEye = perEye;
 }
 
 void CXrD3D11Output::SubmitFrame()
@@ -302,7 +308,7 @@ void CXrD3D11Output::SubmitFrame()
   if (!m_session)
     return;
 
-  if (!m_loggedFirstFrame && m_layers[static_cast<size_t>(XrLayerKind::GUI)].hasImage)
+  if (!m_loggedFirstFrame && m_layers[static_cast<size_t>(XrLayerKind::GUI)].eyes[0].hasImage)
   {
     CLog::Log(LOGINFO, "OpenXR: submitting the first frame");
     m_loggedFirstFrame = true;
@@ -315,23 +321,31 @@ void CXrD3D11Output::SubmitFrame()
         for (int i = 0; i < XR_LAYER_COUNT; ++i)
         {
           Layer& layer = m_layers[i];
-          if (!layer.visible || !layer.hasImage || !layer.swapchain)
+          if (!layer.visible)
             continue;
 
-          const GuiQuad quad = ComputeLayerQuad(static_cast<XrLayerKind>(i), QUAD_DISTANCE,
-                                                QUAD_WIDTH, QUAD_LAYER_STEP, layer.width,
-                                                layer.height);
-          layer.quad = {XR_TYPE_COMPOSITION_LAYER_QUAD};
-          // The GUI blend state writes premultiplied alpha.
-          if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
-            layer.quad.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-          layer.quad.space = m_space;
-          layer.quad.eyeVisibility = XR_EYE_VISIBILITY_BOTH;
-          layer.quad.subImage.swapchain = layer.swapchain->Get();
-          layer.quad.subImage.imageRect.extent = {layer.width, layer.height};
-          layer.quad.pose = quad.pose;
-          layer.quad.size = quad.size;
-          layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer.quad));
+          const EyeQuads choice = ChooseEyeQuads(
+              layer.perEye, {layer.eyes[0].hasImage && layer.eyes[0].swapchain,
+                             layer.eyes[1].hasImage && layer.eyes[1].swapchain});
+          for (int q = 0; q < choice.count; ++q)
+          {
+            const EyeImages& eye = layer.eyes[choice.quads[q].image];
+            const GuiQuad quad = ComputeLayerQuad(static_cast<XrLayerKind>(i), QUAD_DISTANCE,
+                                                  QUAD_WIDTH, QUAD_LAYER_STEP, eye.width,
+                                                  eye.height);
+            XrCompositionLayerQuad& out = layer.quads[q];
+            out = {XR_TYPE_COMPOSITION_LAYER_QUAD};
+            // The GUI blend state writes premultiplied alpha.
+            if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
+              out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+            out.space = m_space;
+            out.eyeVisibility = choice.quads[q].visibility;
+            out.subImage.swapchain = eye.swapchain->Get();
+            out.subImage.imageRect.extent = {eye.width, eye.height};
+            out.pose = quad.pose;
+            out.size = quad.size;
+            layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&out));
+          }
         }
       });
 

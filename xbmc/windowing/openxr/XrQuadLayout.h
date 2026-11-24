@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <array>
+
 #include <openxr/openxr.h>
 
 namespace KODI::WINDOWING::OPENXR
@@ -50,5 +52,28 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
                          float step,
                          int guiWidth,
                          int guiHeight);
+
+//! A quad submitted for a layer: the eye image it samples and the eyes that see it.
+struct EyeQuad
+{
+  int image;
+  XrEyeVisibility visibility;
+};
+
+struct EyeQuads
+{
+  int count{0};
+  std::array<EyeQuad, 2> quads{};
+};
+
+/*!
+ * \brief Chooses the quads that present a layer.
+ * \param perEye The layer was rendered once per eye; otherwise only the left image was.
+ * \param hasImage Which eye images hold a released frame.
+ *
+ * A layer rendered per eye is shown only when both images exist, so an eye never shows an
+ * older frame than the other.
+ */
+EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage);
 
 } // namespace KODI::WINDOWING::OPENXR

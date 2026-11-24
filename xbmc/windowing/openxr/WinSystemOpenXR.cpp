@@ -153,8 +153,9 @@ bool CWinSystemOpenXR::BeginRender()
     return false;
 
   m_xrAttached = false;
-  m_targets.fill({});
-  m_used.fill(false);
+  m_eye = 0;
+  m_targets = {};
+  m_used = {};
   if (!m_xrAvailable)
     return true;
 
@@ -170,11 +171,11 @@ bool CWinSystemOpenXR::BeginRender()
 bool CWinSystemOpenXR::AttachLayer(XrLayerKind kind)
 {
   const auto index = static_cast<size_t>(kind);
-  Target& target = m_targets[index];
+  Target& target = m_targets[index][m_eye];
   if (!target.texture)
   {
     const auto size = m_deviceResources->GetOutputSize();
-    if (!m_xr.AcquireImage(kind, static_cast<int>(std::lround(size.Width)),
+    if (!m_xr.AcquireImage(kind, m_eye, static_cast<int>(std::lround(size.Width)),
                            static_cast<int>(std::lround(size.Height)), target.texture,
                            target.viewFormat))
     {
@@ -186,8 +187,25 @@ bool CWinSystemOpenXR::AttachLayer(XrLayerKind kind)
   if (!m_deviceResources->AttachExternalBackBuffer(target.texture, target.viewFormat))
     return false;
 
-  m_used[index] = true;
+  m_used[index][m_eye] = true;
   return true;
+}
+
+void CWinSystemOpenXR::SetStereoMode(RenderStereoMode mode, RenderStereoView view)
+{
+  CWinSystemWin32DX::SetStereoMode(mode, view);
+
+  if (mode != RenderStereoMode::SEPARATE_EYES || view == RenderStereoView::OFF || !m_xrAttached)
+    return;
+
+  // Each eye has its own images, so the GUI pass of an eye starts on its GUI image.
+  m_eye = view == RenderStereoView::RIGHT ? 1 : 0;
+  AttachLayer(XrLayerKind::GUI);
+}
+
+int CWinSystemOpenXR::GetBufferAge()
+{
+  return m_xrAttached ? 0 : CWinSystemWin32DX::GetBufferAge();
 }
 
 void CWinSystemOpenXR::SetRenderLayer(RenderLayer layer, const CRect& videoRect)
@@ -250,15 +268,25 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   for (size_t i = 0; i < m_targets.size(); ++i)
   {
     const auto kind = static_cast<XrLayerKind>(i);
-    if (m_targets[i].texture)
-      m_xr.ReleaseImage(kind);
+    for (int eye = 0; eye < 2; ++eye)
+    {
+      if (m_targets[i][eye].texture)
+        m_xr.ReleaseImage(kind, eye);
+    }
     if (rendered && wasAttached)
-      m_xr.SetLayerVisible(kind, m_used[i]);
+      m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
   }
-  m_targets.fill({});
+  m_targets = {};
 
   m_xr.ProcessEvents();
   SetGamepadActive(m_xr.IsRunning());
+
+  // The GUI is rendered once per eye while the headset shows it; the desktop window needs one pass.
+  CGraphicContext& gfx = GetGfxContext();
+  if (m_xr.IsRunning())
+    gfx.SetStereoMode(RenderStereoMode::SEPARATE_EYES);
+  else if (gfx.GetStereoMode() == RenderStereoMode::SEPARATE_EYES)
+    gfx.SetStereoMode(RenderStereoMode::OFF);
 
   // The runtime's dashboard takes the desktop foreground, and keyboard input follows it.
   const bool focused = m_xr.IsFocused();

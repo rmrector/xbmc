@@ -56,18 +56,23 @@ public:
   bool IsFocused() const { return m_session && m_session->GetState().IsFocused(); }
 
   /*!
-   * \brief Acquires the swapchain image of a layer to render into.
+   * \brief Acquires the swapchain image of a layer's eye to render into.
    *
-   * The swapchain is recreated when the size changes.
+   * The swapchain is recreated when the size changes. Eye 1 is only used by layers rendered per
+   * eye.
    */
   bool AcquireImage(XrLayerKind kind,
+                    int eye,
                     int width,
                     int height,
                     ID3D11Texture2D*& texture,
                     DXGI_FORMAT& viewFormat);
-  void ReleaseImage(XrLayerKind kind);
-  //! Layers that are not visible are left out of the submitted frames.
-  void SetLayerVisible(XrLayerKind kind, bool visible);
+  void ReleaseImage(XrLayerKind kind, int eye);
+  /*!
+   * \brief Layers that are not visible are left out of the submitted frames.
+   * \param perEye The layer's eyes were rendered separately; otherwise eye 0 is shown to both.
+   */
+  void SetLayerVisible(XrLayerKind kind, bool visible, bool perEye);
 
   //! Paces on the runtime and submits the visible layers, reusing their last released images.
   void SubmitFrame();
@@ -76,7 +81,7 @@ public:
   void KeepAlive();
 
 private:
-  struct Layer
+  struct EyeImages
   {
     std::unique_ptr<CXrSwapchain> swapchain;
     std::vector<ID3D11Texture2D*> images;
@@ -84,11 +89,18 @@ private:
     int width{0};
     int height{0};
     bool hasImage{false};
-    bool visible{false};
-    XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
   };
 
-  bool CreateSwapchain(XrLayerKind kind, int width, int height);
+  struct Layer
+  {
+    //! Index 0 is the left eye, or both eyes when the layer is not rendered per eye.
+    std::array<EyeImages, 2> eyes;
+    bool visible{false};
+    bool perEye{false};
+    std::array<XrCompositionLayerQuad, 2> quads{};
+  };
+
+  bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
   void ReleaseSessionChildren();
 
   CXrApiLoader m_loader;

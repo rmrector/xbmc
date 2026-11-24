@@ -838,6 +838,8 @@ void CGraphicContext::RestoreCameraPosition()
 void CGraphicContext::SetStereoFactor(float factor)
 {
   m_stereoFactors.push(factor);
+  if (factor != 0.0f)
+    m_stereoFactorUsed = true;
   UpdateCameraPosition(m_cameras.top(), m_stereoFactors.top());
 }
 

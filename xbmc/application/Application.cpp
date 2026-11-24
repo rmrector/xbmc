@@ -931,10 +931,16 @@ void CApplication::Render()
   {
     if (CServiceBroker::GetWinSystem()->GetGfxContext().GetStereoMode() != RenderStereoMode::OFF)
     {
+      CServiceBroker::GetWinSystem()->GetGfxContext().ResetStereoFactorUsed();
       CServiceBroker::GetWinSystem()->GetGfxContext().SetStereoView(RenderStereoView::LEFT);
       hasRendered |= CServiceBroker::GetGUI()->GetWindowManager().Render();
 
-      if (CServiceBroker::GetWinSystem()->GetGfxContext().GetStereoMode() != RenderStereoMode::MONO)
+      // Without depth both eyes would be identical, so the backend shows the left one to both.
+      const auto stereoMode = CServiceBroker::GetWinSystem()->GetGfxContext().GetStereoMode();
+      const bool identicalEyes =
+          stereoMode == RenderStereoMode::SEPARATE_EYES &&
+          !CServiceBroker::GetWinSystem()->GetGfxContext().StereoFactorUsed();
+      if (stereoMode != RenderStereoMode::MONO && !identicalEyes)
       {
         CServiceBroker::GetWinSystem()->GetGfxContext().SetStereoView(RenderStereoView::RIGHT);
         hasRendered |= CServiceBroker::GetGUI()->GetWindowManager().Render();

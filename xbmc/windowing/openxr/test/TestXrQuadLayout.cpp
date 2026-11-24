@@ -59,6 +59,38 @@ TEST(TestXrQuadLayout, AllLayersHaveTheSameSize)
   EXPECT_FLOAT_EQ(gui.size.height, video.size.height);
 }
 
+TEST(TestXrQuadLayout, SharedImageIsShownToBothEyes)
+{
+  const EyeQuads quads = ChooseEyeQuads(false, {true, false});
+
+  ASSERT_EQ(quads.count, 1);
+  EXPECT_EQ(quads.quads[0].image, 0);
+  EXPECT_EQ(quads.quads[0].visibility, XR_EYE_VISIBILITY_BOTH);
+}
+
+TEST(TestXrQuadLayout, PerEyeImagesAreShownToTheirEye)
+{
+  const EyeQuads quads = ChooseEyeQuads(true, {true, true});
+
+  ASSERT_EQ(quads.count, 2);
+  EXPECT_EQ(quads.quads[0].image, 0);
+  EXPECT_EQ(quads.quads[0].visibility, XR_EYE_VISIBILITY_LEFT);
+  EXPECT_EQ(quads.quads[1].image, 1);
+  EXPECT_EQ(quads.quads[1].visibility, XR_EYE_VISIBILITY_RIGHT);
+}
+
+TEST(TestXrQuadLayout, PerEyeLayerNeedsBothImages)
+{
+  EXPECT_EQ(ChooseEyeQuads(true, {true, false}).count, 0);
+  EXPECT_EQ(ChooseEyeQuads(true, {false, true}).count, 0);
+}
+
+TEST(TestXrQuadLayout, SharedLayerNeedsTheLeftImage)
+{
+  EXPECT_EQ(ChooseEyeQuads(false, {false, true}).count, 0);
+  EXPECT_EQ(ChooseEyeQuads(false, {false, false}).count, 0);
+}
+
 TEST(TestXrQuadLayout, ZeroGuiWidthGivesEmptyHeight)
 {
   EXPECT_FLOAT_EQ(ComputeGuiQuad(2.0f, 3.0f, 0, 1080).size.height, 0.0f);

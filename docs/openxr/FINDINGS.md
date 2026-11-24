@@ -57,6 +57,28 @@ Re-verify any name before building on it.
   `SEARCH_EXISTING_PACKAGES` only finds full SDK installs (e.g. distro
   `libopenxr-dev`); otherwise use `ENABLE_INTERNAL_OPENXR`.
 
+## 3a. Phase 3 per-eye GUI findings
+
+- `CGraphicContext::GetResInfo` halves width only for `SPLIT_VERTICAL` (height
+  for `SPLIT_HORIZONTAL`); `SEPARATE_EYES` needs no resolution handling.
+- `DeviceResources::AttachExternalBackBuffer` requires the texture to match
+  the output size and the depth view is sized the same, so a double-width
+  swapchain would need a double-width depth buffer. Per-eye swapchains avoid it.
+- `CWinSystemBase::GetBufferAge()` defaults to 2. With dirty-region rendering
+  that assumes the target holds the frame from two presents ago, which a
+  3-image swapchain (and layers acquired only on frames that use them) does
+  not give. It also makes the "any control with depth" detection unreliable,
+  since culled controls are not rendered. The XR backend returns 0.
+- `CGraphicContext::Flip` applies a stereo mode change with
+  `SetVideoResolution(.., true)` and `GUI_MSG_RENDERER_RESET`. The backend
+  sets the mode before `Flip` compares so there is one transition, at
+  session start.
+- `CRenderSystemDX::ClearBuffers` in a non-OFF/MONO mode and the RIGHT view
+  runs `FinishCommandList()` first. Harmless here (state is restored) and
+  the clear lands on the right eye's own image.
+- `lookandfeel.stereostrength` defaults to 5, so `<depth>` controls separate
+  without configuration.
+
 ## 4. Input recon (virtual joystick, no mouse)
 
 | Plan term | Real name / location | Notes |

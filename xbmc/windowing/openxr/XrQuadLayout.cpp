@@ -31,4 +31,23 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
   return ComputeGuiQuad(distance - step * static_cast<float>(kind), width, guiWidth, guiHeight);
 }
 
+EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage)
+{
+  EyeQuads result;
+  if (perEye)
+  {
+    if (hasImage[0] && hasImage[1])
+    {
+      result.quads = {{{0, XR_EYE_VISIBILITY_LEFT}, {1, XR_EYE_VISIBILITY_RIGHT}}};
+      result.count = 2;
+    }
+  }
+  else if (hasImage[0])
+  {
+    result.quads[0] = {0, XR_EYE_VISIBILITY_BOTH};
+    result.count = 1;
+  }
+  return result;
+}
+
 } // namespace KODI::WINDOWING::OPENXR

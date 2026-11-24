@@ -39,10 +39,10 @@ returns false for it by default; the XR backend sets it on the graphics
 context directly and overrides `SetStereoMode` to bind the eye's target.
 No localized string is needed because it is never listed.
 
-Known follow-ups (not in this change): the camera parallax offset in
+Follow-ups: the camera parallax offset in
 `CGraphicContext::UpdateCameraPosition` applies to any non-OFF/MONO mode;
-decide in Phase 3 whether the XR GUI quad wants it. DX11 `BeginRender`
-has stereo-mode branching that the XR backend will bypass.
+the XR GUI uses it (see 1c). DX11 `BeginRender` has stereo-mode branching
+that the XR backend bypasses.
 
 ## 1b. Phase 2: XR core (`xbmc/windowing/openxr/`)
 
@@ -70,7 +70,7 @@ mirrors.kodi.tv.
 Instance loss: the core flags it and destroys the session. Recreating the
 instance belongs to the future backend owner, not `CXrSession`.
 
-## 1c. Phase 3: D3D11 binding and GUI quad (in progress)
+## 1c. Phase 3: D3D11 binding and GUI quad (implemented; hardware verification pending)
 
 Landed: `IXrApi` gained swapchain format/image enumeration, `GetSystem`,
 reference spaces and `GetProcAddress`; `ComputeGuiQuad` (pure quad
@@ -113,8 +113,39 @@ unpremultiplied flag is not set. Otherwise only the GUI layer exists. Layers
 not drawn in a frame are left out of the submitted frame. Screen captures
 taken from the backbuffer see only the layer that is attached at that time.
 
-Not done: verification on SteamVR, `xrWaitFrame` timing feeding `GetVideoSync`, session-exit handling beyond
-falling back to the desktop window, `--vr` help text.
+Per-eye GUI (skin depth, GUI side): while a session runs the backend
+keeps the graphics context in `SEPARATE_EYES` (re-asserted in
+`PresentRenderImpl`, before `Flip` compares modes, so the stereo manager
+cannot flip it; restored to OFF when no session runs). `CApplication::
+Render` then runs its existing left/right loop. Deviation from the plan:
+each eye has its own swapchain per layer instead of one double-width
+swapchain, because the D3D11 depth buffer is sized to the output and must
+be at least as large as the render target. `SetStereoMode(SEPARATE_EYES,
+view)` re-attaches the GUI image of that eye (`m_eye`), so viewports,
+`GetResInfo` (which only halves for `SPLIT_*`) and `StereoCorrection` are
+untouched. A layer drawn in both passes is submitted as two quads with
+`eyeVisibility` LEFT/RIGHT (`ChooseEyeQuads`, pure); otherwise one BOTH quad
+from the left image.
+
+Fast path: `CGraphicContext` records whether any control pushed a non-zero
+stereo factor (`StereoFactorUsed`, set in `SetStereoFactor`). If the left
+pass used none, `CApplication::Render` skips the right pass. Because a
+skipped region would hide a control with depth, the backend reports buffer
+age 0 while rendering to the headset, so every GUI pass is a full redraw
+(also required because swapchain images return in no fixed order).
+Costs: no partial redraws while in XR (Phase 7 power work).
+
+Depth magnitude uses the existing strength-based path in
+`UpdateCameraPosition` (default strength 5). The physical disparity formula
+is Phase 4. Stereoscopic video (SBS/TAB) needs the right pass even without
+GUI depth; Phase 4 must force it, since the fast path would otherwise show
+the left eye to both.
+
+Not done: verification on SteamVR/Frame (validation layer, frame time at
+90 Hz, sharpness, depth comfort), `xrWaitFrame` timing feeding
+`GetVideoSync` (Phase 5), session-exit handling beyond falling back to the
+desktop window (Phase 5), `--vr` help text (the help string is not
+conditional on `HAVE_OPENXR`).
 
 ## 1d. Input actions and binding log (first input step)
 
@@ -157,8 +188,7 @@ listed. Dpad binding for Touch (`XR_EXT_dpad_binding`) is not used yet.
 
 ## 2. Open decisions (need maintainer/user input)
 
-- Alpha handling: premultiplied alpha is assumed (see D11); confirm on SteamVR.
-None open.
+- None open.
 
 ## 3. Layers and frame loop
 
