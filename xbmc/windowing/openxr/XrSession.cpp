@@ -45,6 +45,9 @@ void CXrSession::ProcessEvents()
     if (m_api.PollEvent(m_instance, &event) != XR_SUCCESS)
       return;
 
+    if (m_observer)
+      m_observer(event);
+
     switch (m_state.OnEvent(event))
     {
       case XrSessionAction::BEGIN:

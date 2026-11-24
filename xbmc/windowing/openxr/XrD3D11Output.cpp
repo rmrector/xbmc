@@ -8,8 +8,11 @@
 
 #include "XrD3D11Output.h"
 
+#include "XrInputBindings.h"
+#include "utils/StringUtils.h"
 #include "utils/log.h"
 
+#include <algorithm>
 #include <cstring>
 
 namespace KODI::WINDOWING::OPENXR
@@ -32,14 +35,23 @@ bool CXrD3D11Output::Initialize(LUID& adapterLuid)
     return false;
   }
 
-  const char* extension = m_binding.RequiredExtension();
+  m_enabledExtensions = {m_binding.RequiredExtension()};
+  const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
+  if (std::ranges::find(supported, std::string(XR_VALVE_FRAME_CONTROLLER_EXTENSION)) !=
+      supported.end())
+    m_enabledExtensions.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
+  CLog::Log(LOGINFO, "OpenXR: enabling {}", StringUtils::Join(m_enabledExtensions, ", "));
+
+  std::vector<const char*> extensionNames;
+  for (const std::string& name : m_enabledExtensions)
+    extensionNames.push_back(name.c_str());
 
   XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
   std::strncpy(createInfo.applicationInfo.applicationName, "Kodi",
                XR_MAX_APPLICATION_NAME_SIZE - 1);
   createInfo.applicationInfo.apiVersion = XR_API_VERSION_1_0;
-  createInfo.enabledExtensionCount = 1;
-  createInfo.enabledExtensionNames = &extension;
+  createInfo.enabledExtensionCount = static_cast<uint32_t>(extensionNames.size());
+  createInfo.enabledExtensionNames = extensionNames.data();
 
   XrResult result = m_loader.CreateInstance(&createInfo, &m_instance);
   if (XR_FAILED(result) || !m_loader.BindInstance(m_instance))
@@ -104,6 +116,16 @@ bool CXrD3D11Output::CreateSession(ID3D11Device* device)
     DestroySession();
     return false;
   }
+
+  m_input = std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
+  m_input->Initialize(m_enabledExtensions);
+  m_session->SetEventObserver(
+      [this](const XrEventDataBuffer& event)
+      {
+        if (event.type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED && m_input)
+          m_input->LogBindings();
+      });
+
   CLog::Log(LOGINFO, "OpenXR: session created");
   return true;
 }
@@ -113,6 +135,7 @@ void CXrD3D11Output::DestroySession()
   if (!m_session)
     return;
 
+  m_input.reset();
   for (auto& layer : m_layers)
     layer = Layer{};
   if (m_space != XR_NULL_HANDLE)
@@ -133,6 +156,7 @@ void CXrD3D11Output::Shutdown()
 void CXrD3D11Output::ReleaseSessionChildren()
 {
   // The runtime destroys swapchains and spaces together with their session.
+  m_input.reset();
   for (auto& layer : m_layers)
   {
     if (layer.swapchain)
@@ -155,6 +179,20 @@ void CXrD3D11Output::ProcessEvents()
   {
     CLog::Log(LOGINFO, "OpenXR: session ended");
     ReleaseSessionChildren();
+  }
+
+  if (m_input && m_session->IsCreated() && m_session->GetState().IsFocused())
+  {
+    m_input->Sync();
+    if (m_inputCallback)
+      m_inputCallback(m_input->ReadState());
+    m_inputDelivered = true;
+  }
+  else if (m_inputDelivered)
+  {
+    if (m_inputCallback)
+      m_inputCallback({});
+    m_inputDelivered = false;
   }
 }
 

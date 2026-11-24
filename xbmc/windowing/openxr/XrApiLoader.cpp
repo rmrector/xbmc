@@ -130,7 +130,46 @@ bool CXrApiLoader::BindInstance(XrInstance instance)
          Resolve(get, instance, "xrEnumerateSwapchainImages", m_fn.enumerateSwapchainImages) &&
          Resolve(get, instance, "xrGetSystem", m_fn.getSystem) &&
          Resolve(get, instance, "xrCreateReferenceSpace", m_fn.createReferenceSpace) &&
-         Resolve(get, instance, "xrDestroySpace", m_fn.destroySpace);
+         Resolve(get, instance, "xrDestroySpace", m_fn.destroySpace) &&
+         Resolve(get, instance, "xrStringToPath", m_fn.stringToPath) &&
+         Resolve(get, instance, "xrPathToString", m_fn.pathToString) &&
+         Resolve(get, instance, "xrCreateActionSet", m_fn.createActionSet) &&
+         Resolve(get, instance, "xrDestroyActionSet", m_fn.destroyActionSet) &&
+         Resolve(get, instance, "xrCreateAction", m_fn.createAction) &&
+         Resolve(get, instance, "xrSuggestInteractionProfileBindings",
+                 m_fn.suggestInteractionProfileBindings) &&
+         Resolve(get, instance, "xrAttachSessionActionSets", m_fn.attachSessionActionSets) &&
+         Resolve(get, instance, "xrSyncActions", m_fn.syncActions) &&
+         Resolve(get, instance, "xrGetActionStateBoolean", m_fn.getActionStateBoolean) &&
+         Resolve(get, instance, "xrGetActionStateFloat", m_fn.getActionStateFloat) &&
+         Resolve(get, instance, "xrGetActionStateVector2f", m_fn.getActionStateVector2f) &&
+         Resolve(get, instance, "xrGetCurrentInteractionProfile",
+                 m_fn.getCurrentInteractionProfile) &&
+         Resolve(get, instance, "xrEnumerateBoundSourcesForAction",
+                 m_fn.enumerateBoundSourcesForAction) &&
+         Resolve(get, instance, "xrGetInputSourceLocalizedName", m_fn.getInputSourceLocalizedName);
+}
+
+std::vector<std::string> CXrApiLoader::EnumerateInstanceExtensions() const
+{
+  PFN_xrEnumerateInstanceExtensionProperties enumerate{nullptr};
+  if (!m_fn.getInstanceProcAddr ||
+      !Resolve(m_fn.getInstanceProcAddr, XR_NULL_HANDLE, "xrEnumerateInstanceExtensionProperties",
+               enumerate))
+    return {};
+
+  uint32_t count = 0;
+  if (XR_FAILED(enumerate(nullptr, 0, &count, nullptr)) || count == 0)
+    return {};
+
+  std::vector<XrExtensionProperties> props(count, {XR_TYPE_EXTENSION_PROPERTIES});
+  if (XR_FAILED(enumerate(nullptr, count, &count, props.data())))
+    return {};
+
+  std::vector<std::string> names;
+  for (uint32_t i = 0; i < count; ++i)
+    names.emplace_back(props[i].extensionName);
+  return names;
 }
 
 PFN_xrVoidFunction CXrApiLoader::GetProcAddress(XrInstance instance, const char* name) const
@@ -261,4 +300,98 @@ XrResult CXrApiLoader::CreateReferenceSpace(XrSession session,
 XrResult CXrApiLoader::DestroySpace(XrSpace space)
 {
   return m_fn.destroySpace(space);
+}
+
+XrResult CXrApiLoader::StringToPath(XrInstance instance, const char* name, XrPath* path)
+{
+  return m_fn.stringToPath(instance, name, path);
+}
+
+XrResult CXrApiLoader::PathToString(
+    XrInstance instance, XrPath path, uint32_t capacity, uint32_t* count, char* buffer)
+{
+  return m_fn.pathToString(instance, path, capacity, count, buffer);
+}
+
+XrResult CXrApiLoader::CreateActionSet(XrInstance instance,
+                                       const XrActionSetCreateInfo* createInfo,
+                                       XrActionSet* actionSet)
+{
+  return m_fn.createActionSet(instance, createInfo, actionSet);
+}
+
+XrResult CXrApiLoader::DestroyActionSet(XrActionSet actionSet)
+{
+  return m_fn.destroyActionSet(actionSet);
+}
+
+XrResult CXrApiLoader::CreateAction(XrActionSet actionSet,
+                                    const XrActionCreateInfo* createInfo,
+                                    XrAction* action)
+{
+  return m_fn.createAction(actionSet, createInfo, action);
+}
+
+XrResult CXrApiLoader::SuggestInteractionProfileBindings(
+    XrInstance instance, const XrInteractionProfileSuggestedBinding* suggestedBindings)
+{
+  return m_fn.suggestInteractionProfileBindings(instance, suggestedBindings);
+}
+
+XrResult CXrApiLoader::AttachSessionActionSets(XrSession session,
+                                               const XrSessionActionSetsAttachInfo* attachInfo)
+{
+  return m_fn.attachSessionActionSets(session, attachInfo);
+}
+
+XrResult CXrApiLoader::SyncActions(XrSession session, const XrActionsSyncInfo* syncInfo)
+{
+  return m_fn.syncActions(session, syncInfo);
+}
+
+XrResult CXrApiLoader::GetActionStateBoolean(XrSession session,
+                                             const XrActionStateGetInfo* getInfo,
+                                             XrActionStateBoolean* state)
+{
+  return m_fn.getActionStateBoolean(session, getInfo, state);
+}
+
+XrResult CXrApiLoader::GetActionStateFloat(XrSession session,
+                                           const XrActionStateGetInfo* getInfo,
+                                           XrActionStateFloat* state)
+{
+  return m_fn.getActionStateFloat(session, getInfo, state);
+}
+
+XrResult CXrApiLoader::GetActionStateVector2f(XrSession session,
+                                              const XrActionStateGetInfo* getInfo,
+                                              XrActionStateVector2f* state)
+{
+  return m_fn.getActionStateVector2f(session, getInfo, state);
+}
+
+XrResult CXrApiLoader::GetCurrentInteractionProfile(XrSession session,
+                                                    XrPath topLevelUserPath,
+                                                    XrInteractionProfileState* profile)
+{
+  return m_fn.getCurrentInteractionProfile(session, topLevelUserPath, profile);
+}
+
+XrResult CXrApiLoader::EnumerateBoundSourcesForAction(
+    XrSession session,
+    const XrBoundSourcesForActionEnumerateInfo* enumerateInfo,
+    uint32_t capacity,
+    uint32_t* count,
+    XrPath* sources)
+{
+  return m_fn.enumerateBoundSourcesForAction(session, enumerateInfo, capacity, count, sources);
+}
+
+XrResult CXrApiLoader::GetInputSourceLocalizedName(XrSession session,
+                                                   const XrInputSourceLocalizedNameGetInfo* getInfo,
+                                                   uint32_t capacity,
+                                                   uint32_t* count,
+                                                   char* buffer)
+{
+  return m_fn.getInputSourceLocalizedName(session, getInfo, capacity, count, buffer);
 }

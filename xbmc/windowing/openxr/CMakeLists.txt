@@ -1,16 +1,24 @@
 if(TARGET ${APP_NAME_LC}::OpenXR)
-  set(SOURCES XrApiLoader.cpp
+  set(SOURCES PeripheralBusOpenXR.cpp
+              XrApiLoader.cpp
               XrDiagnostics.cpp
               XrFrameLoop.cpp
+              XrGamepadDriver.cpp
+              XrInput.cpp
+              XrInputBindings.cpp
               XrQuadLayout.cpp
               XrSession.cpp
               XrSessionStateMachine.cpp
               XrSwapchain.cpp)
 
   set(HEADERS IXrApi.h
+              PeripheralBusOpenXR.h
               XrApiLoader.h
               XrDiagnostics.h
               XrFrameLoop.h
+              XrGamepadDriver.h
+              XrInput.h
+              XrInputBindings.h
               XrQuadLayout.h
               XrSession.h
               XrSessionStateMachine.h

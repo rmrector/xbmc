@@ -25,6 +25,9 @@
 #elif defined(TARGET_DARWIN)
 #include "platform/darwin/peripherals/PeripheralBusGCController.h"
 #endif
+#ifdef HAVE_OPENXR
+#include "windowing/openxr/PeripheralBusOpenXR.h"
+#endif
 #include "FileItem.h"
 #include "GUIUserMessages.h"
 #include "ServiceBroker.h"
@@ -126,6 +129,9 @@ void CPeripherals::Initialise()
   busses.push_back(std::make_shared<CPeripheralBusAndroid>(*this));
 #elif defined(TARGET_DARWIN)
   busses.push_back(std::make_shared<CPeripheralBusGCController>(*this));
+#endif
+#ifdef HAVE_OPENXR
+  busses.push_back(std::make_shared<CPeripheralBusOpenXR>(*this));
 #endif
   busses.push_back(std::make_shared<CPeripheralBusApplication>(*this));
 

@@ -19,6 +19,8 @@ abstraction, architecture agreed before large implementation.
 | D10 | The DX XR backend renders into swapchain images by redirecting `DX::DeviceResources` backbuffer/RTV to the acquired image, not by an offscreen copy | Renderers (incl. Phase 4 video) keep calling `GetBackBuffer()`; no extra copy per frame. |
 | D11 | While video is drawn in the GUI pass, video, subtitles and GUI are drawn into three swapchains and submitted as three quad layers, each `0.1 m` nearer than the one behind and the same size | Gives depth between them; the split points are `CWinSystemBase::SetRenderLayer` calls in `CRenderManager::Render`, a no-op on every other backend. |
 | D8 | XR input works around the pointer-hiding behaviour; no core change to `CMouseStat`/`CJoystickMonitor` | Keeps the first input PR out of core input code. Revisit only if the workaround proves insufficient. |
+| D12 | XR input is a virtual joystick on a new `CPeripheralBus`, using the default controller profile and `gamepad.xml`; it requires the `peripheral.joystick` add-on, as Android does | Smallest change; no core input rework. Mouse handling is left as is. |
+| D13 | v1 interaction profiles: `/interaction_profiles/valve/frame_controller_valve` and `/interaction_profiles/oculus/touch_controller` | Steam Frame and basic Quest layout. SteamVR remaps Touch bindings onto the Frame when no native binding exists. |
 
 ## 1a. Phase 1: stereo output (D7 detail)
 
@@ -114,9 +116,49 @@ taken from the backbuffer see only the layer that is attached at that time.
 Not done: verification on SteamVR, `xrWaitFrame` timing feeding `GetVideoSync`, session-exit handling beyond
 falling back to the desktop window, `--vr` help text.
 
+## 1d. Input actions and binding log (first input step)
+
+`CXrInput` creates the `kodi_gamepad` action set (booleans for the face
+buttons, menu/view, d-pad, shoulders and stick clicks; floats for the
+triggers; vector2 for the sticks), suggests bindings from the table in
+`XrInputBindings.cpp` and attaches it to the session. Profiles: the Frame
+(`XR_VALVE_frame_controller_interaction`, enabled only when the runtime
+offers it) and Oculus Touch. Actions are synced only while the session is
+focused. `CXrInput::ReadState()` returns an `XrGamepadState` snapshot
+(14 buttons, two triggers, two sticks; inactive actions read as neutral,
+analog values clamped).
+
+`CPeripheralBusOpenXR` (D12, in `windowing/openxr`, registered in
+`CPeripherals::Initialise` under `HAVE_OPENXR`; `PERIPHERAL_BUS_OPENXR` is
+the last enum value so builds without the define keep the same values)
+exposes one joystick, `openxr/gamepad`, while a session runs. The backend
+adds it when the session is running and removes it afterwards. While the
+session is focused `CXrD3D11Output::ProcessEvents` syncs, reads the state
+and hands it to the bus; losing focus or the session sends a neutral state
+so nothing stays pressed. The bus turns state differences into
+`OnButtonMotion` / `OnAxisMotion` calls and one `OnInputFrame` per update
+(`GetDriverChanges`, pure).
+
+Driver layout: buttons in `XrGamepadButton` order; axes left trigger, right
+trigger, left stick x/y, right stick x/y. Stick y is positive up, so the
+button map binds UP to the positive semiaxis of y (the Android bus does the
+opposite because Android reports y down). The default controller map is:
+A/B/X/Y, menu to start, view to back, d-pad, bumpers, thumb clicks, triggers
+and sticks. `CPeripheralBusOpenXR::InitializeButtonMap` only runs when the
+`peripheral.joystick` add-on has no stored map for the device.
+
+Logging is the way to confirm a device: the enabled extensions, the result
+of each suggestion, then on every `XrEventDataInteractionProfileChanged`
+the active profile of `/user/hand/left`, `/user/hand/right`, `/user/head`
+and `/user/gamepad`, and for each action its bound source paths with the
+runtime's localized names. The runtime reports the profile it chose among
+those we suggested, so a controller we suggest no bindings for is not
+listed. Dpad binding for Touch (`XR_EXT_dpad_binding`) is not used yet.
+
 ## 2. Open decisions (need maintainer/user input)
 
 - Alpha handling: premultiplied alpha is assumed (see D11); confirm on SteamVR.
+None open.
 
 ## 3. Layers and frame loop
 

@@ -66,6 +66,49 @@ public:
                                         XrSpace* space) = 0;
   virtual XrResult DestroySpace(XrSpace space) = 0;
 
+  virtual XrResult StringToPath(XrInstance instance, const char* name, XrPath* path) = 0;
+  virtual XrResult PathToString(XrInstance instance,
+                                XrPath path,
+                                uint32_t capacity,
+                                uint32_t* count,
+                                char* buffer) = 0;
+  virtual XrResult CreateActionSet(XrInstance instance,
+                                   const XrActionSetCreateInfo* createInfo,
+                                   XrActionSet* actionSet) = 0;
+  //! Also destroys the actions created from the set.
+  virtual XrResult DestroyActionSet(XrActionSet actionSet) = 0;
+  virtual XrResult CreateAction(XrActionSet actionSet,
+                                const XrActionCreateInfo* createInfo,
+                                XrAction* action) = 0;
+  virtual XrResult SuggestInteractionProfileBindings(
+      XrInstance instance, const XrInteractionProfileSuggestedBinding* suggestedBindings) = 0;
+  virtual XrResult AttachSessionActionSets(XrSession session,
+                                           const XrSessionActionSetsAttachInfo* attachInfo) = 0;
+  virtual XrResult SyncActions(XrSession session, const XrActionsSyncInfo* syncInfo) = 0;
+  virtual XrResult GetActionStateBoolean(XrSession session,
+                                         const XrActionStateGetInfo* getInfo,
+                                         XrActionStateBoolean* state) = 0;
+  virtual XrResult GetActionStateFloat(XrSession session,
+                                       const XrActionStateGetInfo* getInfo,
+                                       XrActionStateFloat* state) = 0;
+  virtual XrResult GetActionStateVector2f(XrSession session,
+                                          const XrActionStateGetInfo* getInfo,
+                                          XrActionStateVector2f* state) = 0;
+  virtual XrResult GetCurrentInteractionProfile(XrSession session,
+                                                XrPath topLevelUserPath,
+                                                XrInteractionProfileState* profile) = 0;
+  virtual XrResult EnumerateBoundSourcesForAction(
+      XrSession session,
+      const XrBoundSourcesForActionEnumerateInfo* enumerateInfo,
+      uint32_t capacity,
+      uint32_t* count,
+      XrPath* sources) = 0;
+  virtual XrResult GetInputSourceLocalizedName(XrSession session,
+                                               const XrInputSourceLocalizedNameGetInfo* getInfo,
+                                               uint32_t capacity,
+                                               uint32_t* count,
+                                               char* buffer) = 0;
+
   //! Resolves an extension function, e.g. the graphics requirements query of a binding.
   virtual PFN_xrVoidFunction GetProcAddress(XrInstance instance, const char* name) const = 0;
 };

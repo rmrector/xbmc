@@ -57,6 +57,29 @@ Re-verify any name before building on it.
   `SEARCH_EXISTING_PACKAGES` only finds full SDK installs (e.g. distro
   `libopenxr-dev`); otherwise use `ENABLE_INTERNAL_OPENXR`.
 
+## 4. Input recon (virtual joystick, no mouse)
+
+| Plan term | Real name / location | Notes |
+|---|---|---|
+| Virtual joystick peripheral | A new `CPeripheralBus` subclass producing `CPeripheralJoystick` devices; precedent `CPeripheralBusAndroid` (`platform/android/peripherals`) | Buses are instantiated in `CPeripherals::Initialise` (`peripherals/Peripherals.cpp` ~116-130) under `#if` per platform; needs a `PeripheralBusType` value in `peripherals/PeripheralTypes.h` and its string conversions. |
+| Feeding input | `CPeripheralJoystick::OnButtonMotion/OnAxisMotion/OnHatMotion` then `OnInputFrame()` once per poll | Android bus does this from `ProcessEvents()` (`PeripheralBusAndroid.cpp` ~205-236). Axis deadzone filtering and `IsControllerEnabled` gating happen inside `CPeripheralJoystick`. |
+| Button map | `IButtonMap`; built-in buses fill it in `CPeripheralBus::InitializeButtonMap` (Android: `CAndroidJoystickState::InitializeButtonMap`, default controller only) | Maps driver indexes to `GAME::CDefaultController` features (`FEATURE_LEFT_STICK`, `FEATURE_LEFT_TRIGGER`, ...). Called only from `CAddonButtonMap::Load`, and only when the add-on has no stored features. |
+| Controller profile | `game.controller.default` (`GAME::DEFAULT_CONTROLLER_ID`) | `JoystickMonitor` and `CKeymapHandling` use it. |
+| Default keymap | `system/keymaps/gamepad.xml` | Already maps A/B/X/Y, start/back, dpad, left/right analog triggers, thumb buttons and right stick (seek/volume) per window. No XR keymap file is needed for a first version. |
+| Mouse mode | `CMouseStat` (`input/mouse`), `CInputManager::OnEvent` (XBMC_MOUSE*) -> `ProcessMouse` | `ProcessMouse` returns early unless `CMouseStat::IsActive()`, which requires `IsEnabled()`. Win32 events reach it via `CWinEventsWin32` -> `appPort->OnEvent`. |
+| `CJoystickMonitor` | `input/joysticks/JoystickMonitor.cpp` | `AcceptsInput` is true only in the screensaver, so normal joystick input does not touch mouse state; `ProcessMouse` deactivates the mouse on any non-mouse action. |
+
+Findings that affect the design:
+
+1. **The joystick path needs the `peripheral.joystick` add-on.** `CPeripheralJoystick::InitialiseFeature` only creates the button map, deadzone filter, keymap handling (`m_appInput`) and joystick monitor when `GetAddonWithButtonMap` finds an add-on; otherwise it logs "No button mapping add-on" and the device produces no actions. The add-on stores the (auto-generated) button map under `userdata/addon_data`. Android has the same dependency. The add-on is not in this tree and not in the local build or profile.
+2. **Mouse handling is left unchanged.** The XR input path never emits mouse events and does not touch `CMouseStat` or `CInputManager` mouse state.
+3. **Steam Frame profile** (from Valve's Steam Frame input page, https://partner.steamgames.com/doc/steamhardware/steamframe/input). Request `XR_VALVE_frame_controller_interaction` before suggesting bindings; profile path `/interaction_profiles/valve/frame_controller_valve`. The pinned 1.1.65 headers do not contain the Valve extension, so the string is defined locally. `IXrApi` has no action functions yet.
+   - Right hand, under `/user/hand/right/input/`: `a`, `b`, `x`, `y`, `menu`, `system`, `bumper`, `squeeze`, `trigger`, `thumbstick`, each with `/click` and `/touch` booleans; `squeeze/value` and `trigger/value` float; `thumbstick` vector2f (`/x`, `/y` float); `grip/pose`, `aim/pose`; `output/haptic`.
+   - Left hand: the same minus `a/b/x/y/menu`, plus a physical d-pad (`dpad_up`, `dpad_down`, `dpad_left`, `dpad_right`, each `/click` and `/touch`) and `view`.
+   - The page does not mention `XR_EXT_dpad_binding` or `XR_VALVE_analog_threshold`. The runtime lists both. The Frame has a real d-pad, so `dpad_binding` mainly matters for Touch and as a stick fallback.
+   - Fallback: with no Frame binding, SteamVR uses a generic controller binding, then Oculus Touch, and remaps it to the Frame layout (Touch menu becomes View; Touch B/Y become all three top buttons). Touch-only suggested bindings therefore still work on the Frame.
+   - The page does not describe how users override OpenXR bindings.
+
 ## Steam Frame OpenXR details
 
 Here is the log output for running on the Steam Frame with SteamOS 0.4.5. 

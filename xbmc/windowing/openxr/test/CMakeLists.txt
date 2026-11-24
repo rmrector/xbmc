@@ -1,5 +1,8 @@
 if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES TestXrFrameLoop.cpp
+              TestXrGamepadDriver.cpp
+              TestXrInput.cpp
+              TestXrInputBindings.cpp
               TestXrQuadLayout.cpp
               TestXrSession.cpp
               TestXrSessionStateMachine.cpp

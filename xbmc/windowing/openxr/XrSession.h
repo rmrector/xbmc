@@ -12,6 +12,9 @@
 #include "XrFrameLoop.h"
 #include "XrSessionStateMachine.h"
 
+#include <functional>
+#include <utility>
+
 namespace KODI::WINDOWING::OPENXR
 {
 
@@ -33,6 +36,10 @@ public:
   //! Creates the session. May be called again after the session was lost.
   XrResult Create(const XrSessionCreateInfo& createInfo);
   void Destroy();
+
+  //! Called with every event, before the session reacts to it.
+  using EventObserver = std::function<void(const XrEventDataBuffer&)>;
+  void SetEventObserver(EventObserver observer) { m_observer = std::move(observer); }
 
   //! Drains the runtime event queue and begins or ends the session as requested.
   void ProcessEvents();
@@ -59,6 +66,7 @@ private:
   XrSession m_session{XR_NULL_HANDLE};
   CXrSessionStateMachine m_state;
   CXrFrameLoop m_frameLoop;
+  EventObserver m_observer;
 };
 
 } // namespace KODI::WINDOWING::OPENXR

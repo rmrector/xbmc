@@ -45,6 +45,9 @@ enum PeripheralBusType
   PERIPHERAL_BUS_GCCONTROLLER,
 #endif
   PERIPHERAL_BUS_APPLICATION,
+#ifdef HAVE_OPENXR
+  PERIPHERAL_BUS_OPENXR,
+#endif
 };
 
 enum PeripheralFeature
@@ -218,6 +221,10 @@ public:
       case PERIPHERAL_BUS_GCCONTROLLER:
         return "darwin_gccontroller";
 #endif
+#ifdef HAVE_OPENXR
+      case PERIPHERAL_BUS_OPENXR:
+        return "openxr";
+#endif
       case PERIPHERAL_BUS_APPLICATION:
         return "application";
       default:
@@ -245,6 +252,10 @@ public:
 #if defined(TARGET_DARWIN)
     else if (strTypeLowerCase == "darwin_gccontroller")
       return PERIPHERAL_BUS_GCCONTROLLER;
+#endif
+#ifdef HAVE_OPENXR
+    else if (strTypeLowerCase == "openxr")
+      return PERIPHERAL_BUS_OPENXR;
 #endif
     else if (strTypeLowerCase == "application")
       return PERIPHERAL_BUS_APPLICATION;

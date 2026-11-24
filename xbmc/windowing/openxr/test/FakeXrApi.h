@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <deque>
+#include <map>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -203,7 +204,173 @@ public:
   }
   PFN_xrVoidFunction GetProcAddress(XrInstance, const char*) const override { return nullptr; }
 
+  XrResult StringToPath(XrInstance, const char* name, XrPath* path) override
+  {
+    calls.emplace_back("StringToPath");
+    *path = Intern(name);
+    return XR_SUCCESS;
+  }
+  XrResult PathToString(XrInstance,
+                        XrPath path,
+                        uint32_t capacity,
+                        uint32_t* count,
+                        char* buffer) override
+  {
+    calls.emplace_back("PathToString");
+    const auto it = m_pathNames.find(path);
+    if (it == m_pathNames.end())
+      return XR_ERROR_PATH_INVALID;
+    return CopyOut(it->second, capacity, count, buffer);
+  }
+  XrResult CreateActionSet(XrInstance, const XrActionSetCreateInfo*, XrActionSet* actionSet) override
+  {
+    calls.emplace_back("CreateActionSet");
+    *actionSet = MakeHandle<XrActionSet>(++m_nextHandle);
+    return XR_SUCCESS;
+  }
+  XrResult DestroyActionSet(XrActionSet) override
+  {
+    calls.emplace_back("DestroyActionSet");
+    return XR_SUCCESS;
+  }
+  XrResult CreateAction(XrActionSet, const XrActionCreateInfo* createInfo, XrAction* action) override
+  {
+    calls.emplace_back("CreateAction");
+    actionNames.emplace_back(createInfo->actionName);
+    *action = MakeHandle<XrAction>(++m_nextHandle);
+    m_actionById[m_nextHandle] = createInfo->actionName;
+    return XR_SUCCESS;
+  }
+  XrResult SuggestInteractionProfileBindings(
+      XrInstance, const XrInteractionProfileSuggestedBinding* suggestedBindings) override
+  {
+    calls.emplace_back("SuggestInteractionProfileBindings");
+    suggestedProfiles.push_back(m_pathNames[suggestedBindings->interactionProfile]);
+    return suggestResult;
+  }
+  XrResult AttachSessionActionSets(XrSession, const XrSessionActionSetsAttachInfo*) override
+  {
+    calls.emplace_back("AttachSessionActionSets");
+    return attachResult;
+  }
+  XrResult SyncActions(XrSession, const XrActionsSyncInfo*) override
+  {
+    calls.emplace_back("SyncActions");
+    return XR_SUCCESS;
+  }
+  XrResult GetActionStateBoolean(XrSession,
+                                 const XrActionStateGetInfo* getInfo,
+                                 XrActionStateBoolean* state) override
+  {
+    calls.emplace_back("GetActionStateBoolean");
+    const auto it = booleanStates.find(ActionName(getInfo->action));
+    state->isActive = it != booleanStates.end();
+    state->currentState = it != booleanStates.end() && it->second;
+    return XR_SUCCESS;
+  }
+  XrResult GetActionStateFloat(XrSession,
+                               const XrActionStateGetInfo* getInfo,
+                               XrActionStateFloat* state) override
+  {
+    calls.emplace_back("GetActionStateFloat");
+    const auto it = floatStates.find(ActionName(getInfo->action));
+    state->isActive = it != floatStates.end();
+    state->currentState = it != floatStates.end() ? it->second : 0.0f;
+    return XR_SUCCESS;
+  }
+  XrResult GetActionStateVector2f(XrSession,
+                                  const XrActionStateGetInfo* getInfo,
+                                  XrActionStateVector2f* state) override
+  {
+    calls.emplace_back("GetActionStateVector2f");
+    const auto it = vectorStates.find(ActionName(getInfo->action));
+    state->isActive = it != vectorStates.end();
+    state->currentState = it != vectorStates.end() ? it->second : XrVector2f{0.0f, 0.0f};
+    return XR_SUCCESS;
+  }
+  XrResult GetCurrentInteractionProfile(XrSession,
+                                        XrPath topLevelUserPath,
+                                        XrInteractionProfileState* profile) override
+  {
+    calls.emplace_back("GetCurrentInteractionProfile");
+    const auto it = currentProfiles.find(m_pathNames[topLevelUserPath]);
+    profile->interactionProfile = it != currentProfiles.end() ? Intern(it->second) : XR_NULL_PATH;
+    return XR_SUCCESS;
+  }
+  XrResult EnumerateBoundSourcesForAction(XrSession,
+                                          const XrBoundSourcesForActionEnumerateInfo*,
+                                          uint32_t capacity,
+                                          uint32_t* count,
+                                          XrPath* sources) override
+  {
+    calls.emplace_back("EnumerateBoundSourcesForAction");
+    *count = static_cast<uint32_t>(boundSources.size());
+    if (capacity == 0)
+      return XR_SUCCESS;
+    if (capacity < boundSources.size())
+      return XR_ERROR_SIZE_INSUFFICIENT;
+    for (size_t i = 0; i < boundSources.size(); ++i)
+      sources[i] = Intern(boundSources[i]);
+    return XR_SUCCESS;
+  }
+  XrResult GetInputSourceLocalizedName(XrSession,
+                                       const XrInputSourceLocalizedNameGetInfo*,
+                                       uint32_t capacity,
+                                       uint32_t* count,
+                                       char* buffer) override
+  {
+    calls.emplace_back("GetInputSourceLocalizedName");
+    return CopyOut("Source", capacity, count, buffer);
+  }
+
+  XrResult suggestResult{XR_SUCCESS};
+  XrResult attachResult{XR_SUCCESS};
+  //! Profile path suggested for each call, in order.
+  std::vector<std::string> suggestedProfiles;
+  std::vector<std::string> actionNames;
+  //! Active interaction profile by user path.
+  std::map<std::string, std::string> currentProfiles;
+  //! Action state by action name; an action without an entry is inactive.
+  std::map<std::string, bool> booleanStates;
+  std::map<std::string, float> floatStates;
+  std::map<std::string, XrVector2f> vectorStates;
+  //! Sources reported as bound for every action.
+  std::vector<std::string> boundSources;
+
 private:
+  std::string ActionName(XrAction action) const
+  {
+    const auto it = m_actionById.find(static_cast<uint64_t>(reinterpret_cast<uintptr_t>(action)));
+    return it != m_actionById.end() ? it->second : std::string{};
+  }
+
+  XrPath Intern(const std::string& name)
+  {
+    const auto it = m_pathIds.find(name);
+    if (it != m_pathIds.end())
+      return it->second;
+    const XrPath path = ++m_nextPath;
+    m_pathIds[name] = path;
+    m_pathNames[path] = name;
+    return path;
+  }
+
+  static XrResult CopyOut(const std::string& text, uint32_t capacity, uint32_t* count, char* buffer)
+  {
+    *count = static_cast<uint32_t>(text.size() + 1);
+    if (capacity == 0)
+      return XR_SUCCESS;
+    if (capacity < *count)
+      return XR_ERROR_SIZE_INSUFFICIENT;
+    std::copy(text.begin(), text.end(), buffer);
+    buffer[text.size()] = '\0';
+    return XR_SUCCESS;
+  }
+
+  std::map<std::string, XrPath> m_pathIds;
+  std::map<XrPath, std::string> m_pathNames;
+  std::map<uint64_t, std::string> m_actionById;
+  XrPath m_nextPath{0};
   uint64_t m_nextHandle{0};
 };
 

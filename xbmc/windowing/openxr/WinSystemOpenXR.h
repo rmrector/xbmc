@@ -46,8 +46,12 @@ private:
   //! Acquires the layer's image if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
+  //! Adds the virtual gamepad while a session runs and removes it afterwards.
+  void SetGamepadActive(bool active);
+
   CXrD3D11Output m_xr;
   bool m_xrAvailable{false};
+  bool m_gamepadActive{false};
   //! True when this frame renders into the images of the headset session.
   bool m_xrAttached{false};
   //! Images acquired for the current frame, by layer.

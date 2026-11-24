@@ -8,7 +8,10 @@
 
 #include "WinSystemOpenXR.h"
 
+#include "PeripheralBusOpenXR.h"
+#include "ServiceBroker.h"
 #include "guilib/GUITextureD3D.h"
+#include "peripherals/Peripherals.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -17,6 +20,28 @@
 
 namespace KODI::WINDOWING::OPENXR
 {
+
+namespace
+{
+std::shared_ptr<PERIPHERALS::CPeripheralBusOpenXR> GetGamepadBus()
+{
+  return std::static_pointer_cast<PERIPHERALS::CPeripheralBusOpenXR>(
+      CServiceBroker::GetPeripherals().GetBusByType(PERIPHERALS::PERIPHERAL_BUS_OPENXR));
+}
+} // namespace
+
+void CWinSystemOpenXR::SetGamepadActive(bool active)
+{
+  if (m_gamepadActive == active)
+    return;
+
+  // The peripheral busses are created after the window, so retry until the bus exists.
+  if (const auto bus = GetGamepadBus())
+  {
+    bus->SetActive(active);
+    m_gamepadActive = active;
+  }
+}
 
 void CWinSystemOpenXR::Register()
 {
@@ -50,12 +75,20 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
   if (m_xrAvailable && !m_xr.CreateSession(m_deviceResources->GetD3DDevice()))
     m_xrAvailable = false;
 
+  m_xr.SetInputCallback(
+      [](const XrGamepadState& state)
+      {
+        if (const auto bus = GetGamepadBus())
+          bus->Update(state);
+      });
+
   return true;
 }
 
 bool CWinSystemOpenXR::DestroyRenderSystem()
 {
   m_xr.Shutdown();
+  SetGamepadActive(false);
   m_xrAvailable = false;
   return CWinSystemWin32DX::DestroyRenderSystem();
 }
@@ -162,6 +195,7 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   m_targets.fill({});
 
   m_xr.ProcessEvents();
+  SetGamepadActive(m_xr.IsRunning());
   if (m_xr.IsRunning())
   {
     if (rendered && !wasAttached)

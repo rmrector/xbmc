@@ -9,6 +9,9 @@
 
 #include "IXrApi.h"
 
+#include <string>
+#include <vector>
+
 namespace KODI::WINDOWING::OPENXR
 {
 
@@ -77,6 +80,49 @@ public:
                                 const XrReferenceSpaceCreateInfo* createInfo,
                                 XrSpace* space) override;
   XrResult DestroySpace(XrSpace space) override;
+  XrResult StringToPath(XrInstance instance, const char* name, XrPath* path) override;
+  XrResult PathToString(XrInstance instance,
+                        XrPath path,
+                        uint32_t capacity,
+                        uint32_t* count,
+                        char* buffer) override;
+  XrResult CreateActionSet(XrInstance instance,
+                           const XrActionSetCreateInfo* createInfo,
+                           XrActionSet* actionSet) override;
+  XrResult DestroyActionSet(XrActionSet actionSet) override;
+  XrResult CreateAction(XrActionSet actionSet,
+                        const XrActionCreateInfo* createInfo,
+                        XrAction* action) override;
+  XrResult SuggestInteractionProfileBindings(
+      XrInstance instance, const XrInteractionProfileSuggestedBinding* suggestedBindings) override;
+  XrResult AttachSessionActionSets(XrSession session,
+                                   const XrSessionActionSetsAttachInfo* attachInfo) override;
+  XrResult SyncActions(XrSession session, const XrActionsSyncInfo* syncInfo) override;
+  XrResult GetActionStateBoolean(XrSession session,
+                                 const XrActionStateGetInfo* getInfo,
+                                 XrActionStateBoolean* state) override;
+  XrResult GetActionStateFloat(XrSession session,
+                               const XrActionStateGetInfo* getInfo,
+                               XrActionStateFloat* state) override;
+  XrResult GetActionStateVector2f(XrSession session,
+                                  const XrActionStateGetInfo* getInfo,
+                                  XrActionStateVector2f* state) override;
+  XrResult GetCurrentInteractionProfile(XrSession session,
+                                        XrPath topLevelUserPath,
+                                        XrInteractionProfileState* profile) override;
+  XrResult EnumerateBoundSourcesForAction(XrSession session,
+                                          const XrBoundSourcesForActionEnumerateInfo* enumerateInfo,
+                                          uint32_t capacity,
+                                          uint32_t* count,
+                                          XrPath* sources) override;
+  XrResult GetInputSourceLocalizedName(XrSession session,
+                                       const XrInputSourceLocalizedNameGetInfo* getInfo,
+                                       uint32_t capacity,
+                                       uint32_t* count,
+                                       char* buffer) override;
+
+  //! Names of the extensions the runtime offers. Needs Load() only.
+  std::vector<std::string> EnumerateInstanceExtensions() const;
 
 private:
   struct Dispatch
@@ -104,6 +150,20 @@ private:
     PFN_xrGetSystem getSystem{nullptr};
     PFN_xrCreateReferenceSpace createReferenceSpace{nullptr};
     PFN_xrDestroySpace destroySpace{nullptr};
+    PFN_xrStringToPath stringToPath{nullptr};
+    PFN_xrPathToString pathToString{nullptr};
+    PFN_xrCreateActionSet createActionSet{nullptr};
+    PFN_xrDestroyActionSet destroyActionSet{nullptr};
+    PFN_xrCreateAction createAction{nullptr};
+    PFN_xrSuggestInteractionProfileBindings suggestInteractionProfileBindings{nullptr};
+    PFN_xrAttachSessionActionSets attachSessionActionSets{nullptr};
+    PFN_xrSyncActions syncActions{nullptr};
+    PFN_xrGetActionStateBoolean getActionStateBoolean{nullptr};
+    PFN_xrGetActionStateFloat getActionStateFloat{nullptr};
+    PFN_xrGetActionStateVector2f getActionStateVector2f{nullptr};
+    PFN_xrGetCurrentInteractionProfile getCurrentInteractionProfile{nullptr};
+    PFN_xrEnumerateBoundSourcesForAction enumerateBoundSourcesForAction{nullptr};
+    PFN_xrGetInputSourceLocalizedName getInputSourceLocalizedName{nullptr};
   };
 
   void* m_library{nullptr};

@@ -10,12 +10,15 @@
 
 #include "XrApiLoader.h"
 #include "XrGraphicsBindingD3D11.h"
+#include "XrInput.h"
 #include "XrQuadLayout.h"
 #include "XrSession.h"
 #include "XrSwapchain.h"
 
 #include <array>
+#include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace KODI::WINDOWING::OPENXR
@@ -41,6 +44,10 @@ public:
   bool CreateSession(ID3D11Device* device);
   void DestroySession();
   void Shutdown();
+
+  //! Receives the gamepad state after every sync while focused, and a neutral one on losing focus.
+  using InputCallback = std::function<void(const XrGamepadState&)>;
+  void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
 
   //! Drains runtime events, which begin and end the session.
   void ProcessEvents();
@@ -85,7 +92,12 @@ private:
   XrInstance m_instance{XR_NULL_HANDLE};
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
 
+  std::vector<std::string> m_enabledExtensions;
+
   std::unique_ptr<CXrSession> m_session;
+  std::unique_ptr<CXrInput> m_input;
+  InputCallback m_inputCallback;
+  bool m_inputDelivered{false};
   XrSpace m_space{XR_NULL_HANDLE};
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   bool m_loggedFirstFrame{false};
