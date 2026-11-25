@@ -96,6 +96,36 @@ Re-verify any name before building on it.
   `RenderManager` changes, and the new `LocateViews` loader path against a
   runtime.
 
+## 3c. Phase 5 findings
+
+- `CurrentHostCounter()` is the raw `QueryPerformanceCounter` value on
+  Windows, so `xrConvertTimeToWin32PerformanceCounterKHR` results compare
+  with it directly (no clock-domain conversion).
+- `CWinSystemBase::GetDisplayLatency()` is documented in seconds but is used
+  as milliseconds (`CRenderManager`, Wayland). The XR override returns
+  milliseconds.
+- `CVideoReferenceClock` restarts its sync when `Run()` returns, and reads
+  the rate again through `GetFps()`. That is how a headset rate change is
+  picked up.
+- `CRenderManager::Render` draws the debug overlay last in the GUI pass, and
+  the rest of the window (OSD dialogs) is drawn afterwards. A backend that
+  gives the overlay its own target must switch back to the GUI target
+  without clearing it.
+- `GetDebugInfo()` of the Windows backends describes the desktop swapchain;
+  the player debug info has no hook for display information, so
+  `CWinSystemBase::GetDisplayDebugInfo()` was added.
+- The Steam Frame extension list has no `XR_KHR_composition_layer_cylinder`
+  and the runtime reports only the opaque blend mode, so screen curvature
+  and background dimming cannot be built against it.
+- `CGraphicContext::GetFPS()` comes from the desktop resolution entry and
+  is used for render pacing, seek speed, GUI animation timing and the latency
+  fallback. It now defers to `CWinSystemBase::GetDisplayRefreshRate()`
+  (DESIGN 1f). Callers (`RenderManager`, `SeekHandler`, `GUIImage`,
+  slideshow) need no change. Not compiled in a full tree build yet.
+- Auto-pause assumes the runtime reports a removed headset as a session
+  state below VISIBLE. Unverified on SteamVR and the Frame;
+  `XR_EXT_user_presence` (listed by the runtime) is the alternative.
+
 ## 4. Input recon (virtual joystick, no mouse)
 
 | Plan term | Real name / location | Notes |
@@ -134,3 +164,103 @@ OpenXR: blend modes: opaque
 ...
 OpenXR: swapchain 3840x2160, format 91, 3 images
 ```
+
+## Phase 7 recon: ARM64 Flatpak (Steam Frame) and Quest 2/3 APK
+
+Read-only tree survey. Items marked (unverified) are from general OpenXR or
+platform knowledge, not from this tree, and need a spike before use.
+
+### Shared gap: the XR backend is D3D11-only
+
+- `CWinSystemOpenXR` derives from `CWinSystemWin32DX`, and
+  `windowing/openxr/CMakeLists.txt` adds the backend, `XrD3D11Output` and
+  `XrGraphicsBindingD3D11` only under `WIN32`. The core (session, frame
+  loop, swapchain, input, disparity) is API-neutral and already builds
+  elsewhere.
+- `IXrGraphicsBinding` is small (extension name, session binding, format
+  choice). A GL and a GLES binding fit it.
+- New work for both targets: a GL/GLES output (acquire image, bind an FBO as
+  the render target, honour `SetRenderLayer` and per-eye `SetStereoMode`)
+  and a backend class on top of `CWinSystemAndroidGLESContext` /
+  the Linux GL contexts. This is the GL equivalent of D10 and is the bulk of
+  the work.
+- `XrApiLoader.cpp` loads `libopenxr_loader.so.1` on Linux. Android ships
+  the loader inside the APK as `libopenxr_loader.so` (unverified).
+- `tools/depends/target/openxr/` has only `OPENXR-VERSION`; there is no
+  Makefile for the autotools depends flow (already listed in section 3).
+
+### Quest 2/3 APK
+
+Already in tree: Android depends and Gradle packaging
+(`tools/android/packaging`, `tools/buildsteps/android`), `arm64-v8a`
+(`configure.ac`), NDK 28c, minSdk 24, targetSdk 37, `APP_RENDER_SYSTEM=gles`.
+Quest 2 and 3 are arm64 Android, so the ABI needs no new work.
+
+To do:
+1. OpenXR on Android: build the loader for the NDK and bundle it; call
+   `xrInitializeLoaderKHR` with the JavaVM and activity before instance
+   creation, and pass `XrInstanceCreateInfoAndroidKHR`
+   (`XR_KHR_android_create_instance`); use `XR_KHR_opengl_es_enable` and an
+   EGL context created for the runtime's reported GLES version (unverified).
+   `XrApiLoader` and the instance creation in `XrD3D11Output.cpp` need an
+   Android path.
+2. Manifest (`AndroidManifest.xml.in`): today it requires landscape and
+   lists touchscreen/leanback as optional. Needs
+   `android.hardware.vr.headtracking` (`required=false`), the
+   `org.khronos.openxr.intent.category.IMMERSIVE_HMD` category on the
+   immersive activity, and `<queries>` for the OpenXR runtime broker
+   (unverified); `<queries>` already exists. Use a separate activity or build
+   variant so phone/TV behaviour is unchanged (plan Phase 7).
+3. Startup: the native window and `TMSG_DISPLAY_SETUP` come from
+   `CXBMCApp::surfaceCreated` (`XBMCApp.cpp`), and `Main` is a NativeActivity
+   with an `XBMCMainView`. XR mode must start without a surface callback and
+   create a surfaceless/pbuffer EGL context instead of
+   `CWinSystemAndroidGLESContext::CreateSurface`.
+4. Video: `CRendererMediaCodecSurface` draws on the activity's video view and
+   cannot reach an XR swapchain. Force `CRendererMediaCodec`
+   (SurfaceTexture to GLES) in XR. `XR_KHR_android_surface_swapchain`
+   stays a gated later optimization.
+5. Input/lifecycle: `CPeripheralBusOpenXR` is Win32-only today (needs a
+   platform-neutral registration); Android pause/resume must follow session
+   state. Quest controller profile is already covered
+   (`oculus/touch_controller`).
+6. Build/sign: the depends build needs a Linux host (WSL2 is fine). Sideload
+   via `adb install`; store submission rules are out of scope (unverified).
+
+### ARM64 Flatpak for Steam Frame
+
+Already in tree: native aarch64 Linux is supported by `configure.ac`, and
+`APP_PACKAGE` can be overridden for Flatpak builders (`Macros.cmake`). There
+is no Flatpak manifest in the tree; the Flathub manifest lives outside it.
+
+To do:
+1. Spike first: which OpenXR runtime and extensions the Frame exposes to a
+   native Linux app. The extension list in this file looks like a Windows
+   runtime (it lists win32 extensions and no `XR_KHR_opengl_es_enable`).
+   If the native runtime offers only `XR_KHR_opengl_enable` and Vulkan, the
+   binding must be desktop GL, which on Linux needs an X11 (GLX) or Wayland
+   binding struct, not EGL. Kodi has GLX contexts under `windowing/X11`
+   and Wayland EGL contexts; XR would then need the GL context owned
+   by the X11 backend. This decides the whole design.
+2. Backend: `WinSystemX11GLContext`-derived (or Wayland) XR backend plus the
+   GL output from the shared gap above. Registration goes in
+   `PlatformLinux.cpp` behind `HAVE_OPENXR` and `--vr`.
+3. Packaging: new Flatpak manifest (runtime `org.freedesktop.Platform`, GL
+   extension, OpenXR loader as a module or runtime extension). Sandbox needs
+   access to the runtime's `active_runtime.json` and IPC socket (unverified;
+   depends on the runtime), plus X11/Wayland, DRI and audio.
+4. Build host: cross-building aarch64 under qemu is slow for Kodi plus
+   ffmpeg; prefer an arm64 runner or building on the Frame itself (Arch based;
+   Flatpak is available, unverified).
+5. Alternatives that avoid this: run the Windows build under Proton, or the
+   Quest APK through Lepton (both listed by Valve; unverified for XR).
+
+### Suggested order
+
+1. Spike: Frame native runtime extensions, and Quest loader init from a
+   NativeActivity (no production code).
+2. Shared GL/GLES output and binding, tested on Linux desktop (Monado) first,
+   since it needs no device packaging.
+3. Android XR backend, startup decoupling, manifest variant, loader bundling.
+4. Linux XR backend, then the Flatpak manifest and an ARM64 build.
+5. Depends Makefile for the OpenXR loader (needed by 3 and 4).

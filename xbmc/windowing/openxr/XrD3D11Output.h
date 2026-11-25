@@ -9,7 +9,9 @@
 #pragma once
 
 #include "XrApiLoader.h"
+#include "XrDebugText.h"
 #include "XrDisparity.h"
+#include "XrFrameClock.h"
 #include "XrGraphicsBindingD3D11.h"
 #include "XrInput.h"
 #include "XrQuadLayout.h"
@@ -25,6 +27,22 @@
 
 namespace KODI::WINDOWING::OPENXR
 {
+
+//! Where the layers sit; lengths in meters.
+struct XrPlacement
+{
+  float screenWidth{3.2f};
+  float screenDistance{2.5f};
+  LayerOffsets layerOffsets{0.1f, 0.2f};
+  //! Width of the debug layer as a fraction of the screen width.
+  float debugScale{0.5f};
+  //! Space between the screen and the debug layer.
+  float debugGap{0.1f};
+  //! Position of the debug layer along the screen's height: 0 top, 1 bottom.
+  float debugVertical{0.5f};
+  //! How strongly a skin depth moves a control towards the viewer.
+  float depthComfort{0.3f};
+};
 
 /*!
  * \brief Presents Kodi's GUI as a quad layer in an OpenXR session using D3D11.
@@ -51,11 +69,32 @@ public:
   using InputCallback = std::function<void(const XrGamepadState&)>;
   void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
 
+  //! Receives the timing of every submitted frame.
+  using FrameCallback = std::function<void(const XrFrameSample&)>;
+  void SetFrameCallback(FrameCallback callback) { m_frameCallback = std::move(callback); }
+
+  //! Placement of the layers; takes effect with the next frame.
+  void SetPlacement(const XrPlacement& placement) { m_placement = placement; }
+
   //! Drains runtime events, which begin and end the session.
   void ProcessEvents();
   //! True while the runtime wants frames.
   bool IsRunning() const { return m_session && m_session->GetState().IsRunning(); }
   bool IsFocused() const { return m_session && m_session->GetState().IsFocused(); }
+  //! True while the picture reaches the viewer, i.e. the headset is worn and shows this app.
+  bool IsVisible() const { return IsRunning() && m_session->GetState().IsVisible(); }
+
+  //! True when the session or instance was lost and Recover() may bring them back.
+  bool CanRecover() const;
+  /*!
+   * \brief Creates the session again after it was lost, and the instance first if that was lost.
+   * \param adapterLuid The adapter \p device was created on.
+   * \return False when the runtime is not back, or requires another adapter.
+   */
+  bool Recover(ID3D11Device* device, const LUID& adapterLuid);
+
+  //! What the debug overlays show; the frame timer adds the refresh rate and latency.
+  XrDebugStats GetDebugStats() const;
 
   /*!
    * \brief Acquires the swapchain image of a layer's eye to render into.
@@ -108,6 +147,7 @@ private:
   bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
   void ReleaseSessionChildren();
   void UpdateEyeSeparation(XrTime displayTime);
+  void PublishFrame(const XrFrameTiming& timing);
 
   CXrApiLoader m_loader;
   CXrGraphicsBindingD3D11 m_binding;
@@ -123,8 +163,12 @@ private:
   XrSpace m_space{XR_NULL_HANDLE};
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   bool m_loggedFirstFrame{false};
+  FrameCallback m_frameCallback;
+  PFN_xrConvertTimeToWin32PerformanceCounterKHR m_convertTime{nullptr};
   //! Written by whichever thread submits a frame, read while rendering.
   std::atomic<float> m_halfIpd{0.032f};
+  std::atomic<XrPlacement> m_placement{XrPlacement{}};
+  std::atomic<int> m_visibleLayers{0};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

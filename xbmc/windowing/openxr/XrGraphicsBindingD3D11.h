@@ -15,6 +15,7 @@
 #include <dxgiformat.h>
 
 #define XR_USE_GRAPHICS_API_D3D11
+#define XR_USE_PLATFORM_WIN32
 #include <openxr/openxr_platform.h>
 
 namespace KODI::WINDOWING::OPENXR

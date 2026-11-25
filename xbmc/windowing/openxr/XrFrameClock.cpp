@@ -1,0 +1,86 @@
+/*
+ *  Copyright (C) 2026 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "XrFrameClock.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace KODI::WINDOWING::OPENXR
+{
+
+int CXrFrameClock::OnFrame(XrTime displayTime, XrDuration period)
+{
+  if (period > 0)
+    m_period = period;
+
+  int vblanks = 0;
+  if (m_hasLast && m_period > 0 && displayTime > m_lastTime)
+  {
+    const double periods =
+        static_cast<double>(displayTime - m_lastTime) / static_cast<double>(m_period);
+    vblanks = std::min(static_cast<int>(std::lround(periods)), MAX_VBLANKS);
+  }
+
+  if (!m_hasLast || displayTime > m_lastTime)
+    m_lastTime = displayTime;
+  m_hasLast = true;
+  return vblanks;
+}
+
+float CXrFrameClock::GetFps() const
+{
+  if (m_period <= 0)
+    return 0.0f;
+  return static_cast<float>(1.0e9 / static_cast<double>(m_period));
+}
+
+void CXrFrameTimer::Publish(const XrFrameSample& sample)
+{
+  {
+    std::lock_guard lock(m_mutex);
+    m_vblanks += m_clock.OnFrame(sample.displayTime, sample.period);
+    m_hostTime = sample.hostTime;
+
+    // Smooth jitter; the first value is taken as is.
+    constexpr float WEIGHT = 0.1f;
+    if (sample.latencyMs < 0.0f)
+      m_latencyMs = -1.0f;
+    else if (m_latencyMs < 0.0f)
+      m_latencyMs = sample.latencyMs;
+    else
+      m_latencyMs += (sample.latencyMs - m_latencyMs) * WEIGHT;
+  }
+  m_event.Set();
+}
+
+bool CXrFrameTimer::Take(int& vblanks, int64_t& hostTime)
+{
+  std::lock_guard lock(m_mutex);
+  if (m_vblanks <= 0)
+    return false;
+
+  vblanks = m_vblanks;
+  hostTime = m_hostTime;
+  m_vblanks = 0;
+  return true;
+}
+
+float CXrFrameTimer::GetFps() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_clock.GetFps();
+}
+
+float CXrFrameTimer::GetLatencyMs() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_latencyMs;
+}
+
+} // namespace KODI::WINDOWING::OPENXR

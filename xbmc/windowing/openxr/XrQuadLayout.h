@@ -36,20 +36,48 @@ enum class XrLayerKind
   VIDEO,
   SUBTITLES,
   GUI,
+  //! Debug text beside the screen; placed with ComputeDebugQuad, not as a step of the others.
+  DEBUG_PANEL,
 };
 
-constexpr int XR_LAYER_COUNT = 3;
+constexpr int XR_LAYER_COUNT = 4;
+
+//! How much nearer than the video each layer is, in meters.
+struct LayerOffsets
+{
+  float subtitles;
+  float gui;
+};
 
 /*!
  * \brief Places one layer of the picture.
  *
- * The video sits at \p distance; each following layer is \p step meters nearer. All layers have
- * the same size.
+ * The video sits at \p distance; the subtitles and the GUI are nearer by their own offset. All
+ * layers have the same size.
  */
 GuiQuad ComputeLayerQuad(XrLayerKind kind,
                          float distance,
                          float width,
-                         float step,
+                         const LayerOffsets& offsets,
+                         int guiWidth,
+                         int guiHeight);
+
+/*!
+ * \brief Places the debug layer beside the screen, turned toward the viewer.
+ * \param distance Distance of the screen from the origin in meters.
+ * \param screenWidth Width of the screen in meters.
+ * \param scale Width of the debug quad as a fraction of the screen width.
+ * \param gap Space between the screen's right edge and the debug quad in meters.
+ *
+ * The quad's left edge is \p gap right of the screen's edge and turns toward the viewer from
+ * there. \p vertical places it along the screen's height: 0 is level with the screen's top
+ * edge, 0.5 centered, 1 level with the bottom edge.
+ */
+GuiQuad ComputeDebugQuad(float distance,
+                         float screenWidth,
+                         float scale,
+                         float gap,
+                         float vertical,
                          int guiWidth,
                          int guiHeight);
 

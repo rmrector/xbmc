@@ -8,6 +8,8 @@
 
 #include "XrFrameLoop.h"
 
+#include "utils/TimeUtils.h"
+
 using namespace KODI::WINDOWING::OPENXR;
 
 XrResult CXrFrameLoop::RunFrame(IXrApi& api,
@@ -21,6 +23,7 @@ XrResult CXrFrameLoop::RunFrame(IXrApi& api,
   if (XR_FAILED(result))
     return result;
 
+  m_timing.hostTimeAtWait = CurrentHostCounter();
   m_timing.predictedDisplayTime = frameState.predictedDisplayTime;
   m_timing.predictedDisplayPeriod = frameState.predictedDisplayPeriod;
 

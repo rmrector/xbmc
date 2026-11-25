@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<settings version="1">
+  <section id="system">
+    <category id="display">
+      <group id="6" label="39950">
+        <setting id="videoscreen.xrscreenwidth" type="integer" label="39951" help="39952">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>320</default>
+          <constraints>
+            <minimum>50</minimum>
+            <step>10</step>
+            <maximum>1000</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrscreendistance" type="integer" label="39954" help="39955">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>250</default>
+          <constraints>
+            <minimum>100</minimum>
+            <step>10</step>
+            <maximum>1000</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrsubtitleoffset" type="integer" label="39956" help="39957">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>10</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>90</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrguioffset" type="integer" label="39958" help="39959">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>20</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>90</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrdepthstrength" type="integer" label="39967" help="39968">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>30</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>70</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39962</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrdebugwidth" type="integer" label="39960" help="39961">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>50</default>
+          <constraints>
+            <minimum>10</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39962</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrdebuggap" type="integer" label="39963" help="39964">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>10</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrdebugvertical" type="integer" label="39969" help="39970">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>50</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39962</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrdebugpreview" type="boolean" label="39965" help="39966">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

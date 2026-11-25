@@ -10,6 +10,7 @@
 
 #include "IXrApi.h"
 
+#include <cstdint>
 #include <functional>
 #include <vector>
 
@@ -20,6 +21,8 @@ struct XrFrameTiming
 {
   XrTime predictedDisplayTime{0};
   XrDuration predictedDisplayPeriod{0};
+  //! Host counter when xrWaitFrame returned.
+  int64_t hostTimeAtWait{0};
 };
 
 /*!

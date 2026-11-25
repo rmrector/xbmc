@@ -688,6 +688,9 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
 
     if (m_renderDebug)
     {
+      if (splitLayers)
+        CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::DEBUG_OVERLAY, dst);
+
       if (m_renderDebugVideo)
       {
         DEBUG_INFO_VIDEO video = m_pRenderer->GetDebugInfo(m_presentsource);
@@ -712,10 +715,15 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
                                             refreshrate, missedvblanks, clockspeed * 100);
         }
 
+        info.display = CServiceBroker::GetWinSystem()->GetDisplayDebugInfo();
+
         m_debugRenderer.SetInfo(info);
       }
 
       m_debugRenderer.Render(src, dst, view);
+
+      if (splitLayers)
+        CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::GUI, dst);
 
       m_debugTimer.Set(1000ms);
       m_renderedDebugOverlay = true;

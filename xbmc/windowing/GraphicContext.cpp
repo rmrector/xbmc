@@ -973,6 +973,10 @@ int CGraphicContext::GetHeight() const
 
 float CGraphicContext::GetFPS() const
 {
+  const float displayRate = CServiceBroker::GetWinSystem()->GetDisplayRefreshRate();
+  if (displayRate > 0.0f)
+    return displayRate;
+
   if (m_Resolution != RES_INVALID)
   {
     RESOLUTION_INFO info = GetResInfo();

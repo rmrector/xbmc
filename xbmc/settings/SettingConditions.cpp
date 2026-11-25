@@ -453,6 +453,10 @@ void CSettingConditions::Initialize()
   m_simpleConditions.emplace("has_optical_drive");
 #endif
 
+#ifdef HAVE_OPENXR
+  m_simpleConditions.emplace("have_openxr");
+#endif
+
   // add complex conditions
 
   m_complexConditions.try_emplace("addonhassettings", AddonHasSettings);

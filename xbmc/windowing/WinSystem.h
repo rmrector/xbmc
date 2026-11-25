@@ -57,6 +57,8 @@ enum class RenderLayer
   VIDEO,
   SUBTITLES,
   GUI,
+  //! Debug text, drawn after the GUI of the video window.
+  DEBUG_OVERLAY,
 };
 
 class CDPMSSupport;
@@ -312,6 +314,13 @@ public:
    */
   virtual float GetSeparateEyesShift(float factor) { return 0.0f; }
 
+  /*!
+   * \brief Refresh rate of the display the picture is shown on when it is not the one of
+   *        the current resolution, e.g. a headset.
+   * \return Hz, or 0 to use the resolution's refresh rate.
+   */
+  virtual float GetDisplayRefreshRate() { return 0.0f; }
+
   // True when GUI is rendered to an FBO that is then color-transformed
   // (sRGB -> PQ/HLG) and composited against HDR video in that non-linear
   // space. Alpha blending assumes linear light; blending non-linear values
@@ -324,6 +333,11 @@ public:
    *
    */
   virtual DEBUG_INFO_RENDER GetDebugInfo() { return {}; }
+
+  /*!
+   * \brief Realtime display information that the player debug info OSD adds, if any.
+   */
+  virtual std::string GetDisplayDebugInfo() { return {}; }
 
   virtual std::vector<std::string> GetConnectedOutputs() { return {}; }
 

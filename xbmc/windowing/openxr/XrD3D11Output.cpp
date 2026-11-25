@@ -12,22 +12,13 @@
 #include "utils/StringUtils.h"
 #include "utils/log.h"
 
+#include "utils/TimeUtils.h"
+
 #include <algorithm>
 #include <cstring>
 
 namespace KODI::WINDOWING::OPENXR
 {
-
-namespace
-{
-// Placeholder placement until the settings of a later phase exist.
-constexpr float QUAD_DISTANCE = 2.5f;
-constexpr float QUAD_WIDTH = 3.2f;
-// How much nearer each layer is than the one behind it.
-constexpr float QUAD_LAYER_STEP = 0.1f;
-// Skin depth to fraction of the screen distance; see ComputeGuiShiftPixels.
-constexpr float DEPTH_COMFORT = 0.3f;
-} // namespace
 
 bool CXrD3D11Output::Initialize(LUID& adapterLuid)
 {
@@ -42,6 +33,9 @@ bool CXrD3D11Output::Initialize(LUID& adapterLuid)
   if (std::ranges::find(supported, std::string(XR_VALVE_FRAME_CONTROLLER_EXTENSION)) !=
       supported.end())
     m_enabledExtensions.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
+  if (std::ranges::find(supported, std::string(XR_KHR_WIN32_CONVERT_PERFORMANCE_COUNTER_TIME_EXTENSION_NAME)) !=
+      supported.end())
+    m_enabledExtensions.emplace_back(XR_KHR_WIN32_CONVERT_PERFORMANCE_COUNTER_TIME_EXTENSION_NAME);
   CLog::Log(LOGINFO, "OpenXR: enabling {}", StringUtils::Join(m_enabledExtensions, ", "));
 
   std::vector<const char*> extensionNames;
@@ -62,6 +56,13 @@ bool CXrD3D11Output::Initialize(LUID& adapterLuid)
     Shutdown();
     return false;
   }
+
+  m_convertTime = nullptr;
+  if (std::ranges::find(m_enabledExtensions,
+                        std::string(XR_KHR_WIN32_CONVERT_PERFORMANCE_COUNTER_TIME_EXTENSION_NAME)) !=
+      m_enabledExtensions.end())
+    m_convertTime = reinterpret_cast<PFN_xrConvertTimeToWin32PerformanceCounterKHR>(
+        m_loader.GetProcAddress(m_instance, "xrConvertTimeToWin32PerformanceCounterKHR"));
 
   XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
   systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
@@ -130,6 +131,49 @@ bool CXrD3D11Output::CreateSession(ID3D11Device* device)
 
   CLog::Log(LOGINFO, "OpenXR: session created");
   return true;
+}
+
+bool CXrD3D11Output::CanRecover() const
+{
+  if (!m_session || m_session->IsCreated() || m_session->GetState().IsExiting())
+    return false;
+  return m_session->GetState().IsSessionLost() || m_session->GetState().IsInstanceLossPending();
+}
+
+bool CXrD3D11Output::Recover(ID3D11Device* device, const LUID& adapterLuid)
+{
+  if (m_session && m_session->IsCreated())
+    return true;
+
+  if (m_session && m_session->GetState().IsInstanceLossPending())
+  {
+    Shutdown();
+    LUID luid{};
+    if (!Initialize(luid))
+      return false;
+
+    if (luid.LowPart != adapterLuid.LowPart || luid.HighPart != adapterLuid.HighPart)
+    {
+      CLog::Log(LOGERROR, "OpenXR: the runtime now requires another adapter");
+      Shutdown();
+      return false;
+    }
+  }
+
+  return CreateSession(device);
+}
+
+XrDebugStats CXrD3D11Output::GetDebugStats() const
+{
+  XrDebugStats stats;
+  if (m_session)
+    stats.sessionState = m_session->GetState().GetState();
+  stats.ipdMm = m_halfIpd * 2000.0f;
+  const EyeImages& gui = m_layers[static_cast<size_t>(XrLayerKind::GUI)].eyes[0];
+  stats.guiWidth = gui.width;
+  stats.guiHeight = gui.height;
+  stats.layers = m_visibleLayers;
+  return stats;
 }
 
 void CXrD3D11Output::DestroySession()
@@ -307,7 +351,9 @@ void CXrD3D11Output::SetLayerVisible(XrLayerKind kind, bool visible, bool perEye
 
 float CXrD3D11Output::GetGuiShiftPixels(float depth, int guiWidth) const
 {
-  return ComputeGuiShiftPixels(depth, {m_halfIpd, QUAD_WIDTH, guiWidth, DEPTH_COMFORT});
+  const XrPlacement placement = m_placement;
+  return ComputeGuiShiftPixels(
+      depth, {m_halfIpd, placement.screenWidth, guiWidth, placement.depthComfort});
 }
 
 void CXrD3D11Output::UpdateEyeSeparation(XrTime displayTime)
@@ -340,27 +386,35 @@ void CXrD3D11Output::SubmitFrame()
     m_loggedFirstFrame = true;
   }
 
-  m_session->RunFrame(
+  const XrResult result = m_session->RunFrame(
       XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
       [&](const XrFrameState& frameState, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
         UpdateEyeSeparation(frameState.predictedDisplayTime);
 
+        const XrPlacement placement = m_placement;
+        int visibleLayers = 0;
         for (int i = 0; i < XR_LAYER_COUNT; ++i)
         {
           Layer& layer = m_layers[i];
           if (!layer.visible)
             continue;
 
+          ++visibleLayers;
           const EyeQuads choice = ChooseEyeQuads(
               layer.perEye, {layer.eyes[0].hasImage && layer.eyes[0].swapchain,
                              layer.eyes[1].hasImage && layer.eyes[1].swapchain});
           for (int q = 0; q < choice.count; ++q)
           {
             const EyeImages& eye = layer.eyes[choice.quads[q].image];
-            const GuiQuad quad = ComputeLayerQuad(static_cast<XrLayerKind>(i), QUAD_DISTANCE,
-                                                  QUAD_WIDTH, QUAD_LAYER_STEP, eye.width,
-                                                  eye.height);
+            const auto kind = static_cast<XrLayerKind>(i);
+            const GuiQuad quad =
+                kind == XrLayerKind::DEBUG_PANEL
+                    ? ComputeDebugQuad(placement.screenDistance, placement.screenWidth,
+                                       placement.debugScale, placement.debugGap,
+                                       placement.debugVertical, eye.width, eye.height)
+                    : ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
+                                       placement.layerOffsets, eye.width, eye.height);
             XrCompositionLayerQuad& out = layer.quads[q];
             out = {XR_TYPE_COMPOSITION_LAYER_QUAD};
             // The GUI blend state writes premultiplied alpha.
@@ -375,10 +429,39 @@ void CXrD3D11Output::SubmitFrame()
             layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&out));
           }
         }
+        m_visibleLayers = visibleLayers;
       });
+
+  if (XR_SUCCEEDED(result))
+    PublishFrame(m_session->GetFrameLoop().GetTiming());
 
   if (!m_session->IsCreated())
     ReleaseSessionChildren();
+}
+
+void CXrD3D11Output::PublishFrame(const XrFrameTiming& timing)
+{
+  if (!m_frameCallback || timing.predictedDisplayPeriod <= 0)
+    return;
+
+  XrFrameSample sample;
+  sample.displayTime = timing.predictedDisplayTime;
+  sample.period = timing.predictedDisplayPeriod;
+  sample.hostTime = timing.hostTimeAtWait;
+
+  // The picture appears a number of periods after the frame was released; the period Kodi's clock
+  // already counts is not latency.
+  LARGE_INTEGER display{};
+  if (m_convertTime &&
+      XR_SUCCEEDED(m_convertTime(m_instance, timing.predictedDisplayTime, &display)))
+  {
+    const double ticksPerMs = static_cast<double>(CurrentHostFrequency()) / 1000.0;
+    const double untilDisplayMs = static_cast<double>(display.QuadPart - timing.hostTimeAtWait) / ticksPerMs;
+    const double periodMs = static_cast<double>(timing.predictedDisplayPeriod) / 1.0e6;
+    sample.latencyMs = static_cast<float>(std::max(0.0, untilDisplayMs - periodMs));
+  }
+
+  m_frameCallback(sample);
 }
 
 } // namespace KODI::WINDOWING::OPENXR

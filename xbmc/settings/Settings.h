@@ -390,6 +390,15 @@ public:
   static constexpr auto SETTING_VIDEOSCREEN_3DLUT = "videoscreen.cms3dlut";
   static constexpr auto SETTING_VIDEOSCREEN_DISPLAYPROFILE = "videoscreen.displayprofile";
   static constexpr auto SETTING_VIDEOSCREEN_GUICALIBRATION = "videoscreen.guicalibration";
+  static constexpr auto SETTING_VIDEOSCREEN_XRSCREENWIDTH = "videoscreen.xrscreenwidth";
+  static constexpr auto SETTING_VIDEOSCREEN_XRSCREENDISTANCE = "videoscreen.xrscreendistance";
+  static constexpr auto SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET = "videoscreen.xrsubtitleoffset";
+  static constexpr auto SETTING_VIDEOSCREEN_XRGUIOFFSET = "videoscreen.xrguioffset";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDEBUGWIDTH = "videoscreen.xrdebugwidth";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDEBUGGAP = "videoscreen.xrdebuggap";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDEBUGVERTICAL = "videoscreen.xrdebugvertical";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDEBUGPREVIEW = "videoscreen.xrdebugpreview";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH = "videoscreen.xrdepthstrength";
   static constexpr auto SETTING_VIDEOSCREEN_TESTPATTERN = "videoscreen.testpattern";
   static constexpr auto SETTING_VIDEOSCREEN_LIMITEDRANGE = "videoscreen.limitedrange";
   static constexpr auto SETTING_VIDEOSCREEN_FRAMEPACKING = "videoscreen.framepacking";

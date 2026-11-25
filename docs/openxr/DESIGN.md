@@ -21,6 +21,15 @@ abstraction, architecture agreed before large implementation.
 | D8 | XR input works around the pointer-hiding behaviour; no core change to `CMouseStat`/`CJoystickMonitor` | Keeps the first input PR out of core input code. Revisit only if the workaround proves insufficient. |
 | D12 | XR input is a virtual joystick on a new `CPeripheralBus`, using the default controller profile and `gamepad.xml`; it requires the `peripheral.joystick` add-on, as Android does | Smallest change; no core input rework. Mouse handling is left as is. |
 | D13 | v1 interaction profiles: `/interaction_profiles/valve/frame_controller_valve` and `/interaction_profiles/oculus/touch_controller` | Steam Frame and basic Quest layout. SteamVR remaps Touch bindings onto the Frame when no native binding exists. |
+| D14 | Keep the virtual joystick bus (D12); remove the duplicated tables. One action table of default-controller feature names and types is the source for the OpenXR action names, the driver indexes (table order) and the button map. | The bus gives game ports the controller for free (`CAgentInput` only discovers peripherals); the enum, `slot` and `BUTTON_FEATURES` tables only undo each other. |
+| D15 | Suggested bindings are XML data: one file per interaction profile in `system/openxr/bindings/`, each binding mapping one OpenXR input path (unique within the file) to a target. A user file in `special://userdata/openxr/bindings/` replaces the system file for the same profile; there is no merging. Bindings are grouped by target `type` and `id`; v1 implements only `controller` / `game.controller.default` (controller features). Applied at session start | Quest has no runtime remapping, so this is the only way to change which physical input drives a feature; a new headset needs no code change. Whole-file replacement keeps the rules simple: copy, edit, done. Naming the target type leaves room for other targets (such as Kodi actions) without a format change. Feature to Kodi action stays in keymap XML. Phase 6. |
+| D16 | The XR reference clock ticks once per `xrWaitFrame` return, counting vblanks from the change of predicted display time divided by the display period; the tick time is the host counter at the return | Same shape as the Android Choreographer sync; skipped frames show up as extra vblanks. The headset rate comes from the period, not from the desktop monitor. |
+| D17 | `GetDisplayLatency` is the time from the wait return to the predicted display time minus one period, smoothed; unknown (negative, so Kodi's fallback applies) when `XR_KHR_win32_convert_performance_counter_time` is missing | The one period is what a desktop vblank tick already implies. `GetFrameLatencyAdjustment` is left at 0. |
+| D18 | Screen width and distance are settings (centimeters, `videoscreen.xrscreenwidth` / `videoscreen.xrscreendistance`), registered only when `HAVE_OPENXR` (`have_openxr` condition); read each presented frame | Smallest settings surface for v1. Curvature and dimming are not built (see 1f). |
+| D19 | Playback is paused on the edge where the session stops being visible (headset removed, another app in front) and resumed on the way back only if this paused it | Level-triggered pausing would fight the user. Video only; audio is left alone. |
+| D20 | A lost session is recreated with doubling delays (1 s to 16 s, ten failures); a lost instance is recreated first and only accepted when the runtime still requires the same adapter. An exit requested by the runtime is not recovered | Failure ends in the desktop window, as before. |
+| D22 | Every placement value is a setting in the VR group (`videoscreen.xr*`, in cm or %): the video's width and distance, the subtitle and GUI offsets (each nearer than the video by its own amount), the debug layer's width, gap and vertical position (default centered), and the skin depth strength (`k`). `CWinSystemOpenXR::UpdatePlacement` reads them into an `XrPlacement` each presented frame. `videoscreen.xrdebugpreview` draws sample debug text on the debug layer when the player's own is absent, so those two values can be adjusted without playing a video | Replaces the constants in `XrD3D11Output.cpp`; defaults keep the previous look (subtitles 10 cm, GUI 20 cm, debug 50 % and 10 cm, `k` 0.3). |
+| D21 | Debug text is drawn on its own quad layer beside the screen (`RenderLayer::DEBUG_OVERLAY`), turned toward the viewer, half the screen width | Text over the picture is unreadable and hides the video; the layer needs no change to the debug renderer. |
 
 ## 1a. Phase 1: stereo output (D7 detail)
 
@@ -133,7 +142,7 @@ pass used none, `CApplication::Render` skips the right pass. Because a
 skipped region would hide a control with depth, the backend reports buffer
 age 0 while rendering to the headset, so every GUI pass is a full redraw
 (also required because swapchain images return in no fixed order).
-Costs: no partial redraws while in XR (Phase 7 power work).
+Costs: no partial redraws while in XR (Phase 8 power work).
 
 Depth magnitude and the forced right pass for stereoscopic video were
 completed in Phase 4 (1e).
@@ -183,6 +192,11 @@ runtime's localized names. The runtime reports the profile it chose among
 those we suggested, so a controller we suggest no bindings for is not
 listed. Dpad binding for Touch (`XR_EXT_dpad_binding`) is not used yet.
 
+Planned (D14, D15; Phase 6): the paragraphs above describe the first
+input step. The action table moves to feature names with derived driver
+indexes, and the profile binding tables move to XML with a user override;
+see the plan's 4.8 and Phase 6.
+
 ## 1e. Phase 4: stereo video and physical skin depth (implemented; hardware verification pending)
 
 Deviation from the plan: no per-eye UV rect or squeezed-aspect math. With
@@ -212,6 +226,46 @@ strength setting is not used in XR.
 Not done: 3D to 2D conversion, a setting for `k`, verification on
 SteamVR/Frame (comfort of depth values, 24p SBS/TAB test files, OSD over
 video).
+
+## 1f. Phase 5: sync, settings, lifecycle, debug (implemented; hardware verification pending)
+
+Sync (D16, D17): `CXrFrameClock` (pure) turns display times into vblank
+counts; `CXrFrameTimer` carries them from the thread that submits frames
+(render or keep-alive) to `CVideoSyncOpenXR`, which `GetVideoSync` returns
+while a session exists. The sync returns when the headset rate changes so
+the reference clock sets itself up again with the new rate. `CXrFrameLoop`
+records the host counter when `xrWaitFrame` returns
+(`XrFrameTiming::hostTimeAtWait`). `XR_KHR_win32_convert_performance_counter_time`
+is enabled when offered and converts the predicted display time for the
+latency.
+
+`CGraphicContext::GetFPS` asks the backend first
+(`CWinSystemBase::GetDisplayRefreshRate`, default 0 = use the resolution), so
+on the XR backend render pacing and the latency fallback use the headset rate
+from `xrWaitFrame`, also when the headset is streamed from a PC. It returns 0
+until the first frame, then the desktop rate applies.
+
+Not done: the headset rate is not switched to match the video
+(`XR_FB_display_refresh_rate`). The judder criterion of the plan is therefore
+unverified.
+
+Settings (D18): width 50 to 1000 cm (default 320), distance 100 to 1000 cm
+(default 250), in the display category. Curvature needs a cylinder layer
+(`XR_KHR_composition_layer_cylinder`), which the Steam Frame runtime does
+not list. Dimming has nothing to dim: the runtime reports only the opaque
+blend mode. Both wait for a runtime that offers them.
+
+Lifecycle (D19, D20): `CXrAutoPause` and `CXrRecoveryPolicy` are pure and
+unit tested; `CWinSystemOpenXR` applies them after each presented frame.
+Recreating a session keeps the callbacks of `CXrD3D11Output`; the input
+objects and swapchains are created again with the session.
+
+Debug (D21): the layer is skipped in frames that do not draw it. After the
+text the backend returns to the GUI layer without clearing it. The headset
+line (rate, latency, IPD, session state) is added to the video debug info
+and to the player debug info (`CWinSystemBase::GetDisplayDebugInfo`, empty
+elsewhere). The video debug info on this backend describes the headset
+instead of the desktop swapchain.
 
 ## 2. Open decisions (need maintainer/user input)
 

@@ -285,6 +285,11 @@ bool CSettings::InitializeDefinitions()
 #endif
 #endif
 
+#if defined(HAVE_OPENXR)
+  if (CFile::Exists(SETTINGS_XML_FOLDER "openxr.xml") && !Initialize(SETTINGS_XML_FOLDER "openxr.xml"))
+    CLog::Log(LOGFATAL, "Unable to load OpenXR-specific settings definitions");
+#endif
+
 #if defined(PLATFORM_SETTINGS_FILE)
   if (CFile::Exists(SETTINGS_XML_FOLDER DEF_TO_STR_VALUE(PLATFORM_SETTINGS_FILE)) && !Initialize(SETTINGS_XML_FOLDER DEF_TO_STR_VALUE(PLATFORM_SETTINGS_FILE)))
     CLog::Log(LOGFATAL, "Unable to load platform-specific settings definitions ({})",

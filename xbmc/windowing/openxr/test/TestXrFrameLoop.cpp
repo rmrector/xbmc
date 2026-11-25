@@ -117,3 +117,13 @@ TEST(TestXrFrameLoop, PublishesPredictedTiming)
   EXPECT_EQ(loop.GetTiming().predictedDisplayTime, 5000);
   EXPECT_EQ(loop.GetTiming().predictedDisplayPeriod, 8333333);
 }
+
+TEST(TestXrFrameLoop, RecordsHostTimeWhenWaitReturns)
+{
+  CFakeXrApi api;
+  CXrFrameLoop loop;
+
+  EXPECT_EQ(loop.GetTiming().hostTimeAtWait, 0);
+  loop.RunFrame(api, kSession, XR_ENVIRONMENT_BLEND_MODE_OPAQUE, nullptr);
+  EXPECT_GT(loop.GetTiming().hostTimeAtWait, 0);
+}

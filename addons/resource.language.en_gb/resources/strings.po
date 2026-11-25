@@ -25339,7 +25339,133 @@ msgstr ""
 
 # 39912 to 39949 are reserved for language formatting
 
-#empty strings from id 39950 to 39999
+#. Settings group for the virtual screen shown in a VR headset
+#: system/settings/settings.xml
+msgctxt "#39950"
+msgid "Virtual reality"
+msgstr ""
+
+#. Setting label: width of the virtual screen in a VR headset
+#: system/settings/settings.xml
+msgctxt "#39951"
+msgid "Screen width"
+msgstr ""
+
+#. Setting description: width of the virtual screen in a VR headset
+#: system/settings/settings.xml
+msgctxt "#39952"
+msgid "Width of the virtual screen when Kodi is shown in a VR headset. The screen height follows the aspect ratio of the interface."
+msgstr ""
+
+#. Centimeter value format, e.g. "320 cm"
+#: system/settings/settings.xml
+msgctxt "#39953"
+msgid "{0:d} cm"
+msgstr ""
+
+#. Setting label: distance of the virtual screen from the viewer in a VR headset
+#: system/settings/settings.xml
+msgctxt "#39954"
+msgid "Screen distance"
+msgstr ""
+
+#. Setting description: distance of the virtual screen from the viewer in a VR headset
+#: system/settings/settings.xml
+msgctxt "#39955"
+msgid "Distance between the viewer and the virtual screen when Kodi is shown in a VR headset. Applies from the next frame; use the system's recenter to move the screen in front of you."
+msgstr ""
+
+#. Setting label: how much nearer to the viewer the subtitles are than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39956"
+msgid "Subtitle offset"
+msgstr ""
+
+#. Setting description: how much nearer to the viewer the subtitles are than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39957"
+msgid "How much nearer to the viewer than the video the subtitles are drawn when Kodi is shown in a VR headset."
+msgstr ""
+
+#. Setting label: how much nearer to the viewer the interface is than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39958"
+msgid "Interface offset"
+msgstr ""
+
+#. Setting description: how much nearer to the viewer the interface is than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39959"
+msgid "How much nearer to the viewer than the video the interface and its on-screen displays are drawn when Kodi is shown in a VR headset."
+msgstr ""
+
+#. Setting label: width of the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39960"
+msgid "Debug information width"
+msgstr ""
+
+#. Setting description: width of the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39961"
+msgid "Width of the player debug information beside the virtual screen, as a percentage of the screen width."
+msgstr ""
+
+#. Percentage value format, e.g. "50 %"
+#: system/settings/openxr.xml
+msgctxt "#39962"
+msgid "{0:d} %"
+msgstr ""
+
+#. Setting label: space between the virtual screen and the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39963"
+msgid "Debug information gap"
+msgstr ""
+
+#. Setting description: space between the virtual screen and the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39964"
+msgid "Space between the right edge of the virtual screen and the player debug information."
+msgstr ""
+
+#. Setting label: show sample debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39965"
+msgid "Show debug information preview"
+msgstr ""
+
+#. Setting description: show sample debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39966"
+msgid "Show sample text beside the virtual screen so the debug information settings can be adjusted without playing a video."
+msgstr ""
+
+#. Setting label: strength of the depth of interface controls in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39967"
+msgid "Interface depth strength"
+msgstr ""
+
+#. Setting description: strength of the depth of interface controls in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39968"
+msgid "How far towards the viewer skin controls that have depth are moved when Kodi is shown in a VR headset. Higher values separate them more."
+msgstr ""
+
+#. Setting label: vertical position of the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39969"
+msgid "Debug information position"
+msgstr ""
+
+#. Setting description: vertical position of the debug information in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39970"
+msgid "Vertical position of the player debug information beside the virtual screen. 0% aligns it with the top of the screen, 50% centers it and 100% aligns it with the bottom."
+msgstr ""
+
+#empty strings from id 39971 to 39999
 
 # 40000 to 40800 are reserved for Video Versions feature
 

@@ -1,12 +1,16 @@
 if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES PeripheralBusOpenXR.cpp
+              VideoSyncOpenXR.cpp
               XrApiLoader.cpp
+              XrDebugText.cpp
               XrDiagnostics.cpp
               XrDisparity.cpp
+              XrFrameClock.cpp
               XrFrameLoop.cpp
               XrGamepadDriver.cpp
               XrInput.cpp
               XrInputBindings.cpp
+              XrLifecycle.cpp
               XrQuadLayout.cpp
               XrSession.cpp
               XrSessionStateMachine.cpp
@@ -14,13 +18,17 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
 
   set(HEADERS IXrApi.h
               PeripheralBusOpenXR.h
+              VideoSyncOpenXR.h
               XrApiLoader.h
+              XrDebugText.h
               XrDiagnostics.h
               XrDisparity.h
+              XrFrameClock.h
               XrFrameLoop.h
               XrGamepadDriver.h
               XrInput.h
               XrInputBindings.h
+              XrLifecycle.h
               XrQuadLayout.h
               XrSession.h
               XrSessionStateMachine.h
