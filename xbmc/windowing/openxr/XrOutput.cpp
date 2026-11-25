@@ -42,10 +42,10 @@ bool CXrOutput::Initialize()
   for (const std::string& name : m_enabledExtensions)
     extensionNames.push_back(name.c_str());
 
-  XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
+  XrInstanceCreateInfo createInfo = XrStruct<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
   std::strncpy(createInfo.applicationInfo.applicationName, "Kodi",
                XR_MAX_APPLICATION_NAME_SIZE - 1);
-  createInfo.applicationInfo.apiVersion = XR_API_VERSION_1_0;
+  createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
   createInfo.enabledExtensionCount = static_cast<uint32_t>(extensionNames.size());
   createInfo.enabledExtensionNames = extensionNames.data();
 
@@ -59,7 +59,7 @@ bool CXrOutput::Initialize()
 
   OnInstanceCreated();
 
-  XrSystemGetInfo systemInfo{XR_TYPE_SYSTEM_GET_INFO};
+  XrSystemGetInfo systemInfo = XrStruct<XrSystemGetInfo>(XR_TYPE_SYSTEM_GET_INFO);
   systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
   result = m_loader.GetSystem(m_instance, &systemInfo, &m_systemId);
   if (XR_FAILED(result))
@@ -86,7 +86,7 @@ bool CXrOutput::CreateSession()
   if (m_instance == XR_NULL_HANDLE)
     return false;
 
-  XrSessionCreateInfo sessionInfo{XR_TYPE_SESSION_CREATE_INFO};
+  XrSessionCreateInfo sessionInfo = XrStruct<XrSessionCreateInfo>(XR_TYPE_SESSION_CREATE_INFO);
   sessionInfo.next = GetBinding().SessionBinding();
   sessionInfo.systemId = m_systemId;
 
@@ -99,7 +99,7 @@ bool CXrOutput::CreateSession()
     return false;
   }
 
-  XrReferenceSpaceCreateInfo spaceInfo{XR_TYPE_REFERENCE_SPACE_CREATE_INFO};
+  XrReferenceSpaceCreateInfo spaceInfo = XrStruct<XrReferenceSpaceCreateInfo>(XR_TYPE_REFERENCE_SPACE_CREATE_INFO);
   spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL;
   spaceInfo.poseInReferenceSpace.orientation.w = 1.0f;
   result = m_loader.CreateReferenceSpace(m_session->Get(), &spaceInfo, &m_space);
@@ -261,7 +261,7 @@ bool CXrOutput::CreateSwapchain(XrLayerKind kind, int eye, int width, int height
     return false;
   }
 
-  XrSwapchainCreateInfo info{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+  XrSwapchainCreateInfo info = XrStruct<XrSwapchainCreateInfo>(XR_TYPE_SWAPCHAIN_CREATE_INFO);
   info.usageFlags = XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT | XR_SWAPCHAIN_USAGE_SAMPLED_BIT;
   info.format = format;
   info.sampleCount = 1;
@@ -342,13 +342,13 @@ float CXrOutput::GetGuiShiftPixels(float depth, int guiWidth) const
 
 void CXrOutput::UpdateEyeSeparation(XrTime displayTime)
 {
-  XrViewLocateInfo info{XR_TYPE_VIEW_LOCATE_INFO};
+  XrViewLocateInfo info = XrStruct<XrViewLocateInfo>(XR_TYPE_VIEW_LOCATE_INFO);
   info.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
   info.displayTime = displayTime;
   info.space = m_space;
 
-  XrViewState state{XR_TYPE_VIEW_STATE};
-  std::array<XrView, 2> views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+  XrViewState state = XrStruct<XrViewState>(XR_TYPE_VIEW_STATE);
+  std::array<XrView, 2> views{XrStruct<XrView>(XR_TYPE_VIEW), XrStruct<XrView>(XR_TYPE_VIEW)};
   uint32_t count = 0;
   if (XR_FAILED(m_loader.LocateViews(m_session->Get(), &info, &state, 2, &count, views.data())) ||
       count != 2 || !(state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT))
@@ -400,7 +400,7 @@ void CXrOutput::SubmitFrame()
                     : ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
                                        placement.layerOffsets, eye.width, eye.height);
             XrCompositionLayerQuad& out = layer.quads[q];
-            out = {XR_TYPE_COMPOSITION_LAYER_QUAD};
+            out = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
             // The GUI blend state writes premultiplied alpha.
             if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
               out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;

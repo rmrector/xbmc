@@ -54,7 +54,7 @@ public:
                            std::vector<XrImageHandle>& images) const override;
 
 private:
-  XrGraphicsBindingD3D11KHR m_binding{XR_TYPE_GRAPHICS_BINDING_D3D11_KHR};
+  XrGraphicsBindingD3D11KHR m_binding = XrStruct<XrGraphicsBindingD3D11KHR>(XR_TYPE_GRAPHICS_BINDING_D3D11_KHR);
 };
 
 } // namespace KODI::WINDOWING::OPENXR

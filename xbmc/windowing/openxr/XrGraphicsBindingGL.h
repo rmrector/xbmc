@@ -21,6 +21,9 @@ using EGLenum = unsigned int;
 
 #define XR_USE_GRAPHICS_API_OPENGL
 #define XR_USE_GRAPHICS_API_OPENGL_ES
+#if defined(TARGET_POSIX)
+#define XR_USE_TIMESPEC
+#endif
 #include <openxr/openxr_platform.h>
 
 namespace KODI::WINDOWING::OPENXR

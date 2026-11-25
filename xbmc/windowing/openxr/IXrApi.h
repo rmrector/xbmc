@@ -13,6 +13,16 @@
 namespace KODI::WINDOWING::OPENXR
 {
 
+//! A zeroed OpenXR structure with its type set; `T{type}` leaves the other members uninitialized
+//! for the compiler's missing-field-initializers warning.
+template<typename T>
+constexpr T XrStruct(XrStructureType type)
+{
+  T value{};
+  value.type = type;
+  return value;
+}
+
 /*!
  * \brief Thin dispatch layer over the OpenXR calls used after instance creation.
  *

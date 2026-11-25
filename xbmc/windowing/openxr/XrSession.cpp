@@ -41,7 +41,7 @@ void CXrSession::ProcessEvents()
 {
   while (true)
   {
-    XrEventDataBuffer event{XR_TYPE_EVENT_DATA_BUFFER};
+    XrEventDataBuffer event = XrStruct<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER);
     if (m_api.PollEvent(m_instance, &event) != XR_SUCCESS)
       return;
 
@@ -52,7 +52,7 @@ void CXrSession::ProcessEvents()
     {
       case XrSessionAction::BEGIN:
       {
-        XrSessionBeginInfo beginInfo{XR_TYPE_SESSION_BEGIN_INFO};
+        XrSessionBeginInfo beginInfo = XrStruct<XrSessionBeginInfo>(XR_TYPE_SESSION_BEGIN_INFO);
         beginInfo.primaryViewConfigurationType = m_viewConfiguration;
         if (IsCreated() && XR_SUCCEEDED(m_api.BeginSession(m_session, &beginInfo)))
           m_state.SetRunning(true);

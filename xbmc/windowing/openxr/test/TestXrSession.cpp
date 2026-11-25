@@ -17,7 +17,7 @@ using KODI::WINDOWING::OPENXR::TEST::MakeHandle;
 namespace
 {
 const XrInstance kInstance = MakeHandle<XrInstance>(1);
-const XrSessionCreateInfo kCreateInfo{XR_TYPE_SESSION_CREATE_INFO};
+const XrSessionCreateInfo kCreateInfo = XrStruct<XrSessionCreateInfo>(XR_TYPE_SESSION_CREATE_INFO);
 
 void StartRunning(CFakeXrApi& api, CXrSession& session)
 {

@@ -163,7 +163,7 @@ std::vector<std::string> CXrApiLoader::EnumerateInstanceExtensions() const
   if (XR_FAILED(enumerate(nullptr, 0, &count, nullptr)) || count == 0)
     return {};
 
-  std::vector<XrExtensionProperties> props(count, {XR_TYPE_EXTENSION_PROPERTIES});
+  std::vector<XrExtensionProperties> props(count, XrStruct<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES));
   if (XR_FAILED(enumerate(nullptr, count, &count, props.data())))
     return {};
 

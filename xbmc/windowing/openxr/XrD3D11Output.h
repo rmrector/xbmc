@@ -46,7 +46,7 @@ protected:
 
 private:
   CXrGraphicsBindingD3D11 m_binding;
-  XrGraphicsRequirementsD3D11KHR m_requirements{XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
+  XrGraphicsRequirementsD3D11KHR m_requirements = XrStruct<XrGraphicsRequirementsD3D11KHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR);
   PFN_xrConvertTimeToWin32PerformanceCounterKHR m_convertTime{nullptr};
 };
 

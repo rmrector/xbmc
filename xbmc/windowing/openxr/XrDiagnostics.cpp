@@ -52,7 +52,7 @@ void LogExtensions(const CXrApiLoader& loader)
   uint32_t count{0};
   if (XR_FAILED(enumerate(nullptr, 0, &count, nullptr)))
     return;
-  std::vector<XrExtensionProperties> props(count, {XR_TYPE_EXTENSION_PROPERTIES});
+  std::vector<XrExtensionProperties> props(count, XrStruct<XrExtensionProperties>(XR_TYPE_EXTENSION_PROPERTIES));
   if (XR_FAILED(enumerate(nullptr, count, &count, props.data())))
     return;
 
@@ -72,7 +72,7 @@ void LogApiLayers(const CXrApiLoader& loader)
   uint32_t count{0};
   if (XR_FAILED(enumerate(0, &count, nullptr)) || count == 0)
     return;
-  std::vector<XrApiLayerProperties> props(count, {XR_TYPE_API_LAYER_PROPERTIES});
+  std::vector<XrApiLayerProperties> props(count, XrStruct<XrApiLayerProperties>(XR_TYPE_API_LAYER_PROPERTIES));
   if (XR_FAILED(enumerate(count, &count, props.data())))
     return;
 
@@ -92,7 +92,7 @@ void LogViews(const CXrApiLoader& loader, XrInstance instance, XrSystemId system
   uint32_t count{0};
   if (XR_FAILED(enumerate(instance, systemId, kViewConfig, 0, &count, nullptr)))
     return;
-  std::vector<XrViewConfigurationView> views(count, {XR_TYPE_VIEW_CONFIGURATION_VIEW});
+  std::vector<XrViewConfigurationView> views(count, XrStruct<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW));
   if (XR_FAILED(enumerate(instance, systemId, kViewConfig, count, &count, views.data())))
     return;
 
@@ -132,7 +132,7 @@ void LogSystem(const CXrApiLoader& loader, XrInstance instance)
   if (!getSystem || !getProps)
     return;
 
-  XrSystemGetInfo getInfo{XR_TYPE_SYSTEM_GET_INFO};
+  XrSystemGetInfo getInfo = XrStruct<XrSystemGetInfo>(XR_TYPE_SYSTEM_GET_INFO);
   getInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
   XrSystemId systemId{XR_NULL_SYSTEM_ID};
   if (const XrResult result = getSystem(instance, &getInfo, &systemId); XR_FAILED(result))
@@ -142,7 +142,7 @@ void LogSystem(const CXrApiLoader& loader, XrInstance instance)
     return;
   }
 
-  XrSystemProperties props{XR_TYPE_SYSTEM_PROPERTIES};
+  XrSystemProperties props = XrStruct<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES);
   if (XR_SUCCEEDED(getProps(instance, systemId, &props)))
   {
     CLog::Log(LOGINFO,
@@ -176,10 +176,10 @@ void LogOpenXRStatus()
   LogApiLayers(loader);
   LogExtensions(loader);
 
-  XrInstanceCreateInfo createInfo{XR_TYPE_INSTANCE_CREATE_INFO};
+  XrInstanceCreateInfo createInfo = XrStruct<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
   std::strncpy(createInfo.applicationInfo.applicationName, "Kodi",
                XR_MAX_APPLICATION_NAME_SIZE - 1);
-  createInfo.applicationInfo.apiVersion = XR_API_VERSION_1_0;
+  createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
 
   XrInstance instance{XR_NULL_HANDLE};
   const XrResult result = loader.CreateInstance(&createInfo, &instance);
@@ -190,7 +190,7 @@ void LogOpenXRStatus()
     return;
   }
 
-  XrInstanceProperties properties{XR_TYPE_INSTANCE_PROPERTIES};
+  XrInstanceProperties properties = XrStruct<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES);
   if (loader.BindInstance(instance) &&
       XR_SUCCEEDED(loader.GetInstanceProperties(instance, &properties)))
   {

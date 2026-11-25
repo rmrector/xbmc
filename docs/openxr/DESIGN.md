@@ -307,6 +307,45 @@ Not in this PR: the per-image FBOs, the shared depth/stencil renderbuffer and
 the override itself. They need a window system that owns a GL context and are
 added with the first backend (PR C), where they can run.
 
+## 1h. Phase 7, PR C: Linux X11 GLX backend
+
+`CWinSystemOpenXRX11` derives from `CWinSystemX11GLContext`, is registered as
+`openxr` by `--vr` (never a fallback) and, when built with GLX, makes `--vr`
+select the GLX interface, because the session binding is
+`XrGraphicsBindingOpenGLXlibKHR` (EGL would need `XR_MNDX_egl_enable`, a later
+backend). Built only when the X, GLX and OpenGl targets exist.
+`CXrGLXSessionBinding` fills the binding from the window's context; the
+framebuffer configuration is the one whose visual is the window's, because
+Kodi creates its context from the visual.
+
+`CXrGLOutput` is the GL part of `CXrOutput` (requirements, optional
+`XR_KHR_convert_timespec_time`, whose clock is the one `CurrentHostCounter()`
+reads on Linux). `CXrGLTargets` creates one framebuffer per swapchain image
+and one shared depth/stencil renderbuffer, resized in place when the images
+change size. The backend overrides `CRenderSystemBase::GetDefaultFramebuffer()`
+to return the framebuffer of the current layer and eye (0 otherwise), so the
+five sites of PR B land on the headset image. Layer and eye switching mirror
+the D3D11 backend. Because the depth buffer is shared, every switch to
+another layer clears depth (and colour, except when the GUI continues over a
+windowed video or after the debug layer).
+
+Differences from the D3D11 backend:
+- `SetStereoMode(SEPARATE_EYES)` does not call the GL base version, which
+  selects `GL_BACK`.
+- There is no keep-alive thread: it would submit frames from a thread the GL
+  context is not current on, which is unverified. The headset shows nothing
+  while the render thread is blocked, e.g. loading the skin.
+- The debug preview is drawn the same way as on D3D11, through the GL
+  `CDebugRenderer`; not yet seen on a device.
+- Swapchain format is `SRGB8_ALPHA8` and `GL_FRAMEBUFFER_SRGB` stays off, so
+  the compositor decodes Kodi's gamma-encoded output as on D3D11.
+- A new GL context (`RefreshGLContext` with force, e.g. an output change)
+  invalidates the session; not handled.
+
+Not verified: everything above has not been compiled or run; it needs a
+Linux build and a run on the Frame (`xr_gl_probe` proved only the session,
+not Kodi's rendering).
+
 ## 2. Open decisions (need maintainer/user input)
 
 - None open.

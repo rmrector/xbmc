@@ -27,7 +27,7 @@ XrResult EnumerateGLImages(IXrApi& api,
   if (XR_FAILED(result))
     return result;
 
-  std::vector<Image> images(count, Image{type});
+  std::vector<Image> images(count, XrStruct<Image>(type));
   result = api.EnumerateSwapchainImages(
       swapchain, count, &count, reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data()));
   if (XR_FAILED(result))
@@ -70,7 +70,7 @@ XrResult CXrGraphicsBindingGL::GetRequirements(const IXrApi& api,
     if (!fn)
       return XR_ERROR_FUNCTION_UNSUPPORTED;
 
-    XrGraphicsRequirementsOpenGLESKHR requirements{XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR};
+    XrGraphicsRequirementsOpenGLESKHR requirements = XrStruct<XrGraphicsRequirementsOpenGLESKHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR);
     const XrResult result = fn(instance, systemId, &requirements);
     minVersion = requirements.minApiVersionSupported;
     maxVersion = requirements.maxApiVersionSupported;
@@ -82,7 +82,7 @@ XrResult CXrGraphicsBindingGL::GetRequirements(const IXrApi& api,
   if (!fn)
     return XR_ERROR_FUNCTION_UNSUPPORTED;
 
-  XrGraphicsRequirementsOpenGLKHR requirements{XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR};
+  XrGraphicsRequirementsOpenGLKHR requirements = XrStruct<XrGraphicsRequirementsOpenGLKHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_KHR);
   const XrResult result = fn(instance, systemId, &requirements);
   minVersion = requirements.minApiVersionSupported;
   maxVersion = requirements.maxApiVersionSupported;

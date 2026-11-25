@@ -50,5 +50,16 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
                         XrGraphicsBindingD3D11.h)
   endif()
 
+  if(TARGET ${APP_NAME_LC}::X AND TARGET ${APP_NAME_LC}::GLX AND TARGET ${APP_NAME_LC}::OpenGl)
+    list(APPEND SOURCES WinSystemOpenXRX11.cpp
+                        XrGLOutput.cpp
+                        XrGLTargets.cpp
+                        XrGLXBinding.cpp)
+    list(APPEND HEADERS WinSystemOpenXRX11.h
+                        XrGLOutput.h
+                        XrGLTargets.h
+                        XrGLXBinding.h)
+  endif()
+
   core_add_library(windowing_openxr)
 endif()

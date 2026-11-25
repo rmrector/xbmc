@@ -65,7 +65,7 @@ TEST(TestXrFrameLoop, SubmitsBuiltLayers)
   CFakeXrApi api;
   CXrFrameLoop loop;
 
-  XrCompositionLayerQuad quad{XR_TYPE_COMPOSITION_LAYER_QUAD};
+  XrCompositionLayerQuad quad = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
   const auto builder = [&quad](const XrFrameState&,
                                std::vector<const XrCompositionLayerBaseHeader*>& layers)
   { layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&quad)); };

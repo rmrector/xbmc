@@ -53,7 +53,7 @@ XrResult CXrGraphicsBindingD3D11::GetRequirements(
   if (!fn)
     return XR_ERROR_FUNCTION_UNSUPPORTED;
 
-  requirements = {XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR};
+  requirements = XrStruct<XrGraphicsRequirementsD3D11KHR>(XR_TYPE_GRAPHICS_REQUIREMENTS_D3D11_KHR);
   return fn(instance, systemId, &requirements);
 }
 
@@ -73,7 +73,7 @@ XrResult CXrGraphicsBindingD3D11::EnumerateImages(IXrApi& api,
   if (XR_FAILED(result))
     return result;
 
-  std::vector<XrSwapchainImageD3D11KHR> images(count, {XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR});
+  std::vector<XrSwapchainImageD3D11KHR> images(count, XrStruct<XrSwapchainImageD3D11KHR>(XR_TYPE_SWAPCHAIN_IMAGE_D3D11_KHR));
   result = api.EnumerateSwapchainImages(
       swapchain, count, &count, reinterpret_cast<XrSwapchainImageBaseHeader*>(images.data()));
   if (XR_FAILED(result))

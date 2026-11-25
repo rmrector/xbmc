@@ -44,6 +44,9 @@
 #endif
 #if defined(HAVE_X11)
 #include "windowing/X11/WinSystemX11GLContext.h"
+#if defined(HAVE_OPENXR) && defined(HAS_GLX)
+#include "windowing/openxr/WinSystemOpenXRX11.h"
+#endif
 #endif
 #if defined(HAVE_GBM)
 #include "windowing/gbm/WinSystemGbmGLContext.h"
@@ -85,6 +88,11 @@ bool CPlatformLinux::InitStageOne()
 #endif
 #if defined(HAVE_X11)
   KODI::WINDOWING::X11::CWinSystemX11GLContext::Register();
+#if defined(HAVE_OPENXR) && defined(HAS_GLX)
+  // only selectable with --vr, never as a fallback
+  if (CServiceBroker::GetAppParams()->GetWindowing() == "openxr")
+    KODI::WINDOWING::OPENXR::CWinSystemOpenXRX11::Register();
+#endif
 #endif
 #if defined(HAVE_GBM)
   KODI::WINDOWING::GBM::CWinSystemGbmGLContext::Register();

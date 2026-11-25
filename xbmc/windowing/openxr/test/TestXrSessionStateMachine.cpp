@@ -76,7 +76,7 @@ TEST(TestXrSessionStateMachine, InstanceLossRequestsDestroy)
 
 TEST(TestXrSessionStateMachine, IgnoresUnrelatedEvents)
 {
-  XrEventDataBuffer buffer{XR_TYPE_EVENT_DATA_BUFFER};
+  XrEventDataBuffer buffer = XrStruct<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER);
   buffer.type = XR_TYPE_EVENT_DATA_USER_PRESENCE_CHANGED_EXT;
 
   CXrSessionStateMachine machine;

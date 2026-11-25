@@ -60,7 +60,7 @@ public:
 
   void PushSessionState(XrSessionState state)
   {
-    XrEventDataBuffer buffer{XR_TYPE_EVENT_DATA_BUFFER};
+    XrEventDataBuffer buffer = XrStruct<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER);
     auto& changed = reinterpret_cast<XrEventDataSessionStateChanged&>(buffer);
     changed.type = XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED;
     changed.state = state;
@@ -69,7 +69,7 @@ public:
 
   void PushInstanceLossPending()
   {
-    XrEventDataBuffer buffer{XR_TYPE_EVENT_DATA_BUFFER};
+    XrEventDataBuffer buffer = XrStruct<XrEventDataBuffer>(XR_TYPE_EVENT_DATA_BUFFER);
     buffer.type = XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING;
     events.push_back(buffer);
   }

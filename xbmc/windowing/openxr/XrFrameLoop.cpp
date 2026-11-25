@@ -17,8 +17,8 @@ XrResult CXrFrameLoop::RunFrame(IXrApi& api,
                                 XrEnvironmentBlendMode blendMode,
                                 const LayerBuilder& buildLayers)
 {
-  XrFrameWaitInfo waitInfo{XR_TYPE_FRAME_WAIT_INFO};
-  XrFrameState frameState{XR_TYPE_FRAME_STATE};
+  XrFrameWaitInfo waitInfo = XrStruct<XrFrameWaitInfo>(XR_TYPE_FRAME_WAIT_INFO);
+  XrFrameState frameState = XrStruct<XrFrameState>(XR_TYPE_FRAME_STATE);
   XrResult result = api.WaitFrame(session, &waitInfo, &frameState);
   if (XR_FAILED(result))
     return result;
@@ -27,7 +27,7 @@ XrResult CXrFrameLoop::RunFrame(IXrApi& api,
   m_timing.predictedDisplayTime = frameState.predictedDisplayTime;
   m_timing.predictedDisplayPeriod = frameState.predictedDisplayPeriod;
 
-  XrFrameBeginInfo beginInfo{XR_TYPE_FRAME_BEGIN_INFO};
+  XrFrameBeginInfo beginInfo = XrStruct<XrFrameBeginInfo>(XR_TYPE_FRAME_BEGIN_INFO);
   result = api.BeginFrame(session, &beginInfo);
   if (XR_FAILED(result))
     return result;
@@ -36,7 +36,7 @@ XrResult CXrFrameLoop::RunFrame(IXrApi& api,
   if (frameState.shouldRender && buildLayers)
     buildLayers(frameState, layers);
 
-  XrFrameEndInfo endInfo{XR_TYPE_FRAME_END_INFO};
+  XrFrameEndInfo endInfo = XrStruct<XrFrameEndInfo>(XR_TYPE_FRAME_END_INFO);
   endInfo.displayTime = frameState.predictedDisplayTime;
   endInfo.environmentBlendMode = blendMode;
   endInfo.layerCount = static_cast<uint32_t>(layers.size());

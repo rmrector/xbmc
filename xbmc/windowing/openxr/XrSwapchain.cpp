@@ -31,13 +31,13 @@ XrResult CXrSwapchain::Acquire(uint32_t& index)
   if (m_acquired)
     return XR_ERROR_CALL_ORDER_INVALID;
 
-  XrSwapchainImageAcquireInfo acquireInfo{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+  XrSwapchainImageAcquireInfo acquireInfo = XrStruct<XrSwapchainImageAcquireInfo>(XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO);
   XrResult result = m_api.AcquireSwapchainImage(m_swapchain, &acquireInfo, &index);
   if (XR_FAILED(result))
     return result;
   m_acquired = true;
 
-  XrSwapchainImageWaitInfo waitInfo{XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+  XrSwapchainImageWaitInfo waitInfo = XrStruct<XrSwapchainImageWaitInfo>(XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO);
   waitInfo.timeout = XR_INFINITE_DURATION;
   return m_api.WaitSwapchainImage(m_swapchain, &waitInfo);
 }
@@ -48,6 +48,6 @@ XrResult CXrSwapchain::Release()
     return XR_SUCCESS;
 
   m_acquired = false;
-  XrSwapchainImageReleaseInfo releaseInfo{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
+  XrSwapchainImageReleaseInfo releaseInfo = XrStruct<XrSwapchainImageReleaseInfo>(XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO);
   return m_api.ReleaseSwapchainImage(m_swapchain, &releaseInfo);
 }

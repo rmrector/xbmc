@@ -17,7 +17,7 @@ using KODI::WINDOWING::OPENXR::TEST::MakeHandle;
 namespace
 {
 const XrSession kSession = MakeHandle<XrSession>(1);
-const XrSwapchainCreateInfo kCreateInfo{XR_TYPE_SWAPCHAIN_CREATE_INFO};
+const XrSwapchainCreateInfo kCreateInfo = XrStruct<XrSwapchainCreateInfo>(XR_TYPE_SWAPCHAIN_CREATE_INFO);
 } // namespace
 
 TEST(TestXrSwapchain, AcquireWaitsThenReleaseRuns)
