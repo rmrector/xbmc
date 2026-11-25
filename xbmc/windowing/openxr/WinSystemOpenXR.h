@@ -8,18 +8,13 @@
 
 #pragma once
 
+#include "XrBackendCore.h"
 #include "XrD3D11Output.h"
-#include "XrFrameClock.h"
-#include "XrLifecycle.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugRenderer.h"
 #include "windowing/windows/WinSystemWin32DX.h"
 
 #include <array>
-#include <atomic>
-#include <chrono>
 #include <memory>
-#include <mutex>
-#include <thread>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -64,47 +59,19 @@ private:
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
-  //! Adds the virtual gamepad while a session runs and removes it afterwards.
-  void SetGamepadActive(bool active);
-
-  //! Waits briefly for the runtime to start the session.
-  void WaitForSessionRunning();
-
-  //! Keeps the session alive while the render thread is busy elsewhere, e.g. loading the skin.
-  void KeepAliveLoop(std::stop_token stop);
-
-  //! Applies the screen size and distance settings.
-  void UpdatePlacement();
-
   //! Draws sample debug text on the debug layer while the preview setting is on.
   void RenderDebugPreview();
-
-  //! Pauses video while the headset is not worn and resumes it afterwards.
-  void UpdateAutoPause();
 
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
 
-  //! Debug values from the session and the frame timer.
-  XrDebugStats GetDebugStats();
-
   CXrD3D11Output m_xr;
+  CXrBackendCore m_core;
   CDebugRenderer m_debugPreview;
   bool m_debugPreviewActive{false};
-  std::shared_ptr<CXrFrameTimer> m_frameTimer{std::make_shared<CXrFrameTimer>()};
-  CXrAutoPause m_autoPause;
-  CXrRecoveryPolicy m_recovery;
   LUID m_adapterLuid{};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
-  //! Guards m_xr, m_frameInProgress and m_lastPresent against the keep-alive thread.
-  std::mutex m_xrMutex;
-  bool m_frameInProgress{false};
-  std::chrono::steady_clock::time_point m_lastPresent{std::chrono::steady_clock::now()};
-  std::jthread m_keepAlive;
-  //! Read by the video reference clock thread.
-  std::atomic<bool> m_xrAvailable{false};
-  bool m_gamepadActive{false};
   bool m_wasFocused{false};
   //! True when this frame renders into the images of the headset session.
   bool m_xrAttached{false};

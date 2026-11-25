@@ -76,6 +76,22 @@ step ships it next to the executable (Windows has no system loader). Internal bu
 The archive is fetched from GitHub; upstream would mirror it on
 mirrors.kodi.tv.
 
+`CXrOutput` (Phase 7, PR A) holds everything of the former `CXrD3D11Output`
+that is not D3D11: instance and session creation, input, the layer table,
+swapchains, frame submission and recovery of the session. A subclass supplies
+the `IXrGraphicsBinding`, the graphics requirements query, optional
+extensions and the conversion of runtime time to the host counter.
+`CXrD3D11Output` keeps the adapter, the texture cast and the Win32 time
+conversion. Swapchain images cross the binding as `XrImageHandle`
+(`uintptr_t`: a texture pointer for D3D11, a texture name for GL).
+`CXrBackendCore` is what every XR window system does around the output and is
+owned by it as a member (the window systems already derive from a platform
+class): keep-alive thread and its lock, frame timer and video sync, placement
+settings, auto-pause, recovery pacing (the recover call itself stays in the
+backend, it is device specific), gamepad toggle and the debug strings.
+`CWinSystemOpenXR` keeps only the D3D11 and Win32 parts: backbuffer attach,
+layer switching, per-eye handling and the desktop foreground window.
+
 Instance loss: the core flags it and destroys the session. Recreating the
 instance belongs to the future backend owner, not `CXrSession`.
 
@@ -252,8 +268,9 @@ unverified.
 Settings (D18): width 50 to 1000 cm (default 320), distance 100 to 1000 cm
 (default 250), in the display category. Curvature needs a cylinder layer
 (`XR_KHR_composition_layer_cylinder`), which the Steam Frame runtime does
-not list. Dimming has nothing to dim: the runtime reports only the opaque
-blend mode. Both wait for a runtime that offers them.
+not list. Dimming has nothing to dim: the Windows-streamed runtime reports
+only the opaque blend mode (the native Linux runtime also offers alpha
+blend, see FINDINGS). Both wait for a runtime that offers them.
 
 Lifecycle (D19, D20): `CXrAutoPause` and `CXrRecoveryPolicy` are pure and
 unit tested; `CWinSystemOpenXR` applies them after each presented frame.

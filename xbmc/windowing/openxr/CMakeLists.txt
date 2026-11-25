@@ -2,6 +2,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
   set(SOURCES PeripheralBusOpenXR.cpp
               VideoSyncOpenXR.cpp
               XrApiLoader.cpp
+              XrBackendCore.cpp
               XrDebugText.cpp
               XrDiagnostics.cpp
               XrDisparity.cpp
@@ -11,6 +12,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrInput.cpp
               XrInputBindings.cpp
               XrLifecycle.cpp
+              XrOutput.cpp
               XrQuadLayout.cpp
               XrSession.cpp
               XrSessionStateMachine.cpp
@@ -20,6 +22,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               PeripheralBusOpenXR.h
               VideoSyncOpenXR.h
               XrApiLoader.h
+              XrBackendCore.h
               XrDebugText.h
               XrDiagnostics.h
               XrDisparity.h
@@ -29,6 +32,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrInput.h
               XrInputBindings.h
               XrLifecycle.h
+              XrOutput.h
               XrQuadLayout.h
               XrSession.h
               XrSessionStateMachine.h

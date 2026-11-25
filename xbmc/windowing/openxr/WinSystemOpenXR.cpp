@@ -8,16 +8,9 @@
 
 #include "WinSystemOpenXR.h"
 
-#include "PeripheralBusOpenXR.h"
 #include "ServiceBroker.h"
-#include "VideoSyncOpenXR.h"
-#include "XrDebugText.h"
-#include "application/ApplicationComponents.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
-#include "application/ApplicationPlayer.h"
 #include "guilib/GUITextureD3D.h"
-#include "messaging/ApplicationMessenger.h"
-#include "peripherals/Peripherals.h"
 #include "resources/LocalizeStrings.h"
 #include "resources/ResourcesComponent.h"
 #include "settings/Settings.h"
@@ -30,28 +23,6 @@
 
 namespace KODI::WINDOWING::OPENXR
 {
-
-namespace
-{
-std::shared_ptr<PERIPHERALS::CPeripheralBusOpenXR> GetGamepadBus()
-{
-  return std::static_pointer_cast<PERIPHERALS::CPeripheralBusOpenXR>(
-      CServiceBroker::GetPeripherals().GetBusByType(PERIPHERALS::PERIPHERAL_BUS_OPENXR));
-}
-} // namespace
-
-void CWinSystemOpenXR::SetGamepadActive(bool active)
-{
-  if (m_gamepadActive == active)
-    return;
-
-  // The peripheral busses are created after the window, so retry until the bus exists.
-  if (const auto bus = GetGamepadBus())
-  {
-    bus->SetActive(active);
-    m_gamepadActive = active;
-  }
-}
 
 void CWinSystemOpenXR::Register()
 {
@@ -67,91 +38,52 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
                                        bool fullScreen,
                                        RESOLUTION_INFO& res)
 {
-  m_xrAvailable = m_xr.Initialize(m_adapterLuid);
-  if (m_xrAvailable)
+  bool available = m_xr.Initialize(m_adapterLuid);
+  if (available)
   {
     m_deviceResources = DX::DeviceResources::Get();
-    m_xrAvailable = m_deviceResources->LockAdapter(m_adapterLuid);
-    if (!m_xrAvailable)
+    available = m_deviceResources->LockAdapter(m_adapterLuid);
+    if (!available)
       CLog::Log(LOGERROR, "OpenXR: the adapter required by the runtime was not found");
   }
-  if (!m_xrAvailable)
+  if (!available)
     CLog::Log(LOGWARNING, "OpenXR: unavailable, using the desktop window");
+  m_core.SetAvailable(available);
 
   if (!CWinSystemWin32DX::CreateNewWindow(name, fullScreen, res))
     return false;
 
-  if (m_xrAvailable && !m_xr.CreateSession(m_deviceResources->GetD3DDevice()))
-    m_xrAvailable = false;
+  if (m_core.IsAvailable() && !m_xr.CreateSession(m_deviceResources->GetD3DDevice()))
+    m_core.SetAvailable(false);
 
-  m_xr.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
-                        { timer->Publish(sample); });
-  m_xr.SetInputCallback(
-      [](const XrGamepadState& state)
-      {
-        if (const auto bus = GetGamepadBus())
-          bus->Update(state);
-      });
+  m_core.Attach(m_xr);
 
-  if (m_xrAvailable)
+  if (m_core.IsAvailable())
   {
-    WaitForSessionRunning();
-    m_keepAlive = std::jthread([this](std::stop_token stop) { KeepAliveLoop(stop); });
+    m_core.WaitForSessionRunning(m_xr);
+    m_core.StartKeepAlive(m_xr);
   }
 
   return true;
-}
-
-void CWinSystemOpenXR::WaitForSessionRunning()
-{
-  using namespace std::chrono_literals;
-  constexpr auto READY_TIMEOUT = 2s;
-
-  // The splash is rendered right after the window is created and must reach the headset.
-  const auto deadline = std::chrono::steady_clock::now() + READY_TIMEOUT;
-  while (!m_xr.IsRunning() && std::chrono::steady_clock::now() < deadline)
-  {
-    m_xr.ProcessEvents();
-    std::this_thread::sleep_for(10ms);
-  }
-}
-
-void CWinSystemOpenXR::KeepAliveLoop(std::stop_token stop)
-{
-  using namespace std::chrono_literals;
-  // Longer than any frame interval, shorter than the runtime's hang detection.
-  constexpr auto IDLE_THRESHOLD = 200ms;
-
-  while (!stop.stop_requested())
-  {
-    std::this_thread::sleep_for(50ms);
-
-    std::unique_lock lock(m_xrMutex);
-    if (m_frameInProgress ||
-        std::chrono::steady_clock::now() - m_lastPresent < IDLE_THRESHOLD)
-      continue;
-
-    m_xr.KeepAlive();
-  }
 }
 
 bool CWinSystemOpenXR::DestroyRenderSystem()
 {
   // The keep-alive thread keeps showing this until the session is destroyed with the window
   // system, so the headset isn't left in empty space while the rest of Kodi shuts down.
-  if (m_xrAvailable && m_xr.IsRunning())
+  if (m_core.IsAvailable() && m_xr.IsRunning())
   {
     ShowSplash(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(13005));
   }
 
-  SetGamepadActive(false);
-  m_xrAvailable = false;
+  m_core.SetGamepadActive(false);
+  m_core.SetAvailable(false);
   return CWinSystemWin32DX::DestroyRenderSystem();
 }
 
 bool CWinSystemOpenXR::DestroyWindowSystem()
 {
-  m_keepAlive = {};
+  m_core.StopKeepAlive();
   m_xr.Shutdown();
   return CWinSystemWin32DX::DestroyWindowSystem();
 }
@@ -166,11 +98,10 @@ bool CWinSystemOpenXR::BeginRender()
   m_currentLayer = XrLayerKind::GUI;
   m_targets = {};
   m_used = {};
-  if (!m_xrAvailable)
+  if (!m_core.IsAvailable())
     return true;
 
-  std::unique_lock lock(m_xrMutex);
-  m_frameInProgress = true;
+  m_core.OnFrameBegin();
   if (!m_xr.IsRunning())
     return true;
 
@@ -273,15 +204,13 @@ void CWinSystemOpenXR::SetRenderLayer(RenderLayer layer, const CRect& videoRect)
 
 void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
 {
-  if (!m_xrAvailable)
+  if (!m_core.IsAvailable())
   {
     CWinSystemWin32DX::PresentRenderImpl(rendered);
     return;
   }
 
-  std::unique_lock lock(m_xrMutex);
-  m_frameInProgress = false;
-  m_lastPresent = std::chrono::steady_clock::now();
+  const auto lock = m_core.OnPresent();
 
   const bool wasAttached = m_xrAttached;
   if (wasAttached)
@@ -308,9 +237,9 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   m_xr.ProcessEvents();
   if (m_xr.CanRecover())
     TryRecover();
-  SetGamepadActive(m_xr.IsRunning());
-  UpdatePlacement();
-  UpdateAutoPause();
+  m_core.SetGamepadActive(m_xr.IsRunning());
+  m_core.UpdatePlacement(m_xr);
+  m_core.UpdateAutoPause(m_xr);
 
   // The GUI is rendered once per eye while the headset shows it; the desktop window needs one pass.
   CGraphicContext& gfx = GetGfxContext();
@@ -335,32 +264,6 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   {
     CWinSystemWin32DX::PresentRenderImpl(rendered);
   }
-}
-
-void CWinSystemOpenXR::UpdatePlacement()
-{
-  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
-  if (!settingsComponent)
-    return;
-
-  const auto settings = settingsComponent->GetSettings();
-  constexpr float METERS_PER_CM = 0.01f;
-  constexpr float FRACTION_PER_PERCENT = 0.01f;
-  const auto lengthMeters = [&settings](const char* id)
-  { return static_cast<float>(settings->GetInt(id)) * METERS_PER_CM; };
-  const auto fraction = [&settings](const char* id)
-  { return static_cast<float>(settings->GetInt(id)) * FRACTION_PER_PERCENT; };
-
-  XrPlacement placement;
-  placement.screenWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSCREENWIDTH);
-  placement.screenDistance = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSCREENDISTANCE);
-  placement.layerOffsets = {lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET),
-                            lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};
-  placement.debugScale = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEBUGWIDTH);
-  placement.debugGap = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRDEBUGGAP);
-  placement.debugVertical = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEBUGVERTICAL);
-  placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
-  m_xr.SetPlacement(placement);
 }
 
 void CWinSystemOpenXR::RenderDebugPreview()
@@ -402,86 +305,37 @@ void CWinSystemOpenXR::RenderDebugPreview()
   m_debugPreview.Render(rect, rect, rect);
 }
 
-void CWinSystemOpenXR::UpdateAutoPause()
-{
-  const auto appPlayer = CServiceBroker::GetAppComponents().GetComponent<CApplicationPlayer>();
-  if (!appPlayer)
-    return;
-
-  const bool paused = appPlayer->IsPausedPlayback();
-  const bool playing = appPlayer->IsPlayingVideo() && !paused;
-  switch (m_autoPause.Update(m_xr.IsVisible(), playing, paused))
-  {
-    case XrPauseAction::PAUSE:
-      CLog::Log(LOGINFO, "OpenXR: picture not visible, pausing playback");
-      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_PAUSE_IF_PLAYING);
-      break;
-    case XrPauseAction::RESUME:
-      CLog::Log(LOGINFO, "OpenXR: picture visible again, resuming playback");
-      CServiceBroker::GetAppMessenger()->PostMsg(TMSG_MEDIA_UNPAUSE);
-      break;
-    case XrPauseAction::NONE:
-      break;
-  }
-}
-
 void CWinSystemOpenXR::TryRecover()
 {
-  const auto now = CXrRecoveryPolicy::Clock::now();
-  if (!m_recovery.ShouldAttempt(now))
-    return;
-
-  CLog::Log(LOGINFO, "OpenXR: trying to restore the session");
-  const bool recovered = m_xr.Recover(m_deviceResources->GetD3DDevice(), m_adapterLuid);
-  m_recovery.OnAttempt(now, recovered);
-  if (recovered)
-    m_recovery.Reset();
-  else if (m_recovery.GaveUp())
-    CLog::Log(LOGERROR, "OpenXR: unable to restore the session, using the desktop window");
+  m_core.TryRecover([this] { return m_xr.Recover(m_deviceResources->GetD3DDevice(), m_adapterLuid); });
 }
 
 std::unique_ptr<CVideoSync> CWinSystemOpenXR::GetVideoSync(CVideoReferenceClock* clock)
 {
-  if (!m_xrAvailable)
+  if (!m_core.IsAvailable())
     return CWinSystemWin32DX::GetVideoSync(clock);
 
-  return std::make_unique<CVideoSyncOpenXR>(clock, m_frameTimer);
+  return m_core.CreateVideoSync(clock);
 }
 
 float CWinSystemOpenXR::GetDisplayLatency()
 {
-  return m_xrAvailable ? m_frameTimer->GetLatencyMs() : CWinSystemWin32DX::GetDisplayLatency();
+  return m_core.IsAvailable() ? m_core.GetLatencyMs() : CWinSystemWin32DX::GetDisplayLatency();
 }
 
 float CWinSystemOpenXR::GetDisplayRefreshRate()
 {
-  return m_xrAvailable ? m_frameTimer->GetFps() : 0.0f;
-}
-
-XrDebugStats CWinSystemOpenXR::GetDebugStats()
-{
-  std::unique_lock lock(m_xrMutex);
-  XrDebugStats stats = m_xr.GetDebugStats();
-  stats.refreshRate = m_frameTimer->GetFps();
-  stats.latencyMs = m_frameTimer->GetLatencyMs();
-  return stats;
+  return m_core.IsAvailable() ? m_core.GetRefreshRate() : 0.0f;
 }
 
 DEBUG_INFO_RENDER CWinSystemOpenXR::GetDebugInfo()
 {
-  if (!m_xrAvailable)
-    return CWinSystemWin32DX::GetDebugInfo();
-
-  const XrDebugStats stats = GetDebugStats();
-  DEBUG_INFO_RENDER info;
-  info.renderFlags = FormatLayerDebugLine(stats);
-  info.videoOutput = FormatHeadsetDebugLine(stats);
-  return info;
+  return m_core.IsAvailable() ? m_core.GetDebugInfo(m_xr) : CWinSystemWin32DX::GetDebugInfo();
 }
 
 std::string CWinSystemOpenXR::GetDisplayDebugInfo()
 {
-  return m_xrAvailable ? FormatHeadsetDebugLine(GetDebugStats()) : std::string();
+  return m_core.IsAvailable() ? m_core.GetDisplayDebugInfo(m_xr) : std::string();
 }
 
 } // namespace KODI::WINDOWING::OPENXR

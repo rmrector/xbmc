@@ -64,7 +64,7 @@ void CXrGraphicsBindingD3D11::SetDevice(ID3D11Device* device)
 
 XrResult CXrGraphicsBindingD3D11::EnumerateImages(IXrApi& api,
                                                   XrSwapchain swapchain,
-                                                  std::vector<ID3D11Texture2D*>& textures) const
+                                                  std::vector<XrImageHandle>& textures) const
 {
   textures.clear();
 
@@ -80,7 +80,7 @@ XrResult CXrGraphicsBindingD3D11::EnumerateImages(IXrApi& api,
     return result;
 
   for (uint32_t i = 0; i < count; ++i)
-    textures.push_back(images[i].texture);
+    textures.push_back(reinterpret_cast<XrImageHandle>(images[i].texture));
   return XR_SUCCESS;
 }
 

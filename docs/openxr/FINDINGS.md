@@ -115,8 +115,9 @@ Re-verify any name before building on it.
   the player debug info has no hook for display information, so
   `CWinSystemBase::GetDisplayDebugInfo()` was added.
 - The Steam Frame extension list has no `XR_KHR_composition_layer_cylinder`
-  and the runtime reports only the opaque blend mode, so screen curvature
-  and background dimming cannot be built against it.
+  and the Windows-streamed runtime reports only the opaque blend mode, so
+  screen curvature and background dimming cannot be built against it. The
+  native Linux runtime on the Frame differs (see spikes S1/S3).
 - `CGraphicContext::GetFPS()` comes from the desktop resolution entry and
   is used for render pacing, seek speed, GUI animation timing and the latency
   fallback. It now defers to `CWinSystemBase::GetDisplayRefreshRate()`
@@ -259,8 +260,96 @@ To do:
 
 1. Spike: Frame native runtime extensions, and Quest loader init from a
    NativeActivity (no production code).
-2. Shared GL/GLES output and binding, tested on Linux desktop (Monado) first,
+2. Shared GL/GLES output and binding, tested on Linux desktop (Frame) first,
    since it needs no device packaging.
 3. Android XR backend, startup decoupling, manifest variant, loader bundling.
 4. Linux XR backend, then the Flatpak manifest and an ARM64 build.
 5. Depends Makefile for the OpenXR loader (needed by 3 and 4).
+
+## Phase 7 spike S2: framebuffer 0 restore sites (GL/GLES)
+
+Read-only survey of `xbmc/` for `glBindFramebuffer`, `glDrawBuffer`,
+`glReadBuffer`. Question: which code re-binds framebuffer 0 as "the screen",
+and which can run while an XR swapchain FBO is the render target.
+
+Sites that bind `0` unconditionally (would drop the XR target):
+
+| File | Lines | When it runs |
+|---|---|---|
+| `cores/VideoPlayer/VideoRenderers/FrameBufferObject.cpp` | 99, 125 (`Init`, `AttachDepthBuffer`), 158 (`EndRender`) | `EndRender` ends the multipass video draw in `LinuxRendererGL.cpp:1537` and `LinuxRendererGLES.cpp:1508`. Reachable during video. Init runs on renderer (re)configure, which can be mid-frame |
+| `cores/RetroPlayer/shaders/gl/ShaderTextureGL.cpp` | `UnbindFBO` | Shader presets (`ShaderPresetGL.cpp:213`). Reachable only while a game plays |
+| `cores/RetroPlayer/shaders/gles/ShaderTextureGLES.cpp` | `UnbindFBO` (121) | Same, GLES |
+
+Sites that already save and restore the previous binding (safe as is):
+`DRMPRIMECaptureGLES.cpp`, `rendering/capture/CaptureBlit.cpp`,
+`RetroPlayer/buffers/RenderBufferFBO.cpp`,
+`RetroPlayer/buffers/RenderBufferPoolFBO.cpp`.
+
+Not relevant to XR: iOS/tvOS EAGL views (own default framebuffer), the GBM
+GUI composite (`WinSystemGbmGLContext::EndGuiComposite`,
+`CGuiCompositeGLES::End`, both through `FrameBufferObject::EndRender`) because
+the XR backend does not enable GUI compositing, and tests.
+
+Other default-framebuffer assumptions (not rebinds, but invalid with an FBO):
+
+- `CRenderSystemGL::SetStereoMode` calls `glDrawBuffer(GL_BACK)` on every
+  eye pass; `GL_BACK` on an FBO raises `GL_INVALID_OPERATION`. The XR backend
+  overrides `SetStereoMode` (D7) and must not call this base version.
+- `CScreenshotSurfaceGL::Read` calls `glReadBuffer(GL_BACK)`. GLES has no such
+  call. Screenshots in XR are not a goal; the GL one would need the same
+  accessor or to be skipped.
+
+Result: 5 call sites in 3 files, all one-line `glBindFramebuffer(.., 0)`.
+No window-system code binds 0 (windowing only creates contexts and swaps).
+That is small enough for approach (a) of the proposal: a virtual
+`CRenderSystemBase::GetDefaultFramebuffer()` returning 0, overridden by the XR
+backend to return the current target FBO, called by those 5 sites. The
+Retro sites are optional for a first XR version (games are not a target); the
+video FBO sites are not. Approach (b) would instead have to know about the
+render system's multipass boundaries, so it is not preferred.
+No scope change to report.
+
+## Phase 7 spikes S1 and S3: native Linux on the Frame
+
+Probe: `docs/openxr/spike/xr_gl_probe.c` (standalone, dlopen only). Run on
+SteamOS 0.4.5 (aarch64, not sandboxed), once from the game-mode dashboard
+(gamescope, X11 `:1`, no Wayland) and once from the desktop (nested Plasma,
+X11 `:2` and Wayland). The probe needed `XR_API_VERSION_1_0`; the runtime
+rejects 1.1.65 (`XR_ERROR_API_VERSION_UNSUPPORTED`). No system loader was
+found, so a loader was cross-built and bundled; apps must ship their own.
+
+S1, what the runtime offers:
+- SteamVR/OpenXR 2.18.2, `vrclient.so` under `bin/linuxarm64`.
+- `XR_KHR_opengl_enable` (GL 4.3 to 4.6), `XR_KHR_opengl_es_enable` (GLES
+  1.5 to 3.2), `XR_MNDX_egl_enable`, `XR_KHR_vulkan_enable` and `_enable2`
+  (1.0 to 1.2). No `XR_KHR_android_*`, no cylinder layer.
+- GL and GLES come from Mesa zink on Turnip (Adreno 750): GL 4.3
+  compatibility, GLES 3.2.
+- Blend modes: opaque and alpha blend (the Windows-streamed runtime lists
+  opaque only). Passthrough background is therefore possible natively.
+- Swapchain color formats: only `0x8c41` (SRGB8) and `0x8c43`
+  (SRGB8_ALPHA8), plus depth formats. No RGBA8, so layers that need alpha
+  must use `0x8c43`. GL writes to an sRGB target are not encoded by default
+  but GLES encodes always unless `EXT_sRGB_write_control`; unverified for
+  Kodi.
+- `XR_KHR_convert_timespec_time` is offered instead of the win32
+  performance-counter extension, which `GetDisplayLatency` would need on
+  Linux.
+
+S3, session attempts with Kodi-like context attributes (SteamVR):
+
+| Attempt | Dashboard | Desktop |
+|---|---|---|
+| X11 GLX, legacy compatibility context | pass, VISIBLE | pass, FOCUSED |
+| EGL desktop GL via `XR_MNDX_egl_enable` | pass, VISIBLE | pass, FOCUSED |
+| EGL GLES 3 via `XR_MNDX_egl_enable` | pass, VISIBLE | pass, FOCUSED |
+| Wayland binding (display only) | not run (no Wayland) | session created, never READY |
+
+Passing runs: every swapchain image was a complete FBO attachment, no GL
+errors, 180 frames, quad layer visible in the headset.
+
+Findings:
+- Session reaches FOCUSED only when launched from the desktop; from the
+  dashboard it stayed at VISIBLE. Input is delivered only while FOCUSED
+  (plan 4.8), so a dashboard launch may get no controller input. Check in a
+  real Kodi run.

@@ -48,10 +48,10 @@ public:
   //! The device must have been created on the adapter from GetRequirements().
   void SetDevice(ID3D11Device* device);
 
-  //! Fetches the textures behind a swapchain; they stay owned by the runtime.
+  //! The handles are ID3D11Texture2D pointers.
   XrResult EnumerateImages(IXrApi& api,
                            XrSwapchain swapchain,
-                           std::vector<ID3D11Texture2D*>& textures) const;
+                           std::vector<XrImageHandle>& images) const override;
 
 private:
   XrGraphicsBindingD3D11KHR m_binding{XR_TYPE_GRAPHICS_BINDING_D3D11_KHR};
