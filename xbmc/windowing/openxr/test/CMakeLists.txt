@@ -4,6 +4,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               TestXrFrameClock.cpp
               TestXrFrameLoop.cpp
               TestXrGamepadDriver.cpp
+              TestXrGraphicsBindingGL.cpp
               TestXrInput.cpp
               TestXrInputBindings.cpp
               TestXrLifecycle.cpp

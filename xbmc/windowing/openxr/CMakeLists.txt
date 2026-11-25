@@ -9,6 +9,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrFrameClock.cpp
               XrFrameLoop.cpp
               XrGamepadDriver.cpp
+              XrGraphicsBindingGL.cpp
               XrInput.cpp
               XrInputBindings.cpp
               XrLifecycle.cpp
@@ -29,6 +30,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrFrameClock.h
               XrFrameLoop.h
               XrGamepadDriver.h
+              XrGraphicsBindingGL.h
               XrInput.h
               XrInputBindings.h
               XrLifecycle.h

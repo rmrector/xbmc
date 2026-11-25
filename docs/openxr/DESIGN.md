@@ -284,6 +284,29 @@ and to the player debug info (`CWinSystemBase::GetDisplayDebugInfo`, empty
 elsewhere). The video debug info on this backend describes the headset
 instead of the desktop swapchain.
 
+## 1g. Phase 7, PR B: GL/GLES binding and default framebuffer
+
+`CXrGraphicsBindingGL` (`Api::GL` or `Api::GLES`) is the `IXrGraphicsBinding`
+for `XR_KHR_opengl_enable` / `XR_KHR_opengl_es_enable`: image handles are
+texture names, the requirements query is `xrGetOpenGL[ES]GraphicsRequirementsKHR`.
+The platform session binding (GLX, EGL, Android) holds the window system's
+context, so the window system builds it and passes it with
+`SetSessionBinding()` (PR C, D). Swapchain format: `SRGB8_ALPHA8`, then `RGBA8`;
+formats without alpha are refused because the compositor blends the GUI and
+subtitle layers. `openxr_platform.h` needs `EGLenum` once the GLES API is
+enabled, so the header includes `<EGL/egl.h>` or, where there is none
+(Windows), declares the typedef.
+
+Approach (a) of the proposal: `CRenderSystemBase::GetDefaultFramebuffer()`
+returns 0 and the five sites that bound framebuffer 0 as "the screen"
+(`CFrameBufferObject` x3, `CShaderTextureGL/GLES::UnbindFBO`) bind its result.
+An XR backend overrides it to return the FBO of the current swapchain image.
+No behaviour change on any existing backend.
+
+Not in this PR: the per-image FBOs, the shared depth/stencil renderbuffer and
+the override itself. They need a window system that owns a GL context and are
+added with the first backend (PR C), where they can run.
+
 ## 2. Open decisions (need maintainer/user input)
 
 - None open.

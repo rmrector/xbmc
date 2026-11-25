@@ -83,6 +83,13 @@ public:
     m_stereoView = view;
   }
 
+  /*!
+   * \brief GL/GLES framebuffer that GUI and video are drawn into when not rendering offscreen.
+   *
+   * 0 is the window's default framebuffer; a backend drawing into an external target returns that.
+   */
+  virtual unsigned int GetDefaultFramebuffer() const { return 0; }
+
   /**
    * Project (x,y,z) 3d scene coordinates to (x,y) 2d screen coordinates
    */

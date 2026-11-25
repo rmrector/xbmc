@@ -8,6 +8,8 @@
 
 #include "ShaderTextureGLES.h"
 
+#include "ServiceBroker.h"
+#include "rendering/RenderSystem.h"
 #include "utils/log.h"
 
 using namespace KODI::SHADER;
@@ -118,5 +120,5 @@ bool CShaderTextureGLES::BindFBO()
 
 void CShaderTextureGLES::UnbindFBO() const
 {
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  glBindFramebuffer(GL_FRAMEBUFFER, CServiceBroker::GetRenderSystem()->GetDefaultFramebuffer());
 }
