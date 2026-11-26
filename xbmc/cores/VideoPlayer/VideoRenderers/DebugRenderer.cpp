@@ -81,8 +81,16 @@ void CDebugRenderer::SetInfo(DEBUG_INFO_PLAYER& info)
   m_adapter->AddSubtitle(info.video, 0., 5000000.);
   m_adapter->AddSubtitle(info.player, 0., 5000000.);
   m_adapter->AddSubtitle(info.vsync, 0., 5000000.);
-  if (!info.display.empty())
-    m_adapter->AddSubtitle(info.display, 0., 5000000.);
+}
+
+void CDebugRenderer::SetInfo(std::vector<std::string> lines)
+{
+  if (!m_isInitialized)
+    return;
+
+  m_adapter->FlushSubtitles();
+  for (std::string& line : lines)
+    m_adapter->AddSubtitle(line, 0., 5000000.);
 }
 
 void CDebugRenderer::SetInfo(DEBUG_INFO_VIDEO& video, DEBUG_INFO_RENDER& render)

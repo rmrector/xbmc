@@ -16,7 +16,6 @@ struct DEBUG_INFO_PLAYER
   std::string video;
   std::string player;
   std::string vsync;
-  std::string display;
 };
 
 struct DEBUG_INFO_VIDEO

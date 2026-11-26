@@ -101,62 +101,105 @@ TEST(TestXrQuadLayout, ZeroGuiWidthGivesEmptyHeight)
   EXPECT_FLOAT_EQ(ComputeGuiQuad(2.0f, 3.0f, 0, 1080).size.height, 0.0f);
 }
 
-TEST(TestXrQuadLayout, DebugQuadLeftEdgeStaysBesideTheScreen)
+
+namespace
 {
-  const GuiQuad quad = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 0.0f, 1920, 1080);
-  EXPECT_FLOAT_EQ(quad.size.width, 1.6f);
+constexpr int GUI_W = 1920;
+constexpr int GUI_H = 1080;
 
-  // The quad's local x axis rotated by the orientation points along its width.
-  const XrQuaternionf& q = quad.pose.orientation;
-  const float axisX = 1.0f - 2.0f * q.y * q.y;
-  const float axisZ = -2.0f * q.y * q.w;
-
-  EXPECT_NEAR(quad.pose.position.x - axisX * quad.size.width / 2.0f, 1.6f + 0.1f, 1e-4f);
-  EXPECT_NEAR(quad.pose.position.z - axisZ * quad.size.width / 2.0f, -2.0f, 1e-4f);
+// Direction of the quad's top edge: the local +y axis turned about x.
+XrVector3f TopEdge(const XrQuaternionf& q)
+{
+  return {0.0f, 1.0f - 2.0f * q.x * q.x, 2.0f * q.x * q.w};
 }
 
-TEST(TestXrQuadLayout, DebugQuadNeverGoesBehindTheScreenPlane)
+XrVector3f Normal(const XrQuaternionf& q)
 {
-  const GuiQuad quad = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 0.0f, 1920, 1080);
-  const XrQuaternionf& q = quad.pose.orientation;
-  const float axisZ = -2.0f * q.y * q.w;
+  return {0.0f, -2.0f * q.x * q.w, 1.0f - 2.0f * q.x * q.x};
+}
+} // namespace
 
-  // The right edge is nearer to the viewer than the left edge.
-  EXPECT_GT(quad.pose.position.z + axisZ * quad.size.width / 2.0f,
-            quad.pose.position.z - axisZ * quad.size.width / 2.0f);
+TEST(TestXrQuadLayout, FloorQuadLiesFlatWithItsNormalUp)
+{
+  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
+  const XrVector3f normal = Normal(quad.pose.orientation);
+
+  EXPECT_NEAR(normal.y, 1.0f, 1e-5f);
+  EXPECT_NEAR(normal.z, 0.0f, 1e-5f);
+  EXPECT_FLOAT_EQ(quad.pose.orientation.y, 0.0f);
+  EXPECT_FLOAT_EQ(quad.pose.orientation.z, 0.0f);
 }
 
-TEST(TestXrQuadLayout, DebugQuadTopIsLevelWithTheScreenTop)
+TEST(TestXrQuadLayout, FloorQuadTopEdgePointsAwayFromTheViewer)
 {
-  const GuiQuad screen = ComputeGuiQuad(2.0f, 3.2f, 1920, 1080);
-  const GuiQuad quad = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 0.0f, 1920, 1080);
+  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
 
-  EXPECT_FLOAT_EQ(quad.pose.position.y + quad.size.height / 2.0f, screen.size.height / 2.0f);
+  EXPECT_NEAR(TopEdge(quad.pose.orientation).z, -1.0f, 1e-5f);
 }
 
-TEST(TestXrQuadLayout, DebugQuadVerticalPositionSpansTheScreenHeight)
+TEST(TestXrQuadLayout, FloorQuadNearEdgeIsTowardTheOriginFromTheScreen)
 {
-  const GuiQuad screen = ComputeGuiQuad(2.0f, 3.2f, 1920, 1080);
-  const GuiQuad centered = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 0.5f, 1920, 1080);
-  const GuiQuad bottom = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 1.0f, 1920, 1080);
+  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
 
-  EXPECT_FLOAT_EQ(centered.pose.position.y, 0.0f);
-  EXPECT_FLOAT_EQ(bottom.pose.position.y - bottom.size.height / 2.0f, -screen.size.height / 2.0f);
+  EXPECT_FLOAT_EQ(quad.size.width, 2.0f);
+  EXPECT_FLOAT_EQ(quad.size.height, 2.0f * 1080.0f / 1920.0f);
+  EXPECT_NEAR(quad.pose.position.y, -1.6f, 1e-5f);
+  EXPECT_NEAR(quad.pose.position.z + quad.size.height / 2.0f, -1.0f, 1e-5f);
+  EXPECT_FLOAT_EQ(quad.pose.position.x, 0.0f);
 }
 
-TEST(TestXrQuadLayout, DebugQuadTurnsTowardTheViewer)
+TEST(TestXrQuadLayout, FloorQuadZeroDistanceStartsAtTheScreenPlane)
 {
-  const GuiQuad quad = ComputeDebugQuad(2.0f, 3.2f, 0.5f, 0.1f, 0.0f, 1920, 1080);
+  const GuiQuad quad = ComputeFloorQuad(2.5f, 0.0f, 2.0f, 0.0f, 0.0f, GUI_W, GUI_H);
 
-  // The normal is the quad's local +z axis rotated by the orientation.
-  const XrQuaternionf& q = quad.pose.orientation;
-  const float normalX = 2.0f * q.y * q.w;
-  const float normalZ = 1.0f - 2.0f * q.y * q.y;
+  EXPECT_NEAR(quad.pose.position.z + quad.size.height / 2.0f, -2.5f, 1e-5f);
+}
 
-  EXPECT_LT(normalX, 0.0f);
-  EXPECT_GT(normalZ, 0.0f);
-  // Faces the origin as seen from the quad's unrotated centre: 1.6 + 0.1 + 0.8 to the right.
-  EXPECT_NEAR(normalX / normalZ, -(1.6f + 0.1f + 0.8f) / 2.0f, 1e-4f);
-  EXPECT_FLOAT_EQ(q.x, 0.0f);
-  EXPECT_FLOAT_EQ(q.z, 0.0f);
+TEST(TestXrQuadLayout, FloorQuadBottomEdgeStaysOnTheFloorWhenTilted)
+{
+  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 30.0f, -1.6f, GUI_W, GUI_H);
+  const XrVector3f top = TopEdge(quad.pose.orientation);
+  const float half = quad.size.height / 2.0f;
+
+  EXPECT_NEAR(quad.pose.position.y - half * top.y, -1.6f, 1e-5f);
+  EXPECT_NEAR(quad.pose.position.z - half * top.z, -1.0f, 1e-5f);
+}
+
+TEST(TestXrQuadLayout, FloorQuadTiltedFullyStandsUpFacingTheOrigin)
+{
+  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 90.0f, 0.0f, GUI_W, GUI_H);
+  const XrVector3f normal = Normal(quad.pose.orientation);
+
+  EXPECT_NEAR(normal.y, 0.0f, 1e-5f);
+  EXPECT_NEAR(normal.z, 1.0f, 1e-5f);
+  EXPECT_NEAR(quad.pose.position.y, quad.size.height / 2.0f, 1e-5f);
+  EXPECT_NEAR(quad.pose.position.z, -1.0f, 1e-5f);
+}
+
+TEST(TestXrQuadLayout, StatsImageRectIsTheTopStrip)
+{
+  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, false);
+
+  EXPECT_EQ(rect.offset.x, 0);
+  EXPECT_EQ(rect.extent.width, GUI_W);
+  EXPECT_GT(rect.extent.height, 0);
+  EXPECT_LT(rect.extent.height, GUI_H / 2);
+  EXPECT_EQ(rect.offset.y, 0);
+}
+
+TEST(TestXrQuadLayout, StatsImageRectIsAtTheHighRowsWhenRowsCountFromTheBottom)
+{
+  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, true);
+
+  EXPECT_EQ(rect.offset.y + rect.extent.height, GUI_H);
+  EXPECT_EQ(rect.extent.height, ComputeStatsImageRect(GUI_W, GUI_H, false).extent.height);
+}
+
+TEST(TestXrQuadLayout, FloorQuadHeightFollowsTheStatsStrip)
+{
+  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, false);
+  const GuiQuad quad =
+      ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, 0.0f, rect.extent.width, rect.extent.height);
+
+  EXPECT_NEAR(quad.size.height, 2.0f * rect.extent.height / rect.extent.width, 1e-5f);
 }

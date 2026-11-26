@@ -9,6 +9,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               TestXrInputBindings.cpp
               TestXrLifecycle.cpp
               TestXrQuadLayout.cpp
+              TestXrRateMeter.cpp
               TestXrSession.cpp
               TestXrSessionStateMachine.cpp
               TestXrSwapchain.cpp)

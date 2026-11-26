@@ -57,8 +57,6 @@ enum class RenderLayer
   VIDEO,
   SUBTITLES,
   GUI,
-  //! Debug text, drawn after the GUI of the video window.
-  DEBUG_OVERLAY,
 };
 
 class CDPMSSupport;
@@ -333,11 +331,6 @@ public:
    *
    */
   virtual DEBUG_INFO_RENDER GetDebugInfo() { return {}; }
-
-  /*!
-   * \brief Realtime display information that the player debug info OSD adds, if any.
-   */
-  virtual std::string GetDisplayDebugInfo() { return {}; }
 
   virtual std::vector<std::string> GetConnectedOutputs() { return {}; }
 

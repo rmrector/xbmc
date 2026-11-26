@@ -28,8 +28,8 @@ abstraction, architecture agreed before large implementation.
 | D18 | Screen width and distance are settings (centimeters, `videoscreen.xrscreenwidth` / `videoscreen.xrscreendistance`), registered only when `HAVE_OPENXR` (`have_openxr` condition); read each presented frame | Smallest settings surface for v1. Curvature and dimming are not built (see 1f). |
 | D19 | Playback is paused on the edge where the session stops being visible (headset removed, another app in front) and resumed on the way back only if this paused it | Level-triggered pausing would fight the user. Video only; audio is left alone. |
 | D20 | A lost session is recreated with doubling delays (1 s to 16 s, ten failures); a lost instance is recreated first and only accepted when the runtime still requires the same adapter. An exit requested by the runtime is not recovered | Failure ends in the desktop window, as before. |
-| D22 | Every placement value is a setting in the VR group (`videoscreen.xr*`, in cm or %): the video's width and distance, the subtitle and GUI offsets (each nearer than the video by its own amount), the debug layer's width, gap and vertical position (default centered), and the skin depth strength (`k`). `CWinSystemOpenXR::UpdatePlacement` reads them into an `XrPlacement` each presented frame. `videoscreen.xrdebugpreview` draws sample debug text on the debug layer when the player's own is absent, so those two values can be adjusted without playing a video | Replaces the constants in `XrD3D11Output.cpp`; defaults keep the previous look (subtitles 10 cm, GUI 20 cm, debug 50 % and 10 cm, `k` 0.3). |
-| D21 | Debug text is drawn on its own quad layer beside the screen (`RenderLayer::DEBUG_OVERLAY`), turned toward the viewer, half the screen width | Text over the picture is unreadable and hides the video; the layer needs no change to the debug renderer. |
+| D22 | Every placement value is a setting in the VR category (`videoscreen.xr*`, in cm, % or degrees): the video's width and distance, the subtitle and GUI offsets (each nearer than the video by its own amount), the statistics layer's width, distance and tilt, and the skin depth strength (`k`). `CXrBackendCore::UpdatePlacement` reads them into an `XrPlacement` each presented frame | Replaces the constants in `XrD3D11Output.cpp`; defaults keep the previous look (subtitles 10 cm, GUI 20 cm, `k` 0.3). |
+| D21 | VR statistics (compositor and headset details, frame rates, resolution, CPU) are drawn on their own quad layer (`XrLayerKind::STATS_PANEL`) lying on the floor in front of the screen, by the backend each time it presents and not by the player; it is on or off by `videoscreen.xrstats` and works in menus as well as during playback | Debug text over the picture is unreadable and a layer beside the screen existed only during video. The player's own debug overlays stay in the picture, as on desktop. |
 
 ## 1a. Phase 1: stereo output (D7 detail)
 
@@ -277,12 +277,25 @@ unit tested; `CWinSystemOpenXR` applies them after each presented frame.
 Recreating a session keeps the callbacks of `CXrD3D11Output`; the input
 objects and swapchains are created again with the session.
 
-Debug (D21): the layer is skipped in frames that do not draw it. After the
-text the backend returns to the GUI layer without clearing it. The headset
-line (rate, latency, IPD, session state) is added to the video debug info
-and to the player debug info (`CWinSystemBase::GetDisplayDebugInfo`, empty
-elsewhere). The video debug info on this backend describes the headset
-instead of the desktop swapchain.
+Statistics (D21): `CXrBackendCore::GetStatsPanelLines` collects the figures and
+`FormatStatsPanel` (pure) turns them into five lines: runtime and system,
+the headset line (rate, latency, IPD, session state), frames shown by the
+compositor with interval average, maximum and missed display periods, Kodi's
+render rate and time (`CXrRateMeter`, measured from `BeginRender` to present,
+so without the wait for the compositor) with CPU use from `CCPUInfo`, and
+the recommended eye size with the interface size and layer count. The
+backend redraws the panel four times a second through `CDebugRenderer`
+and in between the last image stays submitted. The video debug info on this
+backend still describes the headset instead of the desktop swapchain.
+
+Placement: `ComputeFloorQuad` (pure) lays the quad flat with its top edge away
+from the viewer, so text at the bottom of the image is nearest. The near edge
+is `videoscreen.xrstatsdistance` in front of the screen's plane, the width and
+the tilt (0 flat, 90 upright facing the origin) are settings. The layer uses a
+`LOCAL_FLOOR` space when `XR_EXT_local_floor` is offered; otherwise the floor
+is assumed 1.6 m below the `LOCAL` origin. Neither the extension nor the
+text's legibility has been checked on a device; the text is drawn at the GUI
+resolution, so the default width is 2 m.
 
 ## 1g. Phase 7, PR B: GL/GLES binding and default framebuffer
 
@@ -335,7 +348,7 @@ Differences from the D3D11 backend:
 - There is no keep-alive thread: it would submit frames from a thread the GL
   context is not current on, which is unverified. The headset shows nothing
   while the render thread is blocked, e.g. loading the skin.
-- The debug preview is drawn the same way as on D3D11, through the GL
+- The statistics panel is drawn the same way as on D3D11, through the GL
   `CDebugRenderer`; not yet seen on a device.
 - Swapchain format is `SRGB8_ALPHA8` and `GL_FRAMEBUFFER_SRGB` stays off, so
   the compositor decodes Kodi's gamma-encoded output as on D3D11.

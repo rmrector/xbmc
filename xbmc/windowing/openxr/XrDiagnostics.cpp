@@ -160,6 +160,42 @@ void LogSystem(const CXrApiLoader& loader, XrInstance instance)
 }
 } // namespace
 
+XrRuntimeInfo QueryRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSystemId systemId)
+{
+  XrRuntimeInfo info;
+
+  XrInstanceProperties properties = XrStruct<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES);
+  if (XR_SUCCEEDED(loader.GetInstanceProperties(instance, &properties)))
+  {
+    info.runtime = StringUtils::Format("{} {}.{}.{}", properties.runtimeName,
+                                       XR_VERSION_MAJOR(properties.runtimeVersion),
+                                       XR_VERSION_MINOR(properties.runtimeVersion),
+                                       XR_VERSION_PATCH(properties.runtimeVersion));
+  }
+
+  const auto getProps = GetFn<PFN_xrGetSystemProperties>(loader, instance, "xrGetSystemProperties");
+  XrSystemProperties system = XrStruct<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES);
+  if (getProps && XR_SUCCEEDED(getProps(instance, systemId, &system)))
+    info.system = system.systemName;
+
+  const auto enumerate = GetFn<PFN_xrEnumerateViewConfigurationViews>(
+      loader, instance, "xrEnumerateViewConfigurationViews");
+  uint32_t count{0};
+  if (enumerate && XR_SUCCEEDED(enumerate(instance, systemId, kViewConfig, 0, &count, nullptr)) &&
+      count > 0)
+  {
+    std::vector<XrViewConfigurationView> views(
+        count, XrStruct<XrViewConfigurationView>(XR_TYPE_VIEW_CONFIGURATION_VIEW));
+    if (XR_SUCCEEDED(enumerate(instance, systemId, kViewConfig, count, &count, views.data())))
+    {
+      info.viewWidth = static_cast<int>(views[0].recommendedImageRectWidth);
+      info.viewHeight = static_cast<int>(views[0].recommendedImageRectHeight);
+    }
+  }
+
+  return info;
+}
+
 void LogOpenXRStatus()
 {
   CLog::Log(LOGINFO, "OpenXR: support built in, headers {}.{}.{}",

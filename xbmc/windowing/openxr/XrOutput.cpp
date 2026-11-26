@@ -31,6 +31,7 @@ bool CXrOutput::Initialize()
   const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
   std::vector<std::string> optional = OptionalExtensions();
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
+  optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   for (const std::string& name : optional)
   {
     if (std::ranges::find(supported, name) != supported.end())
@@ -68,6 +69,8 @@ bool CXrOutput::Initialize()
     Shutdown();
     return false;
   }
+
+  m_runtimeInfo = QueryRuntimeInfo(m_loader, m_instance, m_systemId);
 
   result = QueryGraphicsRequirements();
   if (XR_FAILED(result))
@@ -111,6 +114,13 @@ bool CXrOutput::CreateSession()
     return false;
   }
 
+  if (IsExtensionEnabled(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME))
+  {
+    spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL_FLOOR_EXT;
+    if (XR_FAILED(m_loader.CreateReferenceSpace(m_session->Get(), &spaceInfo, &m_floorSpace)))
+      m_floorSpace = XR_NULL_HANDLE;
+  }
+
   m_input = std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
   m_input->Initialize(m_enabledExtensions);
   m_session->SetEventObserver(
@@ -149,6 +159,10 @@ bool CXrOutput::CanRecover() const
 XrDebugStats CXrOutput::GetDebugStats() const
 {
   XrDebugStats stats;
+  stats.runtime = m_runtimeInfo.runtime;
+  stats.system = m_runtimeInfo.system;
+  stats.viewWidth = m_runtimeInfo.viewWidth;
+  stats.viewHeight = m_runtimeInfo.viewHeight;
   if (m_session)
     stats.sessionState = m_session->GetState().GetState();
   stats.ipdMm = m_halfIpd * 2000.0f;
@@ -167,6 +181,9 @@ void CXrOutput::DestroySession()
   m_input.reset();
   for (auto& layer : m_layers)
     layer = Layer{};
+  if (m_floorSpace != XR_NULL_HANDLE)
+    m_loader.DestroySpace(m_floorSpace);
+  m_floorSpace = XR_NULL_HANDLE;
   if (m_space != XR_NULL_HANDLE)
     m_loader.DestroySpace(m_space);
   m_space = XR_NULL_HANDLE;
@@ -196,6 +213,7 @@ void CXrOutput::ReleaseSessionChildren()
     layer = Layer{};
   }
   m_space = XR_NULL_HANDLE;
+  m_floorSpace = XR_NULL_HANDLE;
 }
 
 void CXrOutput::ProcessEvents()
@@ -392,22 +410,28 @@ void CXrOutput::SubmitFrame()
           {
             const EyeImages& eye = layer.eyes[choice.quads[q].image];
             const auto kind = static_cast<XrLayerKind>(i);
+            const bool onFloor = kind == XrLayerKind::STATS_PANEL;
+            // Without a floor level the floor is taken to be a standing eye height below the origin.
+            constexpr float FALLBACK_FLOOR_HEIGHT = -1.6f;
+            const bool hasFloorSpace = m_floorSpace != XR_NULL_HANDLE;
+            const XrRect2Di statsRect =
+                ComputeStatsImageRect(eye.width, eye.height, ImageOriginIsBottomLeft());
             const GuiQuad quad =
-                kind == XrLayerKind::DEBUG_PANEL
-                    ? ComputeDebugQuad(placement.screenDistance, placement.screenWidth,
-                                       placement.debugScale, placement.debugGap,
-                                       placement.debugVertical, eye.width, eye.height)
-                    : ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
-                                       placement.layerOffsets, eye.width, eye.height);
+                onFloor ? ComputeFloorQuad(placement.screenDistance, placement.statsDistance,
+                                           placement.statsWidth, placement.statsTilt,
+                                           hasFloorSpace ? 0.0f : FALLBACK_FLOOR_HEIGHT,
+                                           statsRect.extent.width, statsRect.extent.height)
+                        : ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
+                                           placement.layerOffsets, eye.width, eye.height);
             XrCompositionLayerQuad& out = layer.quads[q];
             out = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
             // The GUI blend state writes premultiplied alpha.
             if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
               out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-            out.space = m_space;
+            out.space = onFloor && hasFloorSpace ? m_floorSpace : m_space;
             out.eyeVisibility = choice.quads[q].visibility;
             out.subImage.swapchain = eye.swapchain->Get();
-            out.subImage.imageRect.extent = {eye.width, eye.height};
+            out.subImage.imageRect = onFloor ? statsRect : XrRect2Di{{0, 0}, {eye.width, eye.height}};
             out.pose = quad.pose;
             out.size = quad.size;
             layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&out));

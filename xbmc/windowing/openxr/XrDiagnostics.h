@@ -7,8 +7,28 @@
 
 #pragma once
 
+#include <string>
+
+#include <openxr/openxr.h>
+
 namespace KODI::WINDOWING::OPENXR
 {
+
+class CXrApiLoader;
+
+//! What the runtime says about itself and the headset, for display.
+struct XrRuntimeInfo
+{
+  //! Name and version of the runtime.
+  std::string runtime;
+  std::string system;
+  //! Recommended size of one eye's image.
+  int viewWidth{0};
+  int viewHeight{0};
+};
+
+//! Queries the runtime of a created instance; fields that cannot be read stay empty.
+XrRuntimeInfo QueryRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSystemId systemId);
 
 //! Logs whether the OpenXR loader and an active runtime are available.
 void LogOpenXRStatus();

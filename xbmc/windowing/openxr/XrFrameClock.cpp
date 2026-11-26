@@ -9,6 +9,7 @@
 #include "XrFrameClock.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace KODI::WINDOWING::OPENXR
@@ -44,8 +45,17 @@ void CXrFrameTimer::Publish(const XrFrameSample& sample)
 {
   {
     std::lock_guard lock(m_mutex);
-    m_vblanks += m_clock.OnFrame(sample.displayTime, sample.period);
+    const int vblanks = m_clock.OnFrame(sample.displayTime, sample.period);
+    m_vblanks += vblanks;
     m_hostTime = sample.hostTime;
+
+    if (vblanks > 0)
+    {
+      const auto now = std::chrono::steady_clock::now().time_since_epoch();
+      m_meter.Add(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count(),
+                  static_cast<float>(vblanks * static_cast<double>(sample.period) / 1.0e6));
+      m_missed += vblanks - 1;
+    }
 
     // Smooth jitter; the first value is taken as is.
     constexpr float WEIGHT = 0.1f;
@@ -81,6 +91,19 @@ float CXrFrameTimer::GetLatencyMs() const
 {
   std::lock_guard lock(m_mutex);
   return m_latencyMs;
+}
+
+XrRateStats CXrFrameTimer::GetFrameStats() const
+{
+  const auto now = std::chrono::steady_clock::now().time_since_epoch();
+  std::lock_guard lock(m_mutex);
+  return m_meter.Get(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
+}
+
+int64_t CXrFrameTimer::GetMissedFrames() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_missed;
 }
 
 } // namespace KODI::WINDOWING::OPENXR

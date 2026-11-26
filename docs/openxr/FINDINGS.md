@@ -107,13 +107,11 @@ Re-verify any name before building on it.
 - `CVideoReferenceClock` restarts its sync when `Run()` returns, and reads
   the rate again through `GetFps()`. That is how a headset rate change is
   picked up.
-- `CRenderManager::Render` draws the debug overlay last in the GUI pass, and
-  the rest of the window (OSD dialogs) is drawn afterwards. A backend that
-  gives the overlay its own target must switch back to the GUI target
-  without clearing it.
-- `GetDebugInfo()` of the Windows backends describes the desktop swapchain;
-  the player debug info has no hook for display information, so
-  `CWinSystemBase::GetDisplayDebugInfo()` was added.
+- `GetDebugInfo()` of the Windows backends describes the desktop swapchain,
+  so the XR backend overrides it to describe the headset.
+- The statistics panel is drawn by the backend at present time, not through
+  `CRenderManager`, so it works outside video playback. It must not call
+  `CXrBackendCore::GetDebugStats` there: `OnPresent()` holds the same mutex.
 - The Steam Frame extension list has no `XR_KHR_composition_layer_cylinder`
   and the Windows-streamed runtime reports only the opaque blend mode, so
   screen curvature and background dimming cannot be built against it. The
@@ -152,7 +150,7 @@ Findings that affect the design:
 
 ## Steam Frame OpenXR details
 
-Here is the log output for running on the Steam Frame with SteamOS 0.4.5. 
+Here is the log output for running on PC streaming to the Steam Frame with SteamOS 0.4.5.
 
 ```
 OpenXR: support built in, headers 1.1.65
@@ -164,6 +162,68 @@ OpenXR: stereo view 1: recommended 2644x2644 (max 8192x8192), samples 1
 OpenXR: blend modes: opaque
 ...
 OpenXR: swapchain 3840x2160, format 91, 3 images
+```
+
+---
+
+Here are the extensions for running on the Frame without flatpak with SteamOS 0.4.5.
+49 of them vs 42 streaming from PC.
+
+```
+runtime: SteamVR/OpenXR 2.18.2
+system "SteamVR/OpenXR : cv" vendor 0x28de, max swapchain 8192x8192, max layers 16
+view 0 recommended 1728x1728 max 8192x8192
+view 1 recommended 1728x1728 max 8192x8192
+
+XR_KHR_vulkan_enable
+XR_KHR_vulkan_enable2
+XR_KHR_opengl_enable
+XR_KHR_convert_timespec_time
+XR_KHR_opengl_es_enable
+XR_MNDX_egl_enable
+XR_KHR_binding_modification
+XR_KHR_composition_layer_depth
+XR_KHR_locate_spaces
+XR_KHR_visibility_mask
+XR_EXT_active_action_set_priority
+XR_EXT_dpad_binding
+XR_EXT_eye_gaze_interaction
+XR_EXT_frame_composition_report
+XR_EXT_hand_interaction
+XR_EXT_hand_tracking
+XR_EXT_hand_tracking_data_source
+XR_EXT_hand_joints_motion_range
+XR_EXT_hp_mixed_reality_controller
+XR_EXT_local_floor
+XR_EXT_palm_pose
+XR_EXT_uuid
+XR_EXT_user_presence
+XR_EXT_view_configuration_views_change
+XR_EXT_render_model
+XR_EXT_interaction_render_model
+XR_EXT_interaction_profile_battery_state_display
+XR_FB_display_refresh_rate
+XR_HTC_vive_cosmos_controller_interaction
+XR_HTC_vive_focus3_controller_interaction
+XR_HTC_vive_wrist_tracker_interaction
+XR_MND_headless
+XR_VALVE_analog_threshold
+XR_META_performance_metrics
+XR_VALVE_timing_utils
+XR_META_recommended_layer_resolution
+XR_FB_swapchain_update_state
+XR_FB_foveation
+XR_FB_foveation_vulkan
+XR_FB_foveation_configuration
+XR_META_foveation_eye_tracked
+XR_META_vulkan_swapchain_create_info
+XR_FB_space_warp
+XR_EXT_frame_synthesis
+XR_HTCX_vive_tracker_interaction
+XR_KHR_generic_controller
+XR_VALVE_frame_controller_interaction
+XR_VALVE_app_space_delta_pose
+XR_EXT_debug_utils
 ```
 
 ## Phase 7 recon: ARM64 Flatpak (Steam Frame) and Quest 2/3 APK

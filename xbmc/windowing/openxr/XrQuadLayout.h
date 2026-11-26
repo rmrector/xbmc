@@ -36,8 +36,8 @@ enum class XrLayerKind
   VIDEO,
   SUBTITLES,
   GUI,
-  //! Debug text beside the screen; placed with ComputeDebugQuad, not as a step of the others.
-  DEBUG_PANEL,
+  //! Statistics on the floor; placed with ComputeFloorQuad, not as a step of the others.
+  STATS_PANEL,
 };
 
 constexpr int XR_LAYER_COUNT = 4;
@@ -63,23 +63,31 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
                          int guiHeight);
 
 /*!
- * \brief Places the debug layer beside the screen, turned toward the viewer.
- * \param distance Distance of the screen from the origin in meters.
- * \param screenWidth Width of the screen in meters.
- * \param scale Width of the debug quad as a fraction of the screen width.
- * \param gap Space between the screen's right edge and the debug quad in meters.
+ * \brief Places the statistics layer on the floor in front of the screen.
+ * \param screenDistance Distance of the screen from the origin in meters.
+ * \param towardOrigin How far in front of the screen's plane the quad's near edge is, in meters.
+ * \param width Quad width in meters; the height follows the GUI aspect ratio.
+ * \param tiltDegrees 0 lies the quad flat on the floor, 90 stands it up facing the origin.
+ * \param floorHeight Height of the floor in the reference space, in meters.
  *
- * The quad's left edge is \p gap right of the screen's edge and turns toward the viewer from
- * there. \p vertical places it along the screen's height: 0 is level with the screen's top
- * edge, 0.5 centered, 1 level with the bottom edge.
+ * The quad's bottom edge is its near edge and stays on the floor when tilted, so the image reads
+ * upright from the origin.
  */
-GuiQuad ComputeDebugQuad(float distance,
-                         float screenWidth,
-                         float scale,
-                         float gap,
-                         float vertical,
+GuiQuad ComputeFloorQuad(float screenDistance,
+                         float towardOrigin,
+                         float width,
+                         float tiltDegrees,
+                         float floorHeight,
                          int guiWidth,
                          int guiHeight);
+
+/*!
+ * \brief The strip of the statistics image that holds the text.
+ *
+ * The text is drawn at the top of an image of the GUI's size, so only that strip is submitted
+ * and sized. \p originBottomLeft is true where image rows count up from the bottom (OpenGL).
+ */
+XrRect2Di ComputeStatsImageRect(int width, int height, bool originBottomLeft);
 
 //! A quad submitted for a layer: the eye image it samples and the eyes that see it.
 struct EyeQuad

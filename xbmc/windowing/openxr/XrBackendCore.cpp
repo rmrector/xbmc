@@ -14,10 +14,12 @@
 #include "XrDebugText.h"
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
+#include "guilib/GUITexture.h"
 #include "messaging/ApplicationMessenger.h"
 #include "peripherals/Peripherals.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
+#include "utils/CPUInfo.h"
 #include "utils/log.h"
 
 namespace KODI::WINDOWING::OPENXR
@@ -85,6 +87,7 @@ void CXrBackendCore::OnFrameBegin()
 {
   std::unique_lock lock(m_mutex);
   m_frameInProgress = true;
+  m_frameBegin = std::chrono::steady_clock::now();
 }
 
 std::unique_lock<std::mutex> CXrBackendCore::OnPresent()
@@ -92,6 +95,11 @@ std::unique_lock<std::mutex> CXrBackendCore::OnPresent()
   std::unique_lock lock(m_mutex);
   m_frameInProgress = false;
   m_lastPresent = std::chrono::steady_clock::now();
+
+  using FloatMs = std::chrono::duration<float, std::milli>;
+  m_render.Add(std::chrono::duration_cast<std::chrono::nanoseconds>(m_lastPresent.time_since_epoch())
+                   .count(),
+               std::chrono::duration_cast<FloatMs>(m_lastPresent - m_frameBegin).count());
   return lock;
 }
 
@@ -127,9 +135,9 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
   placement.screenDistance = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSCREENDISTANCE);
   placement.layerOffsets = {lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET),
                             lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};
-  placement.debugScale = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEBUGWIDTH);
-  placement.debugGap = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRDEBUGGAP);
-  placement.debugVertical = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEBUGVERTICAL);
+  placement.statsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSWIDTH);
+  placement.statsDistance = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSDISTANCE);
+  placement.statsTilt = static_cast<float>(settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRSTATSTILT));
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
   output.SetPlacement(placement);
 }
@@ -178,13 +186,58 @@ std::unique_ptr<CVideoSync> CXrBackendCore::CreateVideoSync(CVideoReferenceClock
   return std::make_unique<CVideoSyncOpenXR>(clock, m_frameTimer);
 }
 
-XrDebugStats CXrBackendCore::GetDebugStats(const CXrOutput& output)
+XrDebugStats CXrBackendCore::CollectDebugStats(const CXrOutput& output) const
 {
-  std::unique_lock lock(m_mutex);
   XrDebugStats stats = output.GetDebugStats();
   stats.refreshRate = m_frameTimer->GetFps();
   stats.latencyMs = m_frameTimer->GetLatencyMs();
+  stats.compositor = m_frameTimer->GetFrameStats();
+  stats.missedFrames = m_frameTimer->GetMissedFrames();
+
+  const auto now = std::chrono::steady_clock::now().time_since_epoch();
+  stats.render = m_render.Get(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
+  if (const auto cpuInfo = CServiceBroker::GetCPUInfo())
+    stats.cpuPercent = cpuInfo->GetUsedPercentage();
   return stats;
+}
+
+XrDebugStats CXrBackendCore::GetDebugStats(const CXrOutput& output)
+{
+  std::unique_lock lock(m_mutex);
+  return CollectDebugStats(output);
+}
+
+bool CXrBackendCore::IsStatsPanelDue()
+{
+  using namespace std::chrono_literals;
+  const auto now = std::chrono::steady_clock::now();
+  if (now - m_lastStatsPanel < 250ms)
+    return false;
+
+  m_lastStatsPanel = now;
+  return true;
+}
+
+std::vector<std::string> CXrBackendCore::GetStatsPanelLines(const CXrOutput& output)
+{
+  return FormatStatsPanel(CollectDebugStats(output));
+}
+
+void CXrBackendCore::DrawStatsBorder(int width, int height)
+{
+  constexpr KODI::UTILS::COLOR::Color BORDER_COLOR = 0x66FFFFFF;
+  constexpr float THICKNESS = 2.0f;
+
+  const XrRect2Di strip = ComputeStatsImageRect(width, height, false);
+  const float x0 = static_cast<float>(strip.offset.x);
+  const float y0 = static_cast<float>(strip.offset.y);
+  const float x1 = x0 + static_cast<float>(strip.extent.width);
+  const float y1 = y0 + static_cast<float>(strip.extent.height);
+
+  CGUITexture::DrawQuad(CRect(x0, y0, x1, y0 + THICKNESS), BORDER_COLOR);
+  CGUITexture::DrawQuad(CRect(x0, y1 - THICKNESS, x1, y1), BORDER_COLOR);
+  CGUITexture::DrawQuad(CRect(x0, y0, x0 + THICKNESS, y1), BORDER_COLOR);
+  CGUITexture::DrawQuad(CRect(x1 - THICKNESS, y0, x1, y1), BORDER_COLOR);
 }
 
 DEBUG_INFO_RENDER CXrBackendCore::GetDebugInfo(const CXrOutput& output)
@@ -194,11 +247,6 @@ DEBUG_INFO_RENDER CXrBackendCore::GetDebugInfo(const CXrOutput& output)
   info.renderFlags = FormatLayerDebugLine(stats);
   info.videoOutput = FormatHeadsetDebugLine(stats);
   return info;
-}
-
-std::string CXrBackendCore::GetDisplayDebugInfo(const CXrOutput& output)
-{
-  return FormatHeadsetDebugLine(GetDebugStats(output));
 }
 
 } // namespace KODI::WINDOWING::OPENXR

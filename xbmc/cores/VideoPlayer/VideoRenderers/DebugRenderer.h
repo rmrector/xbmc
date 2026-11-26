@@ -16,6 +16,7 @@
 #include <atomic>
 #include <memory>
 #include <string>
+#include <vector>
 
 class CDebugRenderer
 {
@@ -26,6 +27,7 @@ public:
   void Dispose();
   void SetInfo(DEBUG_INFO_PLAYER& info);
   void SetInfo(DEBUG_INFO_VIDEO& video, DEBUG_INFO_RENDER& render);
+  void SetInfo(std::vector<std::string> lines);
   void Render(CRect& src, CRect& dst, CRect& view);
   void Flush();
 

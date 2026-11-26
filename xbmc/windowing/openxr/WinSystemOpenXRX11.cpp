@@ -174,21 +174,13 @@ void CWinSystemOpenXRX11::SetRenderLayer(RenderLayer layer, const CRect& videoRe
     case RenderLayer::SUBTITLES:
       kind = XrLayerKind::SUBTITLES;
       break;
-    case RenderLayer::DEBUG_OVERLAY:
-      kind = XrLayerKind::DEBUG_PANEL;
-      break;
     case RenderLayer::GUI:
       break;
   }
 
-  const XrLayerKind previous = m_currentLayer;
   if (!AttachLayer(kind))
     return;
   m_currentLayer = kind;
-
-  // Back from the debug text, the GUI continues on what it already drew.
-  if (kind == XrLayerKind::GUI && previous == XrLayerKind::DEBUG_PANEL)
-    return;
 
   ResetScissors();
 
@@ -225,7 +217,7 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
   const bool wasAttached = m_xrAttached;
   if (wasAttached)
   {
-    RenderDebugPreview();
+    RenderStatsPanel();
     // The runtime reads the images from its own context.
     glFlush();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -241,8 +233,14 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
       if (m_acquired[i][eye] != 0)
         m_xr.ReleaseImage(kind, eye);
     }
+    // The statistics panel is redrawn a few times a second; in between the last image stays.
     if (rendered && wasAttached)
-      m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
+    {
+      if (kind == XrLayerKind::STATS_PANEL)
+        m_xr.SetLayerVisible(kind, m_statsActive, false);
+      else
+        m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
+    }
   }
   m_acquired = {};
 
@@ -266,43 +264,40 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
     CWinSystemX11GLContext::PresentRenderImpl(rendered);
 }
 
-void CWinSystemOpenXRX11::RenderDebugPreview()
+void CWinSystemOpenXRX11::RenderStatsPanel()
 {
   const auto settingsComponent = CServiceBroker::GetSettingsComponent();
-  const bool enabled =
-      settingsComponent && settingsComponent->GetSettings()->GetBool(
-                               CSettings::SETTING_VIDEOSCREEN_XRDEBUGPREVIEW);
+  const bool enabled = settingsComponent && settingsComponent->GetSettings()->GetBool(
+                                                CSettings::SETTING_VIDEOSCREEN_XRSTATS);
   if (!enabled)
   {
-    if (m_debugPreviewActive)
-      m_debugPreview.Dispose();
-    m_debugPreviewActive = false;
+    if (m_statsActive)
+      m_stats.Dispose();
+    m_statsActive = false;
     return;
   }
 
-  // The player's own debug information is already on this layer.
-  if (m_used[static_cast<size_t>(XrLayerKind::DEBUG_PANEL)][0])
+  if (!m_core.IsStatsPanelDue())
     return;
 
-  if (!m_debugPreviewActive)
+  if (!m_statsActive)
   {
-    m_debugPreview.Initialize();
-
-    DEBUG_INFO_PLAYER info;
-    info.audio = "Player: aud:ac3 passthrough, 48000 Hz, 5.1 channels, delay: 0.000 s";
-    info.video = "Player: vid:hevc hw, 3840x2160 (8-bit) 23.976 fps, deint: none";
-    info.player = "Player: a/v:+0.002 s, dropped:0 skipped:0 pc:2 cpu:3% a/v err:0";
-    info.vsync = "VSyncOff: 0.1 latency: 22.200  VSync: refresh:90.000 missed:0 speed:100.000%";
-    info.display = "Headset: 90.0 Hz, latency 12.3 ms, IPD 63.0 mm, FOCUSED";
-    m_debugPreview.SetInfo(info);
-    m_debugPreviewActive = true;
+    m_stats.Initialize();
+    m_statsActive = true;
   }
+  m_stats.SetInfo(m_core.GetStatsPanelLines(m_xr));
+
+  m_eye = 0;
+  if (!AttachLayer(XrLayerKind::STATS_PANEL))
+    return;
+
+  ResetScissors();
+  ClearBuffers(0x00000000);
 
   CGraphicContext& gfx = GetGfxContext();
   CRect rect(0.0f, 0.0f, static_cast<float>(gfx.GetWidth()), static_cast<float>(gfx.GetHeight()));
-  m_eye = 0;
-  SetRenderLayer(RenderLayer::DEBUG_OVERLAY, rect);
-  m_debugPreview.Render(rect, rect, rect);
+  CXrBackendCore::DrawStatsBorder(gfx.GetWidth(), gfx.GetHeight());
+  m_stats.Render(rect, rect, rect);
 }
 
 void CWinSystemOpenXRX11::TryRecover()
@@ -344,11 +339,6 @@ DEBUG_INFO_RENDER CWinSystemOpenXRX11::GetDebugInfo()
 {
   return m_core.IsAvailable() ? m_core.GetDebugInfo(m_xr)
                               : CWinSystemX11GLContext::GetDebugInfo();
-}
-
-std::string CWinSystemOpenXRX11::GetDisplayDebugInfo()
-{
-  return m_core.IsAvailable() ? m_core.GetDisplayDebugInfo(m_xr) : std::string();
 }
 
 } // namespace KODI::WINDOWING::OPENXR

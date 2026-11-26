@@ -10,6 +10,7 @@
 
 #include "XrApiLoader.h"
 #include "XrDebugText.h"
+#include "XrDiagnostics.h"
 #include "XrDisparity.h"
 #include "XrFrameClock.h"
 #include "XrGraphicsBinding.h"
@@ -34,12 +35,12 @@ struct XrPlacement
   float screenWidth{3.2f};
   float screenDistance{2.5f};
   LayerOffsets layerOffsets{0.1f, 0.2f};
-  //! Width of the debug layer as a fraction of the screen width.
-  float debugScale{0.5f};
-  //! Space between the screen and the debug layer.
-  float debugGap{0.1f};
-  //! Position of the debug layer along the screen's height: 0 top, 1 bottom.
-  float debugVertical{0.5f};
+  //! Width of the statistics layer on the floor.
+  float statsWidth{2.0f};
+  //! How far in front of the screen the statistics layer's near edge is.
+  float statsDistance{1.0f};
+  //! Angle in degrees from lying flat on the floor.
+  float statsTilt{0.0f};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
 };
@@ -88,7 +89,7 @@ public:
   //! True when the session or instance was lost and the subclass's Recover() may bring them back.
   bool CanRecover() const;
 
-  //! What the debug overlays show; the frame timer adds the refresh rate and latency.
+  //! What the debug overlays show; the backend adds frame timing, rendering and CPU figures.
   XrDebugStats GetDebugStats() const;
 
   /*!
@@ -136,6 +137,8 @@ protected:
    * \return False when the platform has no conversion.
    */
   virtual bool ConvertToHostCounter(XrTime time, int64_t& counter) const { return false; }
+  //! True when rows of a swapchain image count up from the bottom.
+  virtual bool ImageOriginIsBottomLeft() const { return false; }
 
   //! True once the runtime reported the loss of the session or instance and nothing recovered it.
   bool IsSessionLost() const;
@@ -181,6 +184,9 @@ private:
   InputCallback m_inputCallback;
   bool m_inputDelivered{false};
   XrSpace m_space{XR_NULL_HANDLE};
+  //! Origin on the floor below m_space; null when the runtime has no floor level.
+  XrSpace m_floorSpace{XR_NULL_HANDLE};
+  XrRuntimeInfo m_runtimeInfo;
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   bool m_loggedFirstFrame{false};
   FrameCallback m_frameCallback;

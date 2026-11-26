@@ -50,7 +50,6 @@ public:
   float GetDisplayLatency() override;
   float GetDisplayRefreshRate() override;
   DEBUG_INFO_RENDER GetDebugInfo() override;
-  std::string GetDisplayDebugInfo() override;
 
 protected:
   void PresentRenderImpl(bool rendered) override;
@@ -62,8 +61,8 @@ private:
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
-  //! Draws sample debug text on the debug layer while the preview setting is on.
-  void RenderDebugPreview();
+  //! Redraws the statistics panel on its layer while its setting is on.
+  void RenderStatsPanel();
 
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
@@ -71,8 +70,8 @@ private:
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GL};
   CXrGLXSessionBinding m_sessionBinding;
   CXrBackendCore m_core;
-  CDebugRenderer m_debugPreview;
-  bool m_debugPreviewActive{false};
+  CDebugRenderer m_stats;
+  bool m_statsActive{false};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   //! True when this frame renders into the images of the headset session.

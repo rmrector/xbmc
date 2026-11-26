@@ -11,6 +11,7 @@
 #include "XrFrameClock.h"
 #include "XrLifecycle.h"
 #include "XrOutput.h"
+#include "XrRateMeter.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 
 #include <atomic>
@@ -20,6 +21,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 class CVideoReferenceClock;
 class CVideoSync;
@@ -75,10 +77,17 @@ public:
 
   XrDebugStats GetDebugStats(const CXrOutput& output);
   DEBUG_INFO_RENDER GetDebugInfo(const CXrOutput& output);
-  std::string GetDisplayDebugInfo(const CXrOutput& output);
+
+  //! True when the statistics panel is due for a redraw; it changes a few times a second at most.
+  bool IsStatsPanelDue();
+  //! Text of the statistics panel. Call while holding the lock OnPresent() returned.
+  std::vector<std::string> GetStatsPanelLines(const CXrOutput& output);
+  //! Draws a thin frame around the text strip of an image of the given size.
+  static void DrawStatsBorder(int width, int height);
 
 private:
   void KeepAliveLoop(std::stop_token stop, CXrOutput& output);
+  XrDebugStats CollectDebugStats(const CXrOutput& output) const;
 
   std::shared_ptr<CXrFrameTimer> m_frameTimer{std::make_shared<CXrFrameTimer>()};
   CXrAutoPause m_autoPause;
@@ -87,6 +96,10 @@ private:
   std::mutex m_mutex;
   bool m_frameInProgress{false};
   std::chrono::steady_clock::time_point m_lastPresent{std::chrono::steady_clock::now()};
+  std::chrono::steady_clock::time_point m_frameBegin{std::chrono::steady_clock::now()};
+  //! Frames Kodi rendered and how long each took; guarded by m_mutex.
+  CXrRateMeter m_render;
+  std::chrono::steady_clock::time_point m_lastStatsPanel{};
   std::jthread m_keepAlive;
   //! Read by the video reference clock thread.
   std::atomic<bool> m_available{false};

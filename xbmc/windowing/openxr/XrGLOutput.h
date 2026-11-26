@@ -53,6 +53,7 @@ protected:
   std::vector<std::string> OptionalExtensions() const override;
   void OnInstanceCreated() override;
   bool ConvertToHostCounter(XrTime time, int64_t& counter) const override;
+  bool ImageOriginIsBottomLeft() const override { return true; }
 
 private:
   CXrGraphicsBindingGL m_binding;

@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "XrRateMeter.h"
 #include "threads/Event.h"
 
 #include <cstdint>
@@ -81,10 +82,16 @@ public:
   float GetFps() const;
   //! Smoothed display latency in milliseconds, or a negative value when unknown.
   float GetLatencyMs() const;
+  //! Frames handed over per second and the time between their display times.
+  XrRateStats GetFrameStats() const;
+  //! Display periods without a frame since the first one.
+  int64_t GetMissedFrames() const;
 
 private:
   mutable std::mutex m_mutex;
   CXrFrameClock m_clock;
+  CXrRateMeter m_meter;
+  int64_t m_missed{0};
   CEvent m_event;
   int m_vblanks{0};
   int64_t m_hostTime{0};

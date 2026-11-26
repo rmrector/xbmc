@@ -15,6 +15,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrLifecycle.cpp
               XrOutput.cpp
               XrQuadLayout.cpp
+              XrRateMeter.cpp
               XrSession.cpp
               XrSessionStateMachine.cpp
               XrSwapchain.cpp)
@@ -36,6 +37,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               XrLifecycle.h
               XrOutput.h
               XrQuadLayout.h
+              XrRateMeter.h
               XrSession.h
               XrSessionStateMachine.h
               XrSwapchain.h)
