@@ -122,11 +122,14 @@ bool CWinSystemAndroid::CreateNewWindow(const std::string& name,
   m_stereo_mode = CServiceBroker::GetWinSystem()->GetGfxContext().GetStereoMode();
   m_bFullScreen = fullScreen;
 
-  m_nativeWindow = CXBMCApp::Get().GetNativeWindow(2000);
-  if (!m_nativeWindow)
+  if (UsesNativeWindow())
   {
-    CLog::Log(LOGERROR, "CWinSystemAndroid::CreateNewWindow: failed");
-    return false;
+    m_nativeWindow = CXBMCApp::Get().GetNativeWindow(2000);
+    if (!m_nativeWindow)
+    {
+      CLog::Log(LOGERROR, "CWinSystemAndroid::CreateNewWindow: failed");
+      return false;
+    }
   }
 
   if (m_dispModesUpdatePending)

@@ -22,6 +22,8 @@ if(NOT TARGET ${APP_NAME_LC}::${CMAKE_FIND_PACKAGE_NAME})
     set(BUILD_BYPRODUCTS ${DEPENDS_PATH}/include/openxr/openxr.h)
     if(WIN32)
       list(APPEND BUILD_BYPRODUCTS ${DEPENDS_PATH}/bin/openxr_loader.dll)
+    elseif(CORE_SYSTEM_NAME STREQUAL android)
+      list(APPEND BUILD_BYPRODUCTS ${DEPENDS_PATH}/lib/libopenxr_loader.so)
     endif()
 
     BUILD_DEP_TARGET()

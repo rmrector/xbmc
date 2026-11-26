@@ -243,6 +243,41 @@ void CXBMCApp::Announce(ANNOUNCEMENT::AnnouncementFlag flag,
   }
 }
 
+#ifdef HAVE_OPENXR
+namespace
+{
+// Boolean extra of the activity's intent, set by whatever launches Kodi for a headset.
+constexpr const char* XR_LAUNCH_EXTRA = "xbmc.xr";
+
+bool IsLaunchedForXr(JNIEnv* env, jobject activity)
+{
+  bool xr = false;
+  jclass activityClass = env->GetObjectClass(activity);
+  jmethodID getIntent = env->GetMethodID(activityClass, "getIntent", "()Landroid/content/Intent;");
+  env->DeleteLocalRef(activityClass);
+  jobject intent = getIntent ? env->CallObjectMethod(activity, getIntent) : nullptr;
+  if (intent)
+  {
+    jclass intentClass = env->GetObjectClass(intent);
+    jmethodID getBooleanExtra =
+        env->GetMethodID(intentClass, "getBooleanExtra", "(Ljava/lang/String;Z)Z");
+    env->DeleteLocalRef(intentClass);
+    jstring key = env->NewStringUTF(XR_LAUNCH_EXTRA);
+    if (getBooleanExtra && key)
+      xr = env->CallBooleanMethod(intent, getBooleanExtra, key, JNI_FALSE) == JNI_TRUE;
+    env->DeleteLocalRef(key);
+    env->DeleteLocalRef(intent);
+  }
+  if (env->ExceptionCheck())
+  {
+    env->ExceptionClear();
+    xr = false;
+  }
+  return xr;
+}
+} // namespace
+#endif
+
 void CXBMCApp::onStart()
 {
   android_printf("CXBMCApp::%s", __FUNCTION__);
@@ -252,6 +287,10 @@ void CXBMCApp::onStart()
     // Register sink
     AE::CAESinkFactory::ClearSinks();
     CAESinkAUDIOTRACK::Register();
+
+#ifdef HAVE_OPENXR
+    m_xr = IsLaunchedForXr(xbmc_jnienv(), CJNIContext::get_raw());
+#endif
 
     // Create thread to run Kodi main event loop
     m_thread = std::thread(&CXBMCApp::run, this);
@@ -660,14 +699,18 @@ void CXBMCApp::run()
 
   SetupEnv();
 
-  // Wait for main window
-  if (!GetNativeWindow(30000))
+  // Wait for main window, a headset shows the GUI without it
+  if (!m_xr && !GetNativeWindow(30000))
     return;
 
   m_firstrun = false;
   android_printf(" => running XBMC_Run...");
 
-  CAppEnvironment::SetUp(std::make_shared<CAppParams>());
+  auto params = std::make_shared<CAppParams>();
+  android_printf(" => start in XR: %d", m_xr);
+  if (m_xr)
+    params->SetWindowing("openxr");
+  CAppEnvironment::SetUp(params);
   status = XBMC_Run(true);
   CAppEnvironment::TearDown();
 

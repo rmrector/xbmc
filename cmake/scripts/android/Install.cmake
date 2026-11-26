@@ -1,5 +1,12 @@
 # Android packaging
 
+# The OpenXR loader is loaded at runtime and has to be in the package
+set(XR_LOADER_LIB "")
+if(TARGET ${APP_NAME_LC}::OpenXR AND
+   (ENABLE_INTERNAL_OPENXR OR EXISTS ${DEPENDS_PATH}/lib/libopenxr_loader.so))
+  set(XR_LOADER_LIB libopenxr_loader.so)
+endif()
+
 # Configure files into packaging environment.
 configure_file(${CMAKE_SOURCE_DIR}/tools/android/packaging/Makefile.in
                ${CMAKE_BINARY_DIR}/tools/android/packaging/Makefile @ONLY)
@@ -29,6 +36,48 @@ math(EXPR APP_VERSION_CODE_ANDROID "(${major} * 100 + ${minor}) * 1000 + ${patch
 unset(major)
 unset(minor)
 unset(patch)
+
+# Manifest entries for headsets, only in builds with OpenXR
+set(XR_MANIFEST_FEATURES "")
+set(XR_MANIFEST_ACTIVITIES "")
+set(XR_MANIFEST_QUERIES "")
+set(SPLASH_LAUNCHER_FILTER [[            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>]])
+if(TARGET ${APP_NAME_LC}::OpenXR)
+  set(XR_MANIFEST_FEATURES [[
+    <uses-feature
+        android:name="android.hardware.vr.headtracking"
+        android:required="false"
+        android:version="1" />]])
+  # The immersive entry is the only launcher entry, a 2D panel entry is not offered
+  set(SPLASH_LAUNCHER_FILTER "")
+  set(XR_MANIFEST_ACTIVITIES [[
+        <meta-data
+            android:name="com.oculus.supportedDevices"
+            android:value="quest2|questpro|quest3|quest3s|vrglasses" />
+        <activity-alias
+            android:name=".SplashXR"
+            android:targetActivity=".Splash"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />
+                <category android:name="com.oculus.intent.category.VR" />
+            </intent-filter>
+        </activity-alias>
+]])
+  set(XR_MANIFEST_QUERIES [[
+      <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />
+      <intent>
+        <action android:name="org.khronos.openxr.OpenXRRuntimeService" />
+      </intent>]])
+endif()
 
 set(package_files strings.xml
                   colors.xml

@@ -25,6 +25,10 @@
 
 #include <EGL/eglext.h>
 
+CWinSystemAndroidGLESContext::CWinSystemAndroidGLESContext() = default;
+
+CWinSystemAndroidGLESContext::~CWinSystemAndroidGLESContext() = default;
+
 void CWinSystemAndroidGLESContext::Register()
 {
   KODI::WINDOWING::CWindowSystemFactory::RegisterWindowSystem(CreateWinSystem);
@@ -91,6 +95,9 @@ bool CWinSystemAndroidGLESContext::CreateNewWindow(const std::string& name,
   {
     return false;
   }
+
+  if (!UsesNativeWindow())
+    return m_pGLContext.BindContextSurfaceless();
 
   if (!CreateSurface())
   {

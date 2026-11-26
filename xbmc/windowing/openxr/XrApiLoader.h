@@ -28,7 +28,17 @@ public:
   CXrApiLoader(const CXrApiLoader&) = delete;
   CXrApiLoader& operator=(const CXrApiLoader&) = delete;
 
-  //! Loads the loader library. Returns false when it is not installed.
+#if defined(TARGET_ANDROID)
+  //! The JavaVM and the activity (or application context) the Android loader is initialized with.
+  void SetAndroidContext(void* vm, void* context)
+  {
+    m_androidVm = vm;
+    m_androidContext = context;
+  }
+#endif
+
+  //! Loads the loader library. Returns false when it is not installed, or on Android when it
+  //! cannot be initialized with the context from SetAndroidContext().
   bool Load();
   void Unload();
 
@@ -174,6 +184,10 @@ private:
   };
 
   void* m_library{nullptr};
+#if defined(TARGET_ANDROID)
+  void* m_androidVm{nullptr};
+  void* m_androidContext{nullptr};
+#endif
   Dispatch m_fn;
 };
 

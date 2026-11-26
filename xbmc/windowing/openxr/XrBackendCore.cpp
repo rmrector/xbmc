@@ -62,16 +62,25 @@ void CXrBackendCore::WaitForSessionRunning(CXrOutput& output)
 
 void CXrBackendCore::StartKeepAlive(CXrOutput& output)
 {
-  m_keepAlive = std::jthread([this, &output](std::stop_token stop) { KeepAliveLoop(stop, output); });
+  StopKeepAlive();
+  m_stopKeepAlive = false;
+  m_keepAlive = std::thread([this, &output] { KeepAliveLoop(output); });
 }
 
-void CXrBackendCore::KeepAliveLoop(std::stop_token stop, CXrOutput& output)
+void CXrBackendCore::StopKeepAlive()
+{
+  m_stopKeepAlive = true;
+  if (m_keepAlive.joinable())
+    m_keepAlive.join();
+}
+
+void CXrBackendCore::KeepAliveLoop(CXrOutput& output)
 {
   using namespace std::chrono_literals;
   // Longer than any frame interval, shorter than the runtime's hang detection.
   constexpr auto IDLE_THRESHOLD = 200ms;
 
-  while (!stop.stop_requested())
+  while (!m_stopKeepAlive)
   {
     std::this_thread::sleep_for(50ms);
 

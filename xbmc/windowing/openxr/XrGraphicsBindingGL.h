@@ -9,6 +9,7 @@
 #pragma once
 
 #include "IXrApi.h"
+#include "XrAndroid.h"
 #include "XrGraphicsBinding.h"
 
 // The GLES part of openxr_platform.h names EGLenum. Without EGL headers (Windows) only the

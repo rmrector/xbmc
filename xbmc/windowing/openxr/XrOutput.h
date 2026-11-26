@@ -61,6 +61,16 @@ public:
   CXrOutput(const CXrOutput&) = delete;
   CXrOutput& operator=(const CXrOutput&) = delete;
 
+#if defined(TARGET_ANDROID)
+  //! The JavaVM and the activity of the app. Required before Initialize() on Android.
+  void SetAndroidContext(void* vm, void* activity)
+  {
+    m_androidVm = vm;
+    m_androidActivity = activity;
+    m_loader.SetAndroidContext(vm, activity);
+  }
+#endif
+
   //! Creates the instance. False if there is no runtime or the graphics requirements fail.
   bool Initialize();
   bool CreateSession();
@@ -176,6 +186,10 @@ private:
   void PublishFrame(const XrFrameTiming& timing);
 
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
+#if defined(TARGET_ANDROID)
+  void* m_androidVm{nullptr};
+  void* m_androidActivity{nullptr};
+#endif
 
   std::vector<std::string> m_enabledExtensions;
 

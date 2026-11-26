@@ -34,6 +34,7 @@
 #include "utils/TimeUtils.h"
 #include "utils/log.h"
 #include "windowing/android/AndroidUtils.h"
+#include "windowing/android/WinSystemAndroid.h"
 
 #include "platform/android/activity/JNIXBMCSurfaceTextureOnFrameAvailableListener.h"
 #include "platform/android/activity/XBMCApp.h"
@@ -344,6 +345,13 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
   int profile(0);
   CJNIUUID uuid(0, 0);
 
+  // Decoding to the activity's video surface needs the surface the window system may not have
+  const auto winSystem = dynamic_cast<CWinSystemAndroid*>(CServiceBroker::GetWinSystem());
+  const bool surfaceAvailable = !winSystem || winSystem->UsesNativeWindow();
+  const bool useSurface =
+      surfaceAvailable && CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
+                              CSettings::SETTING_VIDEOPLAYER_USEMEDIACODECSURFACE);
+
   // allow only 1 instance here
   if (m_InstanceGuard.exchange(true))
   {
@@ -361,8 +369,7 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
   }
   else if (!CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
                CSettings::SETTING_VIDEOPLAYER_USEMEDIACODEC) &&
-           !CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(
-               CSettings::SETTING_VIDEOPLAYER_USEMEDIACODECSURFACE))
+           !useSurface)
     goto FAIL;
 
   CLog::Log(
@@ -372,7 +379,7 @@ bool CDVDVideoCodecAndroidMediaCodec::Open(CDVDStreamInfo &hints, CDVDCodecOptio
       hints.width, hints.height, hints.fpsrate, hints.fpsscale, hints.codec, hints.level,
       hints.profile, hints.ptsinvalid, hints.codec_tag, hints.extradata.GetSize());
 
-  m_render_surface = CServiceBroker::GetSettingsComponent()->GetSettings()->GetBool(CSettings::SETTING_VIDEOPLAYER_USEMEDIACODECSURFACE);
+  m_render_surface = useSurface;
   m_state = MEDIACODEC_STATE_UNINITIALIZED;
   m_codecControlFlags = 0;
   m_hints = hints;

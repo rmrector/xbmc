@@ -9,11 +9,15 @@
 #include "PlatformAndroid.h"
 
 #include "ServiceBroker.h"
+#include "application/AppParams.h"
 #include "filesystem/SpecialProtocol.h"
 #include "settings/AdvancedSettings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/android/WinSystemAndroidGLESContext.h"
+#ifdef HAVE_OPENXR
+#include "windowing/openxr/WinSystemOpenXRAndroid.h"
+#endif
 
 #include "platform/android/activity/XBMCApp.h"
 #include "platform/android/powermanagement/AndroidPowerSyscall.h"
@@ -39,6 +43,11 @@ bool CPlatformAndroid::InitStageOne()
   setenv("OS", "Linux", true); // for python scripts that check the OS
 
   CWinSystemAndroidGLESContext::Register();
+#ifdef HAVE_OPENXR
+  // only selectable by name, never as a fallback
+  if (CServiceBroker::GetAppParams()->GetWindowing() == "openxr")
+    KODI::WINDOWING::OPENXR::CWinSystemOpenXRAndroid::Register();
+#endif
 
   CAndroidPowerSyscall::Register();
 

@@ -123,6 +123,7 @@ public:
   jni::jhobject getDisplayListener() { return m_displayListener.get_raw(); }
 
   bool isValid() { return m_activity != NULL; }
+  ANativeActivity* GetNativeActivity() const { return m_activity; }
 
   void onStart() override;
   void onResume() override;
@@ -249,6 +250,8 @@ private:
   IInputDeviceEventHandler* m_inputDeviceEventHandler{nullptr};
   bool m_hasReqVisible{false};
   bool m_firstrun{true};
+  //! The activity was started to show the GUI in a headset, which has no surface to wait for.
+  bool m_xr{false};
   std::atomic<bool> m_exiting{false};
   int m_exitCode{0};
   bool m_bResumePlayback{false};

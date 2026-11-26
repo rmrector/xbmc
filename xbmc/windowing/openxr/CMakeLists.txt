@@ -52,15 +52,28 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
                         XrGraphicsBindingD3D11.h)
   endif()
 
+  set(XR_GL_BACKEND OFF)
   if(TARGET ${APP_NAME_LC}::X AND TARGET ${APP_NAME_LC}::GLX AND TARGET ${APP_NAME_LC}::OpenGl)
     list(APPEND SOURCES WinSystemOpenXRX11.cpp
-                        XrGLOutput.cpp
-                        XrGLTargets.cpp
                         XrGLXBinding.cpp)
     list(APPEND HEADERS WinSystemOpenXRX11.h
-                        XrGLOutput.h
-                        XrGLTargets.h
                         XrGLXBinding.h)
+    set(XR_GL_BACKEND ON)
+  endif()
+
+  if(CORE_SYSTEM_NAME STREQUAL android)
+    list(APPEND SOURCES WinSystemOpenXRAndroid.cpp
+                        XrEGLBinding.cpp)
+    list(APPEND HEADERS WinSystemOpenXRAndroid.h
+                        XrEGLBinding.h)
+    set(XR_GL_BACKEND ON)
+  endif()
+
+  if(XR_GL_BACKEND)
+    list(APPEND SOURCES XrGLOutput.cpp
+                        XrGLTargets.cpp)
+    list(APPEND HEADERS XrGLOutput.h
+                        XrGLTargets.h)
   endif()
 
   core_add_library(windowing_openxr)

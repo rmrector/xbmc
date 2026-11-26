@@ -39,6 +39,8 @@ namespace KODI::WINDOWING::OPENXR
 class CXrBackendCore
 {
 public:
+  ~CXrBackendCore() { StopKeepAlive(); }
+
   //! Connects the frame timer and the virtual gamepad to the output.
   void Attach(CXrOutput& output);
 
@@ -50,7 +52,7 @@ public:
   void WaitForSessionRunning(CXrOutput& output);
   //! Keeps the session alive while the render thread is busy elsewhere, e.g. loading the skin.
   void StartKeepAlive(CXrOutput& output);
-  void StopKeepAlive() { m_keepAlive = {}; }
+  void StopKeepAlive();
 
   //! A frame starts rendering.
   void OnFrameBegin();
@@ -86,7 +88,7 @@ public:
   static void DrawStatsBorder(int width, int height);
 
 private:
-  void KeepAliveLoop(std::stop_token stop, CXrOutput& output);
+  void KeepAliveLoop(CXrOutput& output);
   XrDebugStats CollectDebugStats(const CXrOutput& output) const;
 
   std::shared_ptr<CXrFrameTimer> m_frameTimer{std::make_shared<CXrFrameTimer>()};
@@ -100,7 +102,8 @@ private:
   //! Frames Kodi rendered and how long each took; guarded by m_mutex.
   CXrRateMeter m_render;
   std::chrono::steady_clock::time_point m_lastStatsPanel{};
-  std::jthread m_keepAlive;
+  std::thread m_keepAlive;
+  std::atomic<bool> m_stopKeepAlive{false};
   //! Read by the video reference clock thread.
   std::atomic<bool> m_available{false};
   bool m_gamepadActive{false};

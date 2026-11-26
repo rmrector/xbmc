@@ -19,8 +19,8 @@ struct AVContentLightMetadata;
 class CWinSystemAndroidGLESContext : public CWinSystemAndroid, public CRenderSystemGLES
 {
 public:
-  CWinSystemAndroidGLESContext() = default;
-  ~CWinSystemAndroidGLESContext() override = default;
+  CWinSystemAndroidGLESContext();
+  ~CWinSystemAndroidGLESContext() override;
 
   static void Register();
   static std::unique_ptr<CWinSystemBase> CreateWinSystem();

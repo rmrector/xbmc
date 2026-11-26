@@ -7,6 +7,13 @@
 
 #include "XrApiLoader.h"
 
+#include "XrAndroid.h"
+#include "utils/log.h"
+
+#if defined(TARGET_ANDROID)
+#include <openxr/openxr_platform.h>
+#endif
+
 #ifdef TARGET_WINDOWS
 #include <windows.h>
 #else
@@ -23,6 +30,8 @@ void* OpenLoaderLibrary()
   return LoadLibraryExW(L"openxr_loader.dll", nullptr, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 #elif defined(TARGET_DARWIN)
   return dlopen("libopenxr_loader.dylib", RTLD_NOW | RTLD_LOCAL);
+#elif defined(TARGET_ANDROID)
+  return dlopen("libopenxr_loader.so", RTLD_NOW | RTLD_LOCAL);
 #else
   return dlopen("libopenxr_loader.so.1", RTLD_NOW | RTLD_LOCAL);
 #endif
@@ -55,6 +64,33 @@ bool Resolve(PFN_xrGetInstanceProcAddr getProcAddr, XrInstance instance, const c
   fn = reinterpret_cast<Pfn>(raw);
   return true;
 }
+
+#if defined(TARGET_ANDROID)
+//! The Android loader must be initialized before any other call.
+bool InitializeAndroidLoader(PFN_xrGetInstanceProcAddr getProcAddr, void* vm, void* context)
+{
+  PFN_xrInitializeLoaderKHR initialize{nullptr};
+  if (!vm || !context)
+  {
+    CLog::Log(LOGERROR, "OpenXR: the loader needs the JavaVM and the activity");
+    return false;
+  }
+  if (!Resolve(getProcAddr, XR_NULL_HANDLE, "xrInitializeLoaderKHR", initialize))
+  {
+    CLog::Log(LOGERROR, "OpenXR: xrInitializeLoaderKHR is not available");
+    return false;
+  }
+
+  XrLoaderInitInfoAndroidKHR info =
+      XrStruct<XrLoaderInitInfoAndroidKHR>(XR_TYPE_LOADER_INIT_INFO_ANDROID_KHR);
+  info.applicationVM = vm;
+  info.applicationContext = context;
+  const XrResult result = initialize(reinterpret_cast<const XrLoaderInitInfoBaseHeaderKHR*>(&info));
+  if (XR_FAILED(result))
+    CLog::Log(LOGERROR, "OpenXR: xrInitializeLoaderKHR failed ({})", static_cast<int>(result));
+  return XR_SUCCEEDED(result);
+}
+#endif
 } // namespace
 
 CXrApiLoader::~CXrApiLoader()
@@ -69,13 +105,24 @@ bool CXrApiLoader::Load()
 
   m_library = OpenLoaderLibrary();
   if (!m_library)
+  {
+#ifndef TARGET_WINDOWS
+    CLog::Log(LOGERROR, "OpenXR: cannot open the loader library: {}", dlerror());
+#endif
     return false;
+  }
 
   m_fn.getInstanceProcAddr =
       reinterpret_cast<PFN_xrGetInstanceProcAddr>(FindSymbol(m_library, "xrGetInstanceProcAddr"));
   if (!m_fn.getInstanceProcAddr ||
+#if defined(TARGET_ANDROID)
+      !InitializeAndroidLoader(m_fn.getInstanceProcAddr, m_androidVm, m_androidContext) ||
+#endif
       !Resolve(m_fn.getInstanceProcAddr, XR_NULL_HANDLE, "xrCreateInstance", m_fn.createInstance))
   {
+    CLog::Log(LOGERROR, "OpenXR: loader library opened but not usable{}",
+              m_fn.getInstanceProcAddr ? " (initialization or xrCreateInstance failed)"
+                                       : " (xrGetInstanceProcAddr missing)");
     Unload();
     return false;
   }

@@ -8,10 +8,15 @@
 
 #include "XrOutput.h"
 
+#include "XrAndroid.h"
 #include "XrInputBindings.h"
 #include "utils/StringUtils.h"
 #include "utils/TimeUtils.h"
 #include "utils/log.h"
+
+#if defined(TARGET_ANDROID)
+#include <openxr/openxr_platform.h>
+#endif
 
 #include <algorithm>
 #include <cstring>
@@ -23,7 +28,7 @@ bool CXrOutput::Initialize()
 {
   if (!m_loader.Load())
   {
-    CLog::Log(LOGERROR, "OpenXR: loader not found");
+    CLog::Log(LOGERROR, "OpenXR: loader not found or not initialized");
     return false;
   }
 
@@ -37,6 +42,9 @@ bool CXrOutput::Initialize()
     if (std::ranges::find(supported, name) != supported.end())
       m_enabledExtensions.emplace_back(name);
   }
+#if defined(TARGET_ANDROID)
+  m_enabledExtensions.emplace_back(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME);
+#endif
   CLog::Log(LOGINFO, "OpenXR: enabling {}", StringUtils::Join(m_enabledExtensions, ", "));
 
   std::vector<const char*> extensionNames;
@@ -49,6 +57,13 @@ bool CXrOutput::Initialize()
   createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
   createInfo.enabledExtensionCount = static_cast<uint32_t>(extensionNames.size());
   createInfo.enabledExtensionNames = extensionNames.data();
+#if defined(TARGET_ANDROID)
+  XrInstanceCreateInfoAndroidKHR androidInfo =
+      XrStruct<XrInstanceCreateInfoAndroidKHR>(XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR);
+  androidInfo.applicationVM = m_androidVm;
+  androidInfo.applicationActivity = m_androidActivity;
+  createInfo.next = &androidInfo;
+#endif
 
   XrResult result = m_loader.CreateInstance(&createInfo, &m_instance);
   if (XR_FAILED(result) || !m_loader.BindInstance(m_instance))

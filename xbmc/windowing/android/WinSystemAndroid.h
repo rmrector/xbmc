@@ -46,6 +46,9 @@ public:
 
   bool HasCursor() override { return false; }
 
+  //! False when the window system renders without the activity's surface.
+  virtual bool UsesNativeWindow() const { return true; }
+
   bool Minimize() override;
   bool Hide() override;
   bool Show(bool raise = true) override;
