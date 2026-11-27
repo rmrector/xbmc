@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "cores/VideoPlayer/VideoRenderers/DebugRenderer.h"
+#include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/X11/WinSystemX11GLContext.h"
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
 #include "windowing/openxr/graphics/gl/XrGLXBinding.h"
@@ -61,8 +61,8 @@ private:
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
-  //! Redraws the statistics panel on its layer while its setting is on.
-  void RenderStatsPanel();
+  //! Renders into the image of an overlay's layer, cleared; gives the size of the target.
+  bool BeginOverlay(XrLayerKind kind, int& width, int& height);
 
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
@@ -70,8 +70,6 @@ private:
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GL};
   CXrGLXSessionBinding m_sessionBinding;
   CXrBackendCore m_core;
-  CDebugRenderer m_stats;
-  bool m_statsActive{false};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   //! True when this frame renders into the images of the headset session.

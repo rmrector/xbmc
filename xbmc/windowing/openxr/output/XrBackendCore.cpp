@@ -11,7 +11,6 @@
 #include "ServiceBroker.h"
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
-#include "guilib/GUITexture.h"
 #include "messaging/ApplicationMessenger.h"
 #include "peripherals/Peripherals.h"
 #include "settings/Settings.h"
@@ -20,6 +19,7 @@
 #include "utils/log.h"
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #include "windowing/openxr/output/XrDebugText.h"
+#include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
 #include "windowing/openxr/timing/VideoSyncOpenXR.h"
 
 namespace KODI::WINDOWING::OPENXR
@@ -34,8 +34,15 @@ std::shared_ptr<PERIPHERALS::CPeripheralBusOpenXR> GetGamepadBus()
 }
 } // namespace
 
+CXrBackendCore::CXrBackendCore()
+{
+  m_overlays.Add(std::make_unique<CXrStatsOverlay>());
+}
+
 void CXrBackendCore::Attach(CXrOutput& output)
 {
+  m_overlays.ForEach([&output](const IXrOverlay& overlay)
+                     { output.SetOverlayPlacer(overlay.Layer(), overlay.Placer()); });
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
@@ -216,37 +223,11 @@ XrDebugStats CXrBackendCore::GetDebugStats(const CXrOutput& output)
   return CollectDebugStats(output);
 }
 
-bool CXrBackendCore::IsStatsPanelDue()
+void CXrBackendCore::RenderOverlays(const CXrOutput& output, const XrBeginOverlay& begin)
 {
-  using namespace std::chrono_literals;
-  const auto now = std::chrono::steady_clock::now();
-  if (now - m_lastStatsPanel < 250ms)
-    return false;
-
-  m_lastStatsPanel = now;
-  return true;
-}
-
-std::vector<std::string> CXrBackendCore::GetStatsPanelLines(const CXrOutput& output)
-{
-  return FormatStatsPanel(CollectDebugStats(output));
-}
-
-void CXrBackendCore::DrawStatsBorder(int width, int height)
-{
-  constexpr KODI::UTILS::COLOR::Color BORDER_COLOR = 0x66FFFFFF;
-  constexpr float THICKNESS = 2.0f;
-
-  const XrRect2Di strip = ComputeStatsImageRect(width, height, false);
-  const float x0 = static_cast<float>(strip.offset.x);
-  const float y0 = static_cast<float>(strip.offset.y);
-  const float x1 = x0 + static_cast<float>(strip.extent.width);
-  const float y1 = y0 + static_cast<float>(strip.extent.height);
-
-  CGUITexture::DrawQuad(CRect(x0, y0, x1, y0 + THICKNESS), BORDER_COLOR);
-  CGUITexture::DrawQuad(CRect(x0, y1 - THICKNESS, x1, y1), BORDER_COLOR);
-  CGUITexture::DrawQuad(CRect(x0, y0, x0 + THICKNESS, y1), BORDER_COLOR);
-  CGUITexture::DrawQuad(CRect(x1 - THICKNESS, y0, x1, y1), BORDER_COLOR);
+  XrOverlayFrame frame;
+  frame.stats = [this, &output] { return CollectDebugStats(output); };
+  m_overlays.Render(begin, frame);
 }
 
 DEBUG_INFO_RENDER CXrBackendCore::GetDebugInfo(const CXrOutput& output)

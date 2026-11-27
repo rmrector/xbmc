@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "cores/VideoPlayer/VideoRenderers/DebugRenderer.h"
+#include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/openxr/graphics/d3d11/XrD3D11Output.h"
 #include "windowing/openxr/output/XrBackendCore.h"
 #include "windowing/windows/WinSystemWin32DX.h"
@@ -58,16 +58,14 @@ private:
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
-  //! Redraws the statistics panel on its layer while its setting is on.
-  void RenderStatsPanel();
+  //! Renders into the image of an overlay's layer, cleared; gives the size of the target.
+  bool BeginOverlay(XrLayerKind kind, int& width, int& height);
 
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
 
   CXrD3D11Output m_xr;
   CXrBackendCore m_core;
-  CDebugRenderer m_stats;
-  bool m_statsActive{false};
   LUID m_adapterLuid{};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};

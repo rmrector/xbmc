@@ -425,30 +425,31 @@ void CXrOutput::SubmitFrame()
           {
             const EyeImages& eye = layer.eyes[choice.quads[q].image];
             const auto kind = static_cast<XrLayerKind>(i);
-            const bool onFloor = kind == XrLayerKind::STATS_PANEL;
-            // Without a floor level the floor is taken to be a standing eye height below the origin.
-            constexpr float FALLBACK_FLOOR_HEIGHT = -1.6f;
             const bool hasFloorSpace = m_floorSpace != XR_NULL_HANDLE;
-            const XrRect2Di statsRect =
-                ComputeStatsImageRect(eye.width, eye.height, ImageOriginIsBottomLeft());
-            const GuiQuad quad =
-                onFloor ? ComputeFloorQuad(placement.screenDistance, placement.statsDistance,
-                                           placement.statsWidth, placement.statsTilt,
-                                           hasFloorSpace ? 0.0f : FALLBACK_FLOOR_HEIGHT,
-                                           statsRect.extent.width, statsRect.extent.height)
-                        : ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
-                                           placement.layerOffsets, eye.width, eye.height);
+            XrOverlayPlacement placed;
+            if (m_placers[i])
+            {
+              placed = m_placers[i](
+                  {placement, eye.width, eye.height, hasFloorSpace, ImageOriginIsBottomLeft()});
+            }
+            else
+            {
+              placed.quad = ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
+                                             placement.layerOffsets, eye.width, eye.height);
+              placed.imageRect = XrRect2Di{{0, 0}, {eye.width, eye.height}};
+            }
             XrCompositionLayerQuad& out = layer.quads[q];
             out = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
             // The GUI blend state writes premultiplied alpha.
-            if (static_cast<XrLayerKind>(i) != XrLayerKind::VIDEO)
+            if (kind != XrLayerKind::VIDEO)
               out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-            out.space = onFloor && hasFloorSpace ? m_floorSpace : m_space;
+            out.space = placed.space == XrOverlaySpace::FLOOR && hasFloorSpace ? m_floorSpace
+                                                                               : m_space;
             out.eyeVisibility = choice.quads[q].visibility;
             out.subImage.swapchain = eye.swapchain->Get();
-            out.subImage.imageRect = onFloor ? statsRect : XrRect2Di{{0, 0}, {eye.width, eye.height}};
-            out.pose = quad.pose;
-            out.size = quad.size;
+            out.subImage.imageRect = placed.imageRect;
+            out.pose = placed.quad.pose;
+            out.size = placed.quad.size;
             layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&out));
           }
         }

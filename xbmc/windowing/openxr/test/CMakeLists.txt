@@ -11,6 +11,8 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/TestXrDebugText.cpp
               output/TestXrDisparity.cpp
               output/TestXrQuadLayout.cpp
+              overlays/TestXrOverlayManager.cpp
+              overlays/stats/TestXrStatsPlacement.cpp
               timing/TestXrFrameClock.cpp
               timing/TestXrRateMeter.cpp)
 

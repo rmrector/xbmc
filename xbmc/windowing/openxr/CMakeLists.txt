@@ -15,6 +15,9 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDisparity.cpp
               output/XrOutput.cpp
               output/XrQuadLayout.cpp
+              overlays/XrOverlayManager.cpp
+              overlays/stats/XrStatsOverlay.cpp
+              overlays/stats/XrStatsPlacement.cpp
               timing/VideoSyncOpenXR.cpp
               timing/XrFrameClock.cpp
               timing/XrRateMeter.cpp
@@ -39,7 +42,12 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDiagnostics.h
               output/XrDisparity.h
               output/XrOutput.h
+              output/XrPlacement.h
               output/XrQuadLayout.h
+              overlays/XrOverlay.h
+              overlays/XrOverlayManager.h
+              overlays/stats/XrStatsOverlay.h
+              overlays/stats/XrStatsPlacement.h
               timing/VideoSyncOpenXR.h
               timing/XrFrameClock.h
               timing/XrRateMeter.h)

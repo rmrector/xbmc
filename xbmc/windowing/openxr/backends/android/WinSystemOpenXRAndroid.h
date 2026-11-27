@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "cores/VideoPlayer/VideoRenderers/DebugRenderer.h"
+#include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/android/WinSystemAndroidGLESContext.h"
 #include "windowing/openxr/graphics/gl/XrEGLBinding.h"
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
@@ -51,7 +51,6 @@ public:
   float GetDisplayLatency() override;
   float GetDisplayRefreshRate() override;
   DEBUG_INFO_RENDER GetDebugInfo() override;
-  std::string GetDisplayDebugInfo() override;
 
 protected:
   void PresentRenderImpl(bool rendered) override;
@@ -65,8 +64,8 @@ private:
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
   bool AttachLayer(XrLayerKind kind);
 
-  //! Draws sample debug text on the debug layer while the preview setting is on.
-  void RenderDebugPreview();
+  //! Renders into the image of an overlay's layer, cleared; gives the size of the target.
+  bool BeginOverlay(XrLayerKind kind, int& width, int& height);
 
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
@@ -74,8 +73,6 @@ private:
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GLES};
   CXrEGLSessionBinding m_sessionBinding;
   CXrBackendCore m_core;
-  CDebugRenderer m_debugPreview;
-  bool m_debugPreviewActive{false};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   //! True when this frame renders into the images of the headset session.

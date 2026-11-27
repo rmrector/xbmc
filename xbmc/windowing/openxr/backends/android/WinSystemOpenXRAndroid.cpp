@@ -8,10 +8,7 @@
 
 #include "windowing/openxr/backends/android/WinSystemOpenXRAndroid.h"
 
-#include "ServiceBroker.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
-#include "settings/Settings.h"
-#include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -178,21 +175,13 @@ void CWinSystemOpenXRAndroid::SetRenderLayer(RenderLayer layer, const CRect& vid
     case RenderLayer::SUBTITLES:
       kind = XrLayerKind::SUBTITLES;
       break;
-    case RenderLayer::DEBUG_OVERLAY:
-      kind = XrLayerKind::DEBUG_PANEL;
-      break;
     case RenderLayer::GUI:
       break;
   }
 
-  const XrLayerKind previous = m_currentLayer;
   if (!AttachLayer(kind))
     return;
   m_currentLayer = kind;
-
-  // Back from the debug text, the GUI continues on what it already drew.
-  if (kind == XrLayerKind::GUI && previous == XrLayerKind::DEBUG_PANEL)
-    return;
 
   ResetScissors();
 
@@ -229,7 +218,8 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
   const bool wasAttached = m_xrAttached;
   if (wasAttached)
   {
-    RenderDebugPreview();
+    m_core.RenderOverlays(m_xr, [this](XrLayerKind kind, int& width, int& height)
+                          { return BeginOverlay(kind, width, height); });
     // The runtime reads the images from its own context.
     glFlush();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -245,8 +235,14 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
       if (m_acquired[i][eye] != 0)
         m_xr.ReleaseImage(kind, eye);
     }
+    // An overlay is redrawn only when due; in between its last image stays.
     if (rendered && wasAttached)
-      m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
+    {
+      if (m_core.HasOverlay(kind))
+        m_xr.SetLayerVisible(kind, m_core.IsOverlayActive(kind), false);
+      else
+        m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
+    }
   }
   m_acquired = {};
 
@@ -270,43 +266,19 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
     CWinSystemAndroidGLESContext::PresentRenderImpl(rendered);
 }
 
-void CWinSystemOpenXRAndroid::RenderDebugPreview()
+bool CWinSystemOpenXRAndroid::BeginOverlay(XrLayerKind kind, int& width, int& height)
 {
-  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
-  const bool enabled =
-      settingsComponent && settingsComponent->GetSettings()->GetBool(
-                               CSettings::SETTING_VIDEOSCREEN_XRDEBUGPREVIEW);
-  if (!enabled)
-  {
-    if (m_debugPreviewActive)
-      m_debugPreview.Dispose();
-    m_debugPreviewActive = false;
-    return;
-  }
+  m_eye = 0;
+  if (!AttachLayer(kind))
+    return false;
 
-  // The player's own debug information is already on this layer.
-  if (m_used[static_cast<size_t>(XrLayerKind::DEBUG_PANEL)][0])
-    return;
-
-  if (!m_debugPreviewActive)
-  {
-    m_debugPreview.Initialize();
-
-    DEBUG_INFO_PLAYER info;
-    info.audio = "Player: aud:ac3 passthrough, 48000 Hz, 5.1 channels, delay: 0.000 s";
-    info.video = "Player: vid:hevc hw, 3840x2160 (8-bit) 23.976 fps, deint: none";
-    info.player = "Player: a/v:+0.002 s, dropped:0 skipped:0 pc:2 cpu:3% a/v err:0";
-    info.vsync = "VSyncOff: 0.1 latency: 22.200  VSync: refresh:90.000 missed:0 speed:100.000%";
-    info.display = "Headset: 90.0 Hz, latency 12.3 ms, IPD 63.0 mm, FOCUSED";
-    m_debugPreview.SetInfo(info);
-    m_debugPreviewActive = true;
-  }
+  ResetScissors();
+  ClearBuffers(0x00000000);
 
   CGraphicContext& gfx = GetGfxContext();
-  CRect rect(0.0f, 0.0f, static_cast<float>(gfx.GetWidth()), static_cast<float>(gfx.GetHeight()));
-  m_eye = 0;
-  SetRenderLayer(RenderLayer::DEBUG_OVERLAY, rect);
-  m_debugPreview.Render(rect, rect, rect);
+  width = gfx.GetWidth();
+  height = gfx.GetHeight();
+  return true;
 }
 
 void CWinSystemOpenXRAndroid::TryRecover()
@@ -348,11 +320,6 @@ DEBUG_INFO_RENDER CWinSystemOpenXRAndroid::GetDebugInfo()
 {
   return m_core.IsAvailable() ? m_core.GetDebugInfo(m_xr)
                               : CWinSystemAndroidGLESContext::GetDebugInfo();
-}
-
-std::string CWinSystemOpenXRAndroid::GetDisplayDebugInfo()
-{
-  return m_core.IsAvailable() ? m_core.GetDisplayDebugInfo(m_xr) : std::string();
 }
 
 } // namespace KODI::WINDOWING::OPENXR

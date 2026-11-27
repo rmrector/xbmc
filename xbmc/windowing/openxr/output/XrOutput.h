@@ -16,7 +16,9 @@
 #include "windowing/openxr/output/XrDebugText.h"
 #include "windowing/openxr/output/XrDiagnostics.h"
 #include "windowing/openxr/output/XrDisparity.h"
+#include "windowing/openxr/output/XrPlacement.h"
 #include "windowing/openxr/output/XrQuadLayout.h"
+#include "windowing/openxr/overlays/XrOverlay.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 
 #include <array>
@@ -28,22 +30,6 @@
 
 namespace KODI::WINDOWING::OPENXR
 {
-
-//! Where the layers sit; lengths in meters.
-struct XrPlacement
-{
-  float screenWidth{3.2f};
-  float screenDistance{2.5f};
-  LayerOffsets layerOffsets{0.1f, 0.2f};
-  //! Width of the statistics layer on the floor.
-  float statsWidth{2.0f};
-  //! How far in front of the screen the statistics layer's near edge is.
-  float statsDistance{1.0f};
-  //! Angle in degrees from lying flat on the floor.
-  float statsTilt{0.0f};
-  //! How strongly a skin depth moves a control towards the viewer.
-  float depthComfort{0.3f};
-};
 
 /*!
  * \brief Presents Kodi's layers as quad layers in an OpenXR session.
@@ -87,6 +73,11 @@ public:
 
   //! Placement of the layers; takes effect with the next frame.
   void SetPlacement(const XrPlacement& placement) { m_placement = placement; }
+  //! Places an overlay's layer. Set before frames are submitted; the other layers use the screen.
+  void SetOverlayPlacer(XrLayerKind kind, XrPlaceFn placer)
+  {
+    m_placers[static_cast<size_t>(kind)] = placer;
+  }
 
   //! Drains runtime events, which begin and end the session.
   void ProcessEvents();
@@ -202,6 +193,7 @@ private:
   XrSpace m_floorSpace{XR_NULL_HANDLE};
   XrRuntimeInfo m_runtimeInfo;
   std::array<Layer, XR_LAYER_COUNT> m_layers;
+  std::array<XrPlaceFn, XR_LAYER_COUNT> m_placers{};
   bool m_loggedFirstFrame{false};
   FrameCallback m_frameCallback;
   //! Written by whichever thread submits a frame, read while rendering.

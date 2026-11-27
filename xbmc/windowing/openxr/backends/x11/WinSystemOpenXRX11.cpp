@@ -8,10 +8,7 @@
 
 #include "windowing/openxr/backends/x11/WinSystemOpenXRX11.h"
 
-#include "ServiceBroker.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
-#include "settings/Settings.h"
-#include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -217,7 +214,8 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
   const bool wasAttached = m_xrAttached;
   if (wasAttached)
   {
-    RenderStatsPanel();
+    m_core.RenderOverlays(m_xr, [this](XrLayerKind kind, int& width, int& height)
+                          { return BeginOverlay(kind, width, height); });
     // The runtime reads the images from its own context.
     glFlush();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -233,11 +231,11 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
       if (m_acquired[i][eye] != 0)
         m_xr.ReleaseImage(kind, eye);
     }
-    // The statistics panel is redrawn a few times a second; in between the last image stays.
+    // An overlay is redrawn only when due; in between its last image stays.
     if (rendered && wasAttached)
     {
-      if (kind == XrLayerKind::STATS_PANEL)
-        m_xr.SetLayerVisible(kind, m_statsActive, false);
+      if (m_core.HasOverlay(kind))
+        m_xr.SetLayerVisible(kind, m_core.IsOverlayActive(kind), false);
       else
         m_xr.SetLayerVisible(kind, m_used[i][0], m_used[i][1]);
     }
@@ -264,40 +262,19 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
     CWinSystemX11GLContext::PresentRenderImpl(rendered);
 }
 
-void CWinSystemOpenXRX11::RenderStatsPanel()
+bool CWinSystemOpenXRX11::BeginOverlay(XrLayerKind kind, int& width, int& height)
 {
-  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
-  const bool enabled = settingsComponent && settingsComponent->GetSettings()->GetBool(
-                                                CSettings::SETTING_VIDEOSCREEN_XRSTATS);
-  if (!enabled)
-  {
-    if (m_statsActive)
-      m_stats.Dispose();
-    m_statsActive = false;
-    return;
-  }
-
-  if (!m_core.IsStatsPanelDue())
-    return;
-
-  if (!m_statsActive)
-  {
-    m_stats.Initialize();
-    m_statsActive = true;
-  }
-  m_stats.SetInfo(m_core.GetStatsPanelLines(m_xr));
-
   m_eye = 0;
-  if (!AttachLayer(XrLayerKind::STATS_PANEL))
-    return;
+  if (!AttachLayer(kind))
+    return false;
 
   ResetScissors();
   ClearBuffers(0x00000000);
 
   CGraphicContext& gfx = GetGfxContext();
-  CRect rect(0.0f, 0.0f, static_cast<float>(gfx.GetWidth()), static_cast<float>(gfx.GetHeight()));
-  CXrBackendCore::DrawStatsBorder(gfx.GetWidth(), gfx.GetHeight());
-  m_stats.Render(rect, rect, rect);
+  width = gfx.GetWidth();
+  height = gfx.GetHeight();
+  return true;
 }
 
 void CWinSystemOpenXRX11::TryRecover()

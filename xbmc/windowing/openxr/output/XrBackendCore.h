@@ -11,6 +11,7 @@
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/openxr/core/XrLifecycle.h"
 #include "windowing/openxr/output/XrOutput.h"
+#include "windowing/openxr/overlays/XrOverlayManager.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 #include "windowing/openxr/timing/XrRateMeter.h"
 
@@ -39,6 +40,7 @@ namespace KODI::WINDOWING::OPENXR
 class CXrBackendCore
 {
 public:
+  CXrBackendCore();
   ~CXrBackendCore() { StopKeepAlive(); }
 
   //! Connects the frame timer and the virtual gamepad to the output.
@@ -80,12 +82,15 @@ public:
   XrDebugStats GetDebugStats(const CXrOutput& output);
   DEBUG_INFO_RENDER GetDebugInfo(const CXrOutput& output);
 
-  //! True when the statistics panel is due for a redraw; it changes a few times a second at most.
-  bool IsStatsPanelDue();
-  //! Text of the statistics panel. Call while holding the lock OnPresent() returned.
-  std::vector<std::string> GetStatsPanelLines(const CXrOutput& output);
-  //! Draws a thin frame around the text strip of an image of the given size.
-  static void DrawStatsBorder(int width, int height);
+  /*!
+   * \brief Redraws the overlays that are due. Call while holding the lock OnPresent() returned.
+   * \param begin Binds the target of an overlay's layer, as the window system does for its own.
+   */
+  void RenderOverlays(const CXrOutput& output, const XrBeginOverlay& begin);
+  //! True when an overlay is drawn on the layer.
+  bool HasOverlay(XrLayerKind kind) const { return m_overlays.HasOverlay(kind); }
+  //! True while the overlay on the layer has an image to show.
+  bool IsOverlayActive(XrLayerKind kind) const { return m_overlays.IsActive(kind); }
 
 private:
   void KeepAliveLoop(CXrOutput& output);
@@ -101,7 +106,7 @@ private:
   std::chrono::steady_clock::time_point m_frameBegin{std::chrono::steady_clock::now()};
   //! Frames Kodi rendered and how long each took; guarded by m_mutex.
   CXrRateMeter m_render;
-  std::chrono::steady_clock::time_point m_lastStatsPanel{};
+  CXrOverlayManager m_overlays;
   std::thread m_keepAlive;
   std::atomic<bool> m_stopKeepAlive{false};
   //! Read by the video reference clock thread.
