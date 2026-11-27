@@ -1,0 +1,95 @@
+/*
+ *  Copyright (C) 2026 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#include "windowing/openxr/graphics/gl/XrGLOutput.h"
+
+#include "utils/log.h"
+
+namespace KODI::WINDOWING::OPENXR
+{
+
+XrResult CXrGLOutput::QueryGraphicsRequirements()
+{
+  XrVersion minVersion = 0;
+  XrVersion maxVersion = 0;
+  const XrResult result =
+      m_binding.GetRequirements(m_loader, m_instance, GetSystemId(), minVersion, maxVersion);
+  if (XR_SUCCEEDED(result))
+    CLog::Log(LOGINFO, "OpenXR: runtime supports OpenGL {}.{} to {}.{}",
+              XR_VERSION_MAJOR(minVersion), XR_VERSION_MINOR(minVersion),
+              XR_VERSION_MAJOR(maxVersion), XR_VERSION_MINOR(maxVersion));
+  return result;
+}
+
+std::vector<std::string> CXrGLOutput::OptionalExtensions() const
+{
+#if defined(XR_USE_TIMESPEC)
+  return {XR_KHR_CONVERT_TIMESPEC_TIME_EXTENSION_NAME};
+#else
+  return {};
+#endif
+}
+
+void CXrGLOutput::OnInstanceCreated()
+{
+#if defined(XR_USE_TIMESPEC)
+  m_convertTime = nullptr;
+  if (IsExtensionEnabled(XR_KHR_CONVERT_TIMESPEC_TIME_EXTENSION_NAME))
+    m_convertTime = reinterpret_cast<PFN_xrConvertTimeToTimespecTimeKHR>(
+        m_loader.GetProcAddress(m_instance, "xrConvertTimeToTimespecTimeKHR"));
+#endif
+}
+
+bool CXrGLOutput::ConvertToHostCounter(XrTime time, int64_t& counter) const
+{
+#if defined(XR_USE_TIMESPEC)
+  // The extension's clock is CLOCK_MONOTONIC and CurrentHostCounter() counts nanoseconds of it.
+  timespec display{};
+  if (!m_convertTime || XR_FAILED(m_convertTime(m_instance, time, &display)))
+    return false;
+
+  counter = static_cast<int64_t>(display.tv_sec) * 1000000000LL + display.tv_nsec;
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool CXrGLOutput::Recover()
+{
+  if (IsSessionCreated())
+    return true;
+
+  if (IsInstanceLossPending())
+  {
+    Shutdown();
+    if (!Initialize())
+      return false;
+  }
+
+  return CreateSession();
+}
+
+bool CXrGLOutput::AcquireFramebuffer(
+    XrLayerKind kind, int eye, int width, int height, unsigned int& framebuffer)
+{
+  XrImageHandle image = 0;
+  int64_t format = 0;
+  if (!AcquireImage(kind, eye, width, height, image, format))
+    return false;
+
+  framebuffer = m_targets.Bind(static_cast<unsigned int>(image), width, height);
+  if (framebuffer == 0)
+  {
+    ReleaseImage(kind, eye);
+    return false;
+  }
+  return true;
+}
+
+} // namespace KODI::WINDOWING::OPENXR

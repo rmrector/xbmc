@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "windowing/openxr/IXrApi.h"
+#include "windowing/openxr/core/IXrApi.h"
 
 #include <algorithm>
 #include <cstdint>

@@ -16,7 +16,7 @@
 #include "utils/log.h"
 #include "windowing/android/WinSystemAndroidGLESContext.h"
 #ifdef HAVE_OPENXR
-#include "windowing/openxr/WinSystemOpenXRAndroid.h"
+#include "windowing/openxr/backends/android/WinSystemOpenXRAndroid.h"
 #endif
 
 #include "platform/android/activity/XBMCApp.h"

@@ -18,7 +18,7 @@
 #include "platform/win32/powermanagement/Win32PowerSyscall.h"
 
 #ifdef HAVE_OPENXR
-#include "windowing/openxr/WinSystemOpenXR.h"
+#include "windowing/openxr/backends/win32/WinSystemOpenXR.h"
 #endif
 
 CPlatform* CPlatform::CreateInstance()

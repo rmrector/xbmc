@@ -1,0 +1,213 @@
+/*
+ *  Copyright (C) 2026 Team Kodi
+ *  This file is part of Kodi - https://kodi.tv
+ *
+ *  SPDX-License-Identifier: GPL-2.0-or-later
+ *  See LICENSES/README.md for more information.
+ */
+
+#pragma once
+
+#include "windowing/openxr/core/XrApiLoader.h"
+#include "windowing/openxr/core/XrSession.h"
+#include "windowing/openxr/core/XrSwapchain.h"
+#include "windowing/openxr/graphics/XrGraphicsBinding.h"
+#include "windowing/openxr/input/XrInput.h"
+#include "windowing/openxr/output/XrDebugText.h"
+#include "windowing/openxr/output/XrDiagnostics.h"
+#include "windowing/openxr/output/XrDisparity.h"
+#include "windowing/openxr/output/XrQuadLayout.h"
+#include "windowing/openxr/timing/XrFrameClock.h"
+
+#include <array>
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace KODI::WINDOWING::OPENXR
+{
+
+//! Where the layers sit; lengths in meters.
+struct XrPlacement
+{
+  float screenWidth{3.2f};
+  float screenDistance{2.5f};
+  LayerOffsets layerOffsets{0.1f, 0.2f};
+  //! Width of the statistics layer on the floor.
+  float statsWidth{2.0f};
+  //! How far in front of the screen the statistics layer's near edge is.
+  float statsDistance{1.0f};
+  //! Angle in degrees from lying flat on the floor.
+  float statsTilt{0.0f};
+  //! How strongly a skin depth moves a control towards the viewer.
+  float depthComfort{0.3f};
+};
+
+/*!
+ * \brief Presents Kodi's layers as quad layers in an OpenXR session.
+ *
+ * The graphics API specific parts (binding, requirements, time conversion) are supplied by a
+ * subclass. Usage: Initialize() before the graphics device exists, CreateSession() once it does,
+ * then per frame AcquireImage() / render / ReleaseImage() for each layer in use and SubmitFrame().
+ * Everything that was created from the device must be released with DestroySession() before the
+ * device goes away.
+ */
+class CXrOutput
+{
+public:
+  virtual ~CXrOutput() { Shutdown(); }
+  CXrOutput(const CXrOutput&) = delete;
+  CXrOutput& operator=(const CXrOutput&) = delete;
+
+#if defined(TARGET_ANDROID)
+  //! The JavaVM and the activity of the app. Required before Initialize() on Android.
+  void SetAndroidContext(void* vm, void* activity)
+  {
+    m_androidVm = vm;
+    m_androidActivity = activity;
+    m_loader.SetAndroidContext(vm, activity);
+  }
+#endif
+
+  //! Creates the instance. False if there is no runtime or the graphics requirements fail.
+  bool Initialize();
+  bool CreateSession();
+  void DestroySession();
+  void Shutdown();
+
+  //! Receives the gamepad state after every sync while focused, and a neutral one on losing focus.
+  using InputCallback = std::function<void(const XrGamepadState&)>;
+  void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
+
+  //! Receives the timing of every submitted frame.
+  using FrameCallback = std::function<void(const XrFrameSample&)>;
+  void SetFrameCallback(FrameCallback callback) { m_frameCallback = std::move(callback); }
+
+  //! Placement of the layers; takes effect with the next frame.
+  void SetPlacement(const XrPlacement& placement) { m_placement = placement; }
+
+  //! Drains runtime events, which begin and end the session.
+  void ProcessEvents();
+  //! True while the runtime wants frames.
+  bool IsRunning() const { return m_session && m_session->GetState().IsRunning(); }
+  bool IsFocused() const { return m_session && m_session->GetState().IsFocused(); }
+  //! True while the picture reaches the viewer, i.e. the headset is worn and shows this app.
+  bool IsVisible() const { return IsRunning() && m_session->GetState().IsVisible(); }
+
+  //! True when the session or instance was lost and the subclass's Recover() may bring them back.
+  bool CanRecover() const;
+
+  //! What the debug overlays show; the backend adds frame timing, rendering and CPU figures.
+  XrDebugStats GetDebugStats() const;
+
+  /*!
+   * \brief Acquires the swapchain image of a layer's eye to render into.
+   *
+   * The swapchain is recreated when the size changes. Eye 1 is only used by layers rendered per
+   * eye.
+   * \param image Handle of the acquired image, as filled in by the binding.
+   * \param format The swapchain format the binding chose.
+   */
+  bool AcquireImage(XrLayerKind kind,
+                    int eye,
+                    int width,
+                    int height,
+                    XrImageHandle& image,
+                    int64_t& format);
+  void ReleaseImage(XrLayerKind kind, int eye);
+  /*!
+   * \brief Layers that are not visible are left out of the submitted frames.
+   * \param perEye The layer's eyes were rendered separately; otherwise eye 0 is shown to both.
+   */
+  void SetLayerVisible(XrLayerKind kind, bool visible, bool perEye);
+
+  //! Paces on the runtime and submits the visible layers, reusing their last released images.
+  void SubmitFrame();
+
+  //! Left eye shift in pixels of a GUI control with skin depth, for a GUI \p guiWidth pixels wide.
+  float GetGuiShiftPixels(float depth, int guiWidth) const;
+
+  //! Drains session events and submits a frame without touching input.
+  void KeepAlive();
+
+protected:
+  CXrOutput() = default;
+
+  virtual IXrGraphicsBinding& GetBinding() = 0;
+  //! Queries what the runtime requires of the graphics device, e.g. the adapter.
+  virtual XrResult QueryGraphicsRequirements() = 0;
+  //! Extensions enabled when the runtime offers them, besides those every platform uses.
+  virtual std::vector<std::string> OptionalExtensions() const { return {}; }
+  //! Called once the instance exists and the optional extensions are known.
+  virtual void OnInstanceCreated() {}
+  /*!
+   * \brief Converts a runtime time to the host counter of CurrentHostCounter().
+   * \return False when the platform has no conversion.
+   */
+  virtual bool ConvertToHostCounter(XrTime time, int64_t& counter) const { return false; }
+  //! True when rows of a swapchain image count up from the bottom.
+  virtual bool ImageOriginIsBottomLeft() const { return false; }
+
+  //! True once the runtime reported the loss of the session or instance and nothing recovered it.
+  bool IsSessionLost() const;
+  bool IsInstanceLossPending() const;
+  bool IsSessionCreated() const { return m_session && m_session->IsCreated(); }
+  bool IsExtensionEnabled(const char* name) const;
+  XrSystemId GetSystemId() const { return m_systemId; }
+
+  CXrApiLoader m_loader;
+  XrInstance m_instance{XR_NULL_HANDLE};
+
+private:
+  struct EyeImages
+  {
+    std::unique_ptr<CXrSwapchain> swapchain;
+    std::vector<XrImageHandle> images;
+    int64_t format{0};
+    int width{0};
+    int height{0};
+    bool hasImage{false};
+  };
+
+  struct Layer
+  {
+    //! Index 0 is the left eye, or both eyes when the layer is not rendered per eye.
+    std::array<EyeImages, 2> eyes;
+    bool visible{false};
+    bool perEye{false};
+    std::array<XrCompositionLayerQuad, 2> quads{};
+  };
+
+  bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
+  void ReleaseSessionChildren();
+  void UpdateEyeSeparation(XrTime displayTime);
+  void PublishFrame(const XrFrameTiming& timing);
+
+  XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
+#if defined(TARGET_ANDROID)
+  void* m_androidVm{nullptr};
+  void* m_androidActivity{nullptr};
+#endif
+
+  std::vector<std::string> m_enabledExtensions;
+
+  std::unique_ptr<CXrSession> m_session;
+  std::unique_ptr<CXrInput> m_input;
+  InputCallback m_inputCallback;
+  bool m_inputDelivered{false};
+  XrSpace m_space{XR_NULL_HANDLE};
+  //! Origin on the floor below m_space; null when the runtime has no floor level.
+  XrSpace m_floorSpace{XR_NULL_HANDLE};
+  XrRuntimeInfo m_runtimeInfo;
+  std::array<Layer, XR_LAYER_COUNT> m_layers;
+  bool m_loggedFirstFrame{false};
+  FrameCallback m_frameCallback;
+  //! Written by whichever thread submits a frame, read while rendering.
+  std::atomic<float> m_halfIpd{0.032f};
+  std::atomic<XrPlacement> m_placement{XrPlacement{}};
+  std::atomic<int> m_visibleLayers{0};
+};
+
+} // namespace KODI::WINDOWING::OPENXR

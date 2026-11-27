@@ -150,7 +150,7 @@
 #include "utils/Variant.h"
 #include "utils/log.h"
 #ifdef HAVE_OPENXR
-#include "windowing/openxr/XrDiagnostics.h"
+#include "windowing/openxr/output/XrDiagnostics.h"
 #endif
 #include "video/PlayerController.h"
 #include "video/VideoLibraryQueue.h"

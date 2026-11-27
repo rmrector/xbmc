@@ -1,79 +1,80 @@
 if(TARGET ${APP_NAME_LC}::OpenXR)
-  set(SOURCES PeripheralBusOpenXR.cpp
-              VideoSyncOpenXR.cpp
-              XrApiLoader.cpp
-              XrBackendCore.cpp
-              XrDebugText.cpp
-              XrDiagnostics.cpp
-              XrDisparity.cpp
-              XrFrameClock.cpp
-              XrFrameLoop.cpp
-              XrGamepadDriver.cpp
-              XrGraphicsBindingGL.cpp
-              XrInput.cpp
-              XrInputBindings.cpp
-              XrLifecycle.cpp
-              XrOutput.cpp
-              XrQuadLayout.cpp
-              XrRateMeter.cpp
-              XrSession.cpp
-              XrSessionStateMachine.cpp
-              XrSwapchain.cpp)
+  set(SOURCES core/XrApiLoader.cpp
+              core/XrLifecycle.cpp
+              core/XrSession.cpp
+              core/XrSessionStateMachine.cpp
+              core/XrFrameLoop.cpp
+              core/XrSwapchain.cpp
+              input/PeripheralBusOpenXR.cpp
+              input/XrGamepadDriver.cpp
+              input/XrInput.cpp
+              input/XrInputBindings.cpp
+              output/XrBackendCore.cpp
+              output/XrDebugText.cpp
+              output/XrDiagnostics.cpp
+              output/XrDisparity.cpp
+              output/XrOutput.cpp
+              output/XrQuadLayout.cpp
+              timing/VideoSyncOpenXR.cpp
+              timing/XrFrameClock.cpp
+              timing/XrRateMeter.cpp
+              graphics/gl/XrGraphicsBindingGL.cpp)
 
-  set(HEADERS IXrApi.h
-              PeripheralBusOpenXR.h
-              VideoSyncOpenXR.h
-              XrApiLoader.h
-              XrBackendCore.h
-              XrDebugText.h
-              XrDiagnostics.h
-              XrDisparity.h
-              XrFrameClock.h
-              XrFrameLoop.h
-              XrGamepadDriver.h
-              XrGraphicsBindingGL.h
-              XrInput.h
-              XrInputBindings.h
-              XrLifecycle.h
-              XrOutput.h
-              XrQuadLayout.h
-              XrRateMeter.h
-              XrSession.h
-              XrSessionStateMachine.h
-              XrSwapchain.h)
+  set(HEADERS core/IXrApi.h
+              core/XrAndroid.h
+              core/XrApiLoader.h
+              core/XrFrameLoop.h
+              core/XrLifecycle.h
+              core/XrSession.h
+              core/XrSessionStateMachine.h
+              core/XrSwapchain.h
+              graphics/XrGraphicsBinding.h
+              graphics/gl/XrGraphicsBindingGL.h
+              input/PeripheralBusOpenXR.h
+              input/XrGamepadDriver.h
+              input/XrInput.h
+              input/XrInputBindings.h
+              output/XrBackendCore.h
+              output/XrDebugText.h
+              output/XrDiagnostics.h
+              output/XrDisparity.h
+              output/XrOutput.h
+              output/XrQuadLayout.h
+              timing/VideoSyncOpenXR.h
+              timing/XrFrameClock.h
+              timing/XrRateMeter.h)
 
-  list(APPEND HEADERS XrGraphicsBinding.h)
   if(WIN32)
-    list(APPEND SOURCES WinSystemOpenXR.cpp
-                        XrD3D11Output.cpp
-                        XrGraphicsBindingD3D11.cpp)
-    list(APPEND HEADERS WinSystemOpenXR.h
-                        XrD3D11Output.h
-                        XrGraphicsBindingD3D11.h)
+    list(APPEND SOURCES backends/win32/WinSystemOpenXR.cpp
+                        graphics/d3d11/XrD3D11Output.cpp
+                        graphics/d3d11/XrGraphicsBindingD3D11.cpp)
+    list(APPEND HEADERS backends/win32/WinSystemOpenXR.h
+                        graphics/d3d11/XrD3D11Output.h
+                        graphics/d3d11/XrGraphicsBindingD3D11.h)
   endif()
 
   set(XR_GL_BACKEND OFF)
   if(TARGET ${APP_NAME_LC}::X AND TARGET ${APP_NAME_LC}::GLX AND TARGET ${APP_NAME_LC}::OpenGl)
-    list(APPEND SOURCES WinSystemOpenXRX11.cpp
-                        XrGLXBinding.cpp)
-    list(APPEND HEADERS WinSystemOpenXRX11.h
-                        XrGLXBinding.h)
+    list(APPEND SOURCES backends/x11/WinSystemOpenXRX11.cpp
+                        graphics/gl/XrGLXBinding.cpp)
+    list(APPEND HEADERS backends/x11/WinSystemOpenXRX11.h
+                        graphics/gl/XrGLXBinding.h)
     set(XR_GL_BACKEND ON)
   endif()
 
   if(CORE_SYSTEM_NAME STREQUAL android)
-    list(APPEND SOURCES WinSystemOpenXRAndroid.cpp
-                        XrEGLBinding.cpp)
-    list(APPEND HEADERS WinSystemOpenXRAndroid.h
-                        XrEGLBinding.h)
+    list(APPEND SOURCES backends/android/WinSystemOpenXRAndroid.cpp
+                        graphics/gl/XrEGLBinding.cpp)
+    list(APPEND HEADERS backends/android/WinSystemOpenXRAndroid.h
+                        graphics/gl/XrEGLBinding.h)
     set(XR_GL_BACKEND ON)
   endif()
 
   if(XR_GL_BACKEND)
-    list(APPEND SOURCES XrGLOutput.cpp
-                        XrGLTargets.cpp)
-    list(APPEND HEADERS XrGLOutput.h
-                        XrGLTargets.h)
+    list(APPEND SOURCES graphics/gl/XrGLOutput.cpp
+                        graphics/gl/XrGLTargets.cpp)
+    list(APPEND HEADERS graphics/gl/XrGLOutput.h
+                        graphics/gl/XrGLTargets.h)
   endif()
 
   core_add_library(windowing_openxr)

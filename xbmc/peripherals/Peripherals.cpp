@@ -26,7 +26,7 @@
 #include "platform/darwin/peripherals/PeripheralBusGCController.h"
 #endif
 #ifdef HAVE_OPENXR
-#include "windowing/openxr/PeripheralBusOpenXR.h"
+#include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #endif
 #include "FileItem.h"
 #include "GUIUserMessages.h"

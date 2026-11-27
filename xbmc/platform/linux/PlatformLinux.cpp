@@ -45,7 +45,7 @@
 #if defined(HAVE_X11)
 #include "windowing/X11/WinSystemX11GLContext.h"
 #if defined(HAVE_OPENXR) && defined(HAS_GLX)
-#include "windowing/openxr/WinSystemOpenXRX11.h"
+#include "windowing/openxr/backends/x11/WinSystemOpenXRX11.h"
 #endif
 #endif
 #if defined(HAVE_GBM)
