@@ -18,7 +18,7 @@ namespace KODI::WINDOWING::OPENXR
 {
 
 /*!
- * \brief Binds the target of an overlay's layer, cleared and transparent, and reports its size.
+ * \brief Binds the target of an overlay's layer, cleared and transparent, and reports its size, which must hold the overlay.
  * \return False when no image could be acquired.
  */
 using XrBeginOverlay = std::function<bool(XrLayerKind kind, int& width, int& height)>;

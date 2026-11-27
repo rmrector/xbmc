@@ -8,8 +8,6 @@
 
 #include "windowing/openxr/output/XrQuadLayout.h"
 
-#include <cmath>
-
 namespace KODI::WINDOWING::OPENXR
 {
 
@@ -47,36 +45,9 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
   return ComputeGuiQuad(distance - offset, width, guiWidth, guiHeight);
 }
 
-GuiQuad ComputeFloorQuad(float screenDistance,
-                         float towardOrigin,
-                         float width,
-                         float tiltDegrees,
-                         float floorHeight,
-                         int guiWidth,
-                         int guiHeight)
+XrRect2Di ComputeOverlayImageRect(const XrExtent2Di& size, int imageHeight, bool originBottomLeft)
 {
-  constexpr float PI = 3.14159265358979f;
-  GuiQuad quad = ComputeGuiQuad(screenDistance, width, guiWidth, guiHeight);
-
-  // A quad faces +z; turning it by -90 degrees about x lays it flat with its top edge away
-  // from the viewer.
-  const float tilt = tiltDegrees * PI / 180.0f;
-  const float pitch = tilt - PI / 2.0f;
-  quad.pose.orientation = {std::sin(pitch / 2.0f), 0.0f, 0.0f, std::cos(pitch / 2.0f)};
-
-  const float halfHeight = quad.size.height / 2.0f;
-  quad.pose.position.x = 0.0f;
-  quad.pose.position.y = floorHeight + halfHeight * std::sin(tilt);
-  quad.pose.position.z = -(screenDistance - towardOrigin) - halfHeight * std::cos(tilt);
-  return quad;
-}
-
-XrRect2Di ComputeStatsImageRect(int width, int height, bool originBottomLeft)
-{
-  // Five lines of the debug font and its margin, as a share of the image height.
-  constexpr float TEXT_HEIGHT_SHARE = 0.3f;
-  const int stripHeight = static_cast<int>(static_cast<float>(height) * TEXT_HEIGHT_SHARE);
-  return {{0, originBottomLeft ? height - stripHeight : 0}, {width, stripHeight}};
+  return {{0, originBottomLeft ? imageHeight - size.height : 0}, size};
 }
 
 EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage)

@@ -19,12 +19,8 @@ struct XrPlacement
   float screenWidth{3.2f};
   float screenDistance{2.5f};
   LayerOffsets layerOffsets{0.1f, 0.2f};
-  //! Width of the statistics layer on the floor.
-  float statsWidth{2.0f};
-  //! How far in front of the screen the statistics layer's near edge is.
-  float statsDistance{1.0f};
-  //! Angle in degrees from lying flat on the floor.
-  float statsTilt{0.0f};
+  //! Width of the statistics layer on the controller.
+  float statsWidth{0.3f};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
 };

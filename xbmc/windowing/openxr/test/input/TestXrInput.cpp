@@ -39,7 +39,7 @@ TEST(TestXrInput, CreatesEveryActionAndAttachesAfterSuggesting)
   ASSERT_TRUE(input.Initialize(kWithValve));
 
   EXPECT_EQ(api.Count("CreateActionSet"), 1);
-  EXPECT_EQ(api.actionNames.size(), GetInputActions().size());
+  EXPECT_EQ(api.actionNames.size(), GetInputActions().size() + 1);
   EXPECT_EQ(api.Count("SuggestInteractionProfileBindings"), 2);
   EXPECT_EQ(api.Count("AttachSessionActionSets"), 1);
 
@@ -127,9 +127,34 @@ TEST(TestXrInput, LogsTheActiveProfileAndEveryActionsSources)
 
   EXPECT_GE(api.Count("GetCurrentInteractionProfile"), 2);
   EXPECT_EQ(api.Count("EnumerateBoundSourcesForAction"),
-            static_cast<int>(2 * GetInputActions().size()));
+            static_cast<int>(2 * (GetInputActions().size() + 1)));
   EXPECT_EQ(api.Count("GetInputSourceLocalizedName"),
-            static_cast<int>(2 * GetInputActions().size()));
+            static_cast<int>(2 * (GetInputActions().size() + 1)));
+}
+
+TEST(TestXrInput, LeftGripSpaceExistsOnlyAfterAttaching)
+{
+  CFakeXrApi api;
+  CXrInput input(api, kInstance, kSession);
+  EXPECT_EQ(input.GetLeftGripSpace(), XR_NULL_HANDLE);
+
+  ASSERT_TRUE(input.Initialize(kWithValve));
+  EXPECT_NE(input.GetLeftGripSpace(), XR_NULL_HANDLE);
+
+  const auto attach = std::ranges::find(api.calls, "AttachSessionActionSets");
+  const auto space = std::ranges::find(api.calls, "CreateActionSpace");
+  ASSERT_NE(space, api.calls.end());
+  EXPECT_LT(attach, space);
+}
+
+TEST(TestXrInput, DestroysTheLeftGripSpace)
+{
+  CFakeXrApi api;
+  {
+    CXrInput input(api, kInstance, kSession);
+    ASSERT_TRUE(input.Initialize(kWithValve));
+  }
+  EXPECT_EQ(api.Count("DestroySpace"), 1);
 }
 
 TEST(TestXrInput, RepeatedProfileChangesLogOnlyWhatChanged)

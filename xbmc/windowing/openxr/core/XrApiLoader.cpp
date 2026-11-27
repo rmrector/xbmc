@@ -177,7 +177,9 @@ bool CXrApiLoader::BindInstance(XrInstance instance)
          Resolve(get, instance, "xrEnumerateSwapchainImages", m_fn.enumerateSwapchainImages) &&
          Resolve(get, instance, "xrGetSystem", m_fn.getSystem) &&
          Resolve(get, instance, "xrCreateReferenceSpace", m_fn.createReferenceSpace) &&
+         Resolve(get, instance, "xrCreateActionSpace", m_fn.createActionSpace) &&
          Resolve(get, instance, "xrDestroySpace", m_fn.destroySpace) &&
+         Resolve(get, instance, "xrLocateSpace", m_fn.locateSpace) &&
          Resolve(get, instance, "xrLocateViews", m_fn.locateViews) &&
          Resolve(get, instance, "xrStringToPath", m_fn.stringToPath) &&
          Resolve(get, instance, "xrPathToString", m_fn.pathToString) &&
@@ -345,9 +347,24 @@ XrResult CXrApiLoader::CreateReferenceSpace(XrSession session,
   return m_fn.createReferenceSpace(session, createInfo, space);
 }
 
+XrResult CXrApiLoader::CreateActionSpace(XrSession session,
+                                         const XrActionSpaceCreateInfo* createInfo,
+                                         XrSpace* space)
+{
+  return m_fn.createActionSpace(session, createInfo, space);
+}
+
 XrResult CXrApiLoader::DestroySpace(XrSpace space)
 {
   return m_fn.destroySpace(space);
+}
+
+XrResult CXrApiLoader::LocateSpace(XrSpace space,
+                                   XrSpace baseSpace,
+                                   XrTime time,
+                                   XrSpaceLocation* location)
+{
+  return m_fn.locateSpace(space, baseSpace, time, location);
 }
 
 XrResult CXrApiLoader::LocateViews(XrSession session,

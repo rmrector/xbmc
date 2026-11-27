@@ -40,7 +40,11 @@ void CXrOverlayManager::Render(const XrBeginOverlay& begin, const XrOverlayFrame
     if (!begin(overlay.Layer(), width, height))
       continue;
 
-    overlay.Draw(width, height, frame);
+    const XrExtent2Di size = overlay.Size();
+    if (width < size.width || height < size.height)
+      continue;
+
+    overlay.Draw(frame);
     entry.active = true;
   }
 }

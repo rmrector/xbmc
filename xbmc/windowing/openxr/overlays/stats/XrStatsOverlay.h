@@ -22,10 +22,11 @@ class CXrStatsOverlay : public IXrOverlay
 public:
   XrLayerKind Layer() const override { return XrLayerKind::STATS_PANEL; }
   XrPlaceFn Placer() const override;
+  XrExtent2Di Size() const override;
 
   bool IsEnabled() const override;
   bool IsDue() override;
-  void Draw(int width, int height, const XrOverlayFrame& frame) override;
+  void Draw(const XrOverlayFrame& frame) override;
   void Release() override;
 
 private:

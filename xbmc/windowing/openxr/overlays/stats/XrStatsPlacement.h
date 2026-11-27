@@ -13,7 +13,7 @@
 namespace KODI::WINDOWING::OPENXR
 {
 
-//! The statistics panel lies on the floor in front of the screen; only its text strip is shown.
+//! The statistics panel hangs under the left controller's grip; only its text strip is shown.
 XrOverlayPlacement PlaceStatsPanel(const XrOverlayContext& context);
 
 } // namespace KODI::WINDOWING::OPENXR

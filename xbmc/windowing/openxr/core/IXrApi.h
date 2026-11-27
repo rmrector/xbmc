@@ -74,7 +74,14 @@ public:
   virtual XrResult CreateReferenceSpace(XrSession session,
                                         const XrReferenceSpaceCreateInfo* createInfo,
                                         XrSpace* space) = 0;
+  virtual XrResult CreateActionSpace(XrSession session,
+                                     const XrActionSpaceCreateInfo* createInfo,
+                                     XrSpace* space) = 0;
   virtual XrResult DestroySpace(XrSpace space) = 0;
+  virtual XrResult LocateSpace(XrSpace space,
+                               XrSpace baseSpace,
+                               XrTime time,
+                               XrSpaceLocation* location) = 0;
   virtual XrResult LocateViews(XrSession session,
                                const XrViewLocateInfo* locateInfo,
                                XrViewState* viewState,

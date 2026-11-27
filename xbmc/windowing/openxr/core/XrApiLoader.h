@@ -89,7 +89,14 @@ public:
   XrResult CreateReferenceSpace(XrSession session,
                                 const XrReferenceSpaceCreateInfo* createInfo,
                                 XrSpace* space) override;
+  XrResult CreateActionSpace(XrSession session,
+                             const XrActionSpaceCreateInfo* createInfo,
+                             XrSpace* space) override;
   XrResult DestroySpace(XrSpace space) override;
+  XrResult LocateSpace(XrSpace space,
+                       XrSpace baseSpace,
+                       XrTime time,
+                       XrSpaceLocation* location) override;
   XrResult LocateViews(XrSession session,
                        const XrViewLocateInfo* locateInfo,
                        XrViewState* viewState,
@@ -165,7 +172,9 @@ private:
     PFN_xrEnumerateSwapchainImages enumerateSwapchainImages{nullptr};
     PFN_xrGetSystem getSystem{nullptr};
     PFN_xrCreateReferenceSpace createReferenceSpace{nullptr};
+    PFN_xrCreateActionSpace createActionSpace{nullptr};
     PFN_xrDestroySpace destroySpace{nullptr};
+    PFN_xrLocateSpace locateSpace{nullptr};
     PFN_xrLocateViews locateViews{nullptr};
     PFN_xrStringToPath stringToPath{nullptr};
     PFN_xrPathToString pathToString{nullptr};

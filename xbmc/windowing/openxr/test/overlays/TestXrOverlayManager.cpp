@@ -19,8 +19,7 @@ struct OverlayLog
   bool due{true};
   int draws{0};
   int releases{0};
-  int drawWidth{0};
-  int drawHeight{0};
+  XrExtent2Di size{960, 324};
 };
 
 class CFakeOverlay : public IXrOverlay
@@ -30,14 +29,10 @@ public:
 
   XrLayerKind Layer() const override { return m_layer; }
   XrPlaceFn Placer() const override { return nullptr; }
+  XrExtent2Di Size() const override { return m_log.size; }
   bool IsEnabled() const override { return m_log.enabled; }
   bool IsDue() override { return m_log.due; }
-  void Draw(int width, int height, const XrOverlayFrame&) override
-  {
-    ++m_log.draws;
-    m_log.drawWidth = width;
-    m_log.drawHeight = height;
-  }
+  void Draw(const XrOverlayFrame&) override { ++m_log.draws; }
   void Release() override { ++m_log.releases; }
 
 private:
@@ -55,8 +50,8 @@ struct Fixture
         [this](XrLayerKind kind, int& width, int& height)
         {
           began.push_back(kind);
-          width = 1920;
-          height = 1080;
+          width = targetWidth;
+          height = targetHeight;
           return canBegin;
         },
         {});
@@ -66,6 +61,8 @@ struct Fixture
   CXrOverlayManager manager;
   std::vector<XrLayerKind> began;
   bool canBegin{true};
+  int targetWidth{1920};
+  int targetHeight{1080};
 };
 } // namespace
 
@@ -77,9 +74,17 @@ TEST(TestXrOverlayManager, DrawsEnabledDueOverlayIntoItsLayer)
   ASSERT_EQ(f.began.size(), 1u);
   EXPECT_EQ(f.began[0], XrLayerKind::STATS_PANEL);
   EXPECT_EQ(f.log.draws, 1);
-  EXPECT_EQ(f.log.drawWidth, 1920);
-  EXPECT_EQ(f.log.drawHeight, 1080);
   EXPECT_TRUE(f.manager.IsActive(XrLayerKind::STATS_PANEL));
+}
+
+TEST(TestXrOverlayManager, DoesNotDrawIntoATargetSmallerThanTheOverlay)
+{
+  Fixture f;
+  f.targetWidth = 959;
+  f.Render();
+
+  EXPECT_EQ(f.log.draws, 0);
+  EXPECT_FALSE(f.manager.IsActive(XrLayerKind::STATS_PANEL));
 }
 
 TEST(TestXrOverlayManager, DoesNotRedrawWhileNotDueButStaysActive)

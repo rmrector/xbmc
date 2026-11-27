@@ -36,7 +36,7 @@ enum class XrLayerKind
   VIDEO,
   SUBTITLES,
   GUI,
-  //! Statistics on the floor; placed with ComputeFloorQuad, not as a step of the others.
+  //! Statistics on the left controller; not a step of the others.
   STATS_PANEL,
 };
 
@@ -63,31 +63,12 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
                          int guiHeight);
 
 /*!
- * \brief Places the statistics layer on the floor in front of the screen.
- * \param screenDistance Distance of the screen from the origin in meters.
- * \param towardOrigin How far in front of the screen's plane the quad's near edge is, in meters.
- * \param width Quad width in meters; the height follows the GUI aspect ratio.
- * \param tiltDegrees 0 lies the quad flat on the floor, 90 stands it up facing the origin.
- * \param floorHeight Height of the floor in the reference space, in meters.
+ * \brief The part of an overlay's target image that the overlay draws in and that is submitted.
  *
- * The quad's bottom edge is its near edge and stays on the floor when tilted, so the image reads
- * upright from the origin.
+ * The overlay draws at the top left of the target, \p size pixels large. \p originBottomLeft is
+ * true where image rows count up from the bottom (OpenGL).
  */
-GuiQuad ComputeFloorQuad(float screenDistance,
-                         float towardOrigin,
-                         float width,
-                         float tiltDegrees,
-                         float floorHeight,
-                         int guiWidth,
-                         int guiHeight);
-
-/*!
- * \brief The strip of the statistics image that holds the text.
- *
- * The text is drawn at the top of an image of the GUI's size, so only that strip is submitted
- * and sized. \p originBottomLeft is true where image rows count up from the bottom (OpenGL).
- */
-XrRect2Di ComputeStatsImageRect(int width, int height, bool originBottomLeft);
+XrRect2Di ComputeOverlayImageRect(const XrExtent2Di& size, int imageHeight, bool originBottomLeft);
 
 //! A quad submitted for a layer: the eye image it samples and the eyes that see it.
 struct EyeQuad

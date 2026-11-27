@@ -23,27 +23,22 @@ namespace KODI::WINDOWING::OPENXR
 struct XrOverlayContext
 {
   XrPlacement placement;
-  //! Size of the swapchain image the overlay was drawn into.
-  int imageWidth{0};
-  int imageHeight{0};
-  //! The runtime has a reference space at floor level.
-  bool hasFloorSpace{false};
-  //! Rows of the image count up from the bottom.
-  bool imageOriginBottomLeft{false};
+  //! The part of the overlay's image that is shown, as the overlay declared it.
+  XrRect2Di imageRect{};
 };
 
 enum class XrOverlaySpace
 {
   LOCAL,
-  //! Floor level when the runtime has one, otherwise LOCAL.
-  FLOOR,
+  //! The grip pose of the left controller; the layer is left out while it is not tracked.
+  LEFT_CONTROLLER,
 };
 
 struct XrOverlayPlacement
 {
   XrOverlaySpace space{XrOverlaySpace::LOCAL};
   GuiQuad quad{};
-  //! The part of the image that is shown on the quad.
+  //! Set by the output from the overlay's size, not by the placer.
   XrRect2Di imageRect{};
 };
 
@@ -59,7 +54,8 @@ struct XrOverlayFrame
 /*!
  * \brief A quad layer the XR backend draws itself, outside Kodi's video, subtitle and GUI layers.
  *
- * Drawn into the GUI sized target of its layer with the GUI's own classes, at pixel positions.
+ * Declares the exact size in pixels it needs; the backend provides a target that is large enough
+ * and shows only that part. Drawn with the GUI's own classes at pixel positions, from the top left.
  */
 class IXrOverlay
 {
@@ -69,16 +65,15 @@ public:
   //! The layer slot the overlay is drawn on and submitted as.
   virtual XrLayerKind Layer() const = 0;
   virtual XrPlaceFn Placer() const = 0;
+  //! The size of the image the overlay draws, fixed for its lifetime.
+  virtual XrExtent2Di Size() const = 0;
 
   //! When false the overlay is left out of the frame and Release() is called.
   virtual bool IsEnabled() const = 0;
   //! True when a redraw is due; at most once per interval.
   virtual bool IsDue() = 0;
-  /*!
-   * \brief Draws the overlay into its freshly cleared target.
-   * \param width Size of the target in pixels.
-   */
-  virtual void Draw(int width, int height, const XrOverlayFrame& frame) = 0;
+  //! Draws the overlay into its freshly cleared target, in the rectangle of Size().
+  virtual void Draw(const XrOverlayFrame& frame) = 0;
   //! Frees what the overlay holds while it is not shown.
   virtual void Release() = 0;
 };

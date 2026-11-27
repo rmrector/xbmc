@@ -102,104 +102,21 @@ TEST(TestXrQuadLayout, ZeroGuiWidthGivesEmptyHeight)
 }
 
 
-namespace
+TEST(TestXrQuadLayout, OverlayImageRectIsTheDeclaredSizeAtTheTopLeft)
 {
-constexpr int GUI_W = 1920;
-constexpr int GUI_H = 1080;
-
-// Direction of the quad's top edge: the local +y axis turned about x.
-XrVector3f TopEdge(const XrQuaternionf& q)
-{
-  return {0.0f, 1.0f - 2.0f * q.x * q.x, 2.0f * q.x * q.w};
-}
-
-XrVector3f Normal(const XrQuaternionf& q)
-{
-  return {0.0f, -2.0f * q.x * q.w, 1.0f - 2.0f * q.x * q.x};
-}
-} // namespace
-
-TEST(TestXrQuadLayout, FloorQuadLiesFlatWithItsNormalUp)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
-  const XrVector3f normal = Normal(quad.pose.orientation);
-
-  EXPECT_NEAR(normal.y, 1.0f, 1e-5f);
-  EXPECT_NEAR(normal.z, 0.0f, 1e-5f);
-  EXPECT_FLOAT_EQ(quad.pose.orientation.y, 0.0f);
-  EXPECT_FLOAT_EQ(quad.pose.orientation.z, 0.0f);
-}
-
-TEST(TestXrQuadLayout, FloorQuadTopEdgePointsAwayFromTheViewer)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
-
-  EXPECT_NEAR(TopEdge(quad.pose.orientation).z, -1.0f, 1e-5f);
-}
-
-TEST(TestXrQuadLayout, FloorQuadNearEdgeIsTowardTheOriginFromTheScreen)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, -1.6f, GUI_W, GUI_H);
-
-  EXPECT_FLOAT_EQ(quad.size.width, 2.0f);
-  EXPECT_FLOAT_EQ(quad.size.height, 2.0f * 1080.0f / 1920.0f);
-  EXPECT_NEAR(quad.pose.position.y, -1.6f, 1e-5f);
-  EXPECT_NEAR(quad.pose.position.z + quad.size.height / 2.0f, -1.0f, 1e-5f);
-  EXPECT_FLOAT_EQ(quad.pose.position.x, 0.0f);
-}
-
-TEST(TestXrQuadLayout, FloorQuadZeroDistanceStartsAtTheScreenPlane)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.5f, 0.0f, 2.0f, 0.0f, 0.0f, GUI_W, GUI_H);
-
-  EXPECT_NEAR(quad.pose.position.z + quad.size.height / 2.0f, -2.5f, 1e-5f);
-}
-
-TEST(TestXrQuadLayout, FloorQuadBottomEdgeStaysOnTheFloorWhenTilted)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 30.0f, -1.6f, GUI_W, GUI_H);
-  const XrVector3f top = TopEdge(quad.pose.orientation);
-  const float half = quad.size.height / 2.0f;
-
-  EXPECT_NEAR(quad.pose.position.y - half * top.y, -1.6f, 1e-5f);
-  EXPECT_NEAR(quad.pose.position.z - half * top.z, -1.0f, 1e-5f);
-}
-
-TEST(TestXrQuadLayout, FloorQuadTiltedFullyStandsUpFacingTheOrigin)
-{
-  const GuiQuad quad = ComputeFloorQuad(2.0f, 1.0f, 2.0f, 90.0f, 0.0f, GUI_W, GUI_H);
-  const XrVector3f normal = Normal(quad.pose.orientation);
-
-  EXPECT_NEAR(normal.y, 0.0f, 1e-5f);
-  EXPECT_NEAR(normal.z, 1.0f, 1e-5f);
-  EXPECT_NEAR(quad.pose.position.y, quad.size.height / 2.0f, 1e-5f);
-  EXPECT_NEAR(quad.pose.position.z, -1.0f, 1e-5f);
-}
-
-TEST(TestXrQuadLayout, StatsImageRectIsTheTopStrip)
-{
-  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, false);
+  const XrRect2Di rect = ComputeOverlayImageRect({960, 324}, 1080, false);
 
   EXPECT_EQ(rect.offset.x, 0);
-  EXPECT_EQ(rect.extent.width, GUI_W);
-  EXPECT_GT(rect.extent.height, 0);
-  EXPECT_LT(rect.extent.height, GUI_H / 2);
   EXPECT_EQ(rect.offset.y, 0);
+  EXPECT_EQ(rect.extent.width, 960);
+  EXPECT_EQ(rect.extent.height, 324);
 }
 
-TEST(TestXrQuadLayout, StatsImageRectIsAtTheHighRowsWhenRowsCountFromTheBottom)
+TEST(TestXrQuadLayout, OverlayImageRectIsAtTheHighRowsWhenRowsCountFromTheBottom)
 {
-  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, true);
+  const XrRect2Di rect = ComputeOverlayImageRect({960, 324}, 1080, true);
 
-  EXPECT_EQ(rect.offset.y + rect.extent.height, GUI_H);
-  EXPECT_EQ(rect.extent.height, ComputeStatsImageRect(GUI_W, GUI_H, false).extent.height);
-}
-
-TEST(TestXrQuadLayout, FloorQuadHeightFollowsTheStatsStrip)
-{
-  const XrRect2Di rect = ComputeStatsImageRect(GUI_W, GUI_H, false);
-  const GuiQuad quad =
-      ComputeFloorQuad(2.0f, 1.0f, 2.0f, 0.0f, 0.0f, rect.extent.width, rect.extent.height);
-
-  EXPECT_NEAR(quad.size.height, 2.0f * rect.extent.height / rect.extent.width, 1e-5f);
+  EXPECT_EQ(rect.offset.y + rect.extent.height, 1080);
+  EXPECT_EQ(rect.extent.width, 960);
+  EXPECT_EQ(rect.extent.height, 324);
 }

@@ -197,9 +197,21 @@ public:
     *space = MakeHandle<XrSpace>(++m_nextHandle);
     return XR_SUCCESS;
   }
+  XrResult CreateActionSpace(XrSession, const XrActionSpaceCreateInfo*, XrSpace* space) override
+  {
+    calls.emplace_back("CreateActionSpace");
+    *space = MakeHandle<XrSpace>(++m_nextHandle);
+    return XR_SUCCESS;
+  }
   XrResult DestroySpace(XrSpace) override
   {
     calls.emplace_back("DestroySpace");
+    return XR_SUCCESS;
+  }
+  XrResult LocateSpace(XrSpace, XrSpace, XrTime, XrSpaceLocation* location) override
+  {
+    calls.emplace_back("LocateSpace");
+    location->locationFlags = spaceLocationFlags;
     return XR_SUCCESS;
   }
   XrResult LocateViews(XrSession, const XrViewLocateInfo*, XrViewState*, uint32_t, uint32_t* count,
@@ -330,6 +342,7 @@ public:
     return CopyOut("Source", capacity, count, buffer);
   }
 
+  XrSpaceLocationFlags spaceLocationFlags{0};
   XrResult suggestResult{XR_SUCCESS};
   XrResult attachResult{XR_SUCCESS};
   //! Profile path suggested for each call, in order.

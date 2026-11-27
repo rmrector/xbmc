@@ -42,7 +42,7 @@ CXrBackendCore::CXrBackendCore()
 void CXrBackendCore::Attach(CXrOutput& output)
 {
   m_overlays.ForEach([&output](const IXrOverlay& overlay)
-                     { output.SetOverlayPlacer(overlay.Layer(), overlay.Placer()); });
+                     { output.SetOverlay(overlay.Layer(), overlay.Placer(), overlay.Size()); });
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
@@ -152,8 +152,6 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
   placement.layerOffsets = {lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET),
                             lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};
   placement.statsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSWIDTH);
-  placement.statsDistance = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSDISTANCE);
-  placement.statsTilt = static_cast<float>(settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRSTATSTILT));
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
   output.SetPlacement(placement);
 }

@@ -36,7 +36,6 @@ bool CXrOutput::Initialize()
   const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
   std::vector<std::string> optional = OptionalExtensions();
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
-  optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   for (const std::string& name : optional)
   {
     if (std::ranges::find(supported, name) != supported.end())
@@ -129,13 +128,6 @@ bool CXrOutput::CreateSession()
     return false;
   }
 
-  if (IsExtensionEnabled(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME))
-  {
-    spaceInfo.referenceSpaceType = XR_REFERENCE_SPACE_TYPE_LOCAL_FLOOR_EXT;
-    if (XR_FAILED(m_loader.CreateReferenceSpace(m_session->Get(), &spaceInfo, &m_floorSpace)))
-      m_floorSpace = XR_NULL_HANDLE;
-  }
-
   m_input = std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
   m_input->Initialize(m_enabledExtensions);
   m_session->SetEventObserver(
@@ -196,9 +188,6 @@ void CXrOutput::DestroySession()
   m_input.reset();
   for (auto& layer : m_layers)
     layer = Layer{};
-  if (m_floorSpace != XR_NULL_HANDLE)
-    m_loader.DestroySpace(m_floorSpace);
-  m_floorSpace = XR_NULL_HANDLE;
   if (m_space != XR_NULL_HANDLE)
     m_loader.DestroySpace(m_space);
   m_space = XR_NULL_HANDLE;
@@ -228,7 +217,6 @@ void CXrOutput::ReleaseSessionChildren()
     layer = Layer{};
   }
   m_space = XR_NULL_HANDLE;
-  m_floorSpace = XR_NULL_HANDLE;
 }
 
 void CXrOutput::ProcessEvents()
@@ -392,6 +380,18 @@ void CXrOutput::UpdateEyeSeparation(XrTime displayTime)
     m_halfIpd = halfIpd;
 }
 
+bool CXrOutput::IsTracked(XrSpace space, XrTime time)
+{
+  if (space == XR_NULL_HANDLE)
+    return false;
+
+  constexpr XrSpaceLocationFlags VALID =
+      XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+  XrSpaceLocation location = XrStruct<XrSpaceLocation>(XR_TYPE_SPACE_LOCATION);
+  return XR_SUCCEEDED(m_loader.LocateSpace(space, m_space, time, &location)) &&
+         (location.locationFlags & VALID) == VALID;
+}
+
 void CXrOutput::SubmitFrame()
 {
   if (!m_session)
@@ -425,12 +425,13 @@ void CXrOutput::SubmitFrame()
           {
             const EyeImages& eye = layer.eyes[choice.quads[q].image];
             const auto kind = static_cast<XrLayerKind>(i);
-            const bool hasFloorSpace = m_floorSpace != XR_NULL_HANDLE;
             XrOverlayPlacement placed;
             if (m_placers[i])
             {
-              placed = m_placers[i](
-                  {placement, eye.width, eye.height, hasFloorSpace, ImageOriginIsBottomLeft()});
+              const XrRect2Di rect = ComputeOverlayImageRect(m_overlaySizes[i], eye.height,
+                                                             ImageOriginIsBottomLeft());
+              placed = m_placers[i]({placement, rect});
+              placed.imageRect = rect;
             }
             else
             {
@@ -438,13 +439,20 @@ void CXrOutput::SubmitFrame()
                                              placement.layerOffsets, eye.width, eye.height);
               placed.imageRect = XrRect2Di{{0, 0}, {eye.width, eye.height}};
             }
+            XrSpace space = m_space;
+            if (placed.space == XrOverlaySpace::LEFT_CONTROLLER)
+            {
+              space = m_input ? m_input->GetLeftGripSpace() : XR_NULL_HANDLE;
+              if (!IsTracked(space, frameState.predictedDisplayTime))
+                continue;
+            }
+
             XrCompositionLayerQuad& out = layer.quads[q];
             out = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
             // The GUI blend state writes premultiplied alpha.
             if (kind != XrLayerKind::VIDEO)
               out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
-            out.space = placed.space == XrOverlaySpace::FLOOR && hasFloorSpace ? m_floorSpace
-                                                                               : m_space;
+            out.space = space;
             out.eyeVisibility = choice.quads[q].visibility;
             out.subImage.swapchain = eye.swapchain->Get();
             out.subImage.imageRect = placed.imageRect;

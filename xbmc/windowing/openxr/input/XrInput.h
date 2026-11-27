@@ -50,6 +50,13 @@ public:
   XrGamepadState ReadState() const;
 
   /*!
+   * \brief The pose of the left controller's grip, or XR_NULL_HANDLE when it could not be created.
+   *
+   * Located only after Sync() while the controller is tracked.
+   */
+  XrSpace GetLeftGripSpace() const { return m_leftGripSpace; }
+
+  /*!
    * \brief Logs the active profile of each user path and what every action is bound to.
    *
    * The runtime reports profile changes in bursts, so nothing is logged when the result is the
@@ -67,6 +74,7 @@ private:
   XrInstance m_instance;
   XrSession m_session;
   XrActionSet m_actionSet{XR_NULL_HANDLE};
+  XrSpace m_leftGripSpace{XR_NULL_HANDLE};
   std::vector<std::pair<std::string, XrAction>> m_actions;
   bool m_attached{false};
   std::string m_lastLogged;

@@ -25399,16 +25399,16 @@ msgctxt "#39959"
 msgid "How much nearer to the viewer than the video the interface and its on-screen displays are drawn when Kodi is shown in a VR headset."
 msgstr ""
 
-#. Setting label: width of the statistics shown on the floor in a VR headset
+#. Setting label: width of the statistics shown on the controller in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39960"
 msgid "Statistics width"
 msgstr ""
 
-#. Setting description: width of the statistics shown on the floor in a VR headset
+#. Setting description: width of the statistics shown on the controller in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39961"
-msgid "Width of the statistics on the floor in front of the virtual screen. The text grows with the width."
+msgid "Width of the statistics on the left controller. The text grows with the width."
 msgstr ""
 
 #. Percentage value format, e.g. "50 %"
@@ -25417,28 +25417,16 @@ msgctxt "#39962"
 msgid "{0:d} %"
 msgstr ""
 
-#. Setting label: distance of the statistics from the virtual screen in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39963"
-msgid "Statistics distance"
-msgstr ""
-
-#. Setting description: distance of the statistics from the virtual screen in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39964"
-msgid "How far in front of the virtual screen, towards the viewer, the near edge of the statistics is. 0 puts it level with the screen."
-msgstr ""
-
-#. Setting label: show statistics on the floor in a VR headset
+#. Setting label: show statistics on the left controller in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39965"
 msgid "Show statistics"
 msgstr ""
 
-#. Setting description: show statistics on the floor in a VR headset
+#. Setting description: show statistics on the left controller in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39966"
-msgid "Show frame rate, display timing, resolution and CPU use of Kodi and the VR headset's compositor on the floor in front of the virtual screen."
+msgid "Show frame rate, display timing, resolution and CPU use of Kodi and the VR headset's compositor on the left controller, facing the viewer when the controller points away."
 msgstr ""
 
 #. Setting label: strength of the depth of interface controls in a VR headset
@@ -25453,18 +25441,6 @@ msgctxt "#39968"
 msgid "How far towards the viewer skin controls that have depth are moved when Kodi is shown in a VR headset. Higher values separate them more."
 msgstr ""
 
-#. Setting label: tilt of the statistics in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39969"
-msgid "Statistics tilt"
-msgstr ""
-
-#. Setting description: tilt of the statistics in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39970"
-msgid "How far the statistics are raised from lying flat on the floor. 0° lies flat, 90° stands them up facing the viewer."
-msgstr ""
-
 #. Settings group for the virtual screen shown in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39971"
@@ -25475,12 +25451,6 @@ msgstr ""
 #: system/settings/openxr.xml
 msgctxt "#39972"
 msgid "Statistics"
-msgstr ""
-
-#. Angle value format, e.g. "30°"
-#: system/settings/openxr.xml
-msgctxt "#39973"
-msgid "{0:d}°"
 msgstr ""
 
 #empty strings from id 39974 to 39999

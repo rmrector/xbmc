@@ -13,72 +13,53 @@ using namespace KODI::WINDOWING::OPENXR;
 
 namespace
 {
-XrOverlayContext MakeContext(bool hasFloorSpace, bool bottomLeft)
+XrOverlayContext MakeContext()
 {
   XrOverlayContext context;
-  context.imageWidth = 1920;
-  context.imageHeight = 1080;
-  context.hasFloorSpace = hasFloorSpace;
-  context.imageOriginBottomLeft = bottomLeft;
+  context.imageRect = ComputeOverlayImageRect({960, 324}, 1080, false);
   return context;
+}
+
+XrVector3f Rotate(const XrQuaternionf& q, const XrVector3f& v)
+{
+  // v' = v + 2w(u x v) + 2u x (u x v), u = (x, y, z)
+  const XrVector3f cross{q.y * v.z - q.z * v.y, q.z * v.x - q.x * v.z, q.x * v.y - q.y * v.x};
+  const XrVector3f cross2{q.y * cross.z - q.z * cross.y, q.z * cross.x - q.x * cross.z,
+                          q.x * cross.y - q.y * cross.x};
+  return {v.x + 2.0f * (q.w * cross.x + cross2.x), v.y + 2.0f * (q.w * cross.y + cross2.y),
+          v.z + 2.0f * (q.w * cross.z + cross2.z)};
 }
 } // namespace
 
-TEST(TestXrStatsPlacement, ShowsOnlyTheTextStrip)
+TEST(TestXrStatsPlacement, IsAttachedToTheLeftController)
 {
-  const XrOverlayContext context = MakeContext(true, false);
-  const XrOverlayPlacement placed = PlaceStatsPanel(context);
-  const XrRect2Di strip = ComputeStatsImageRect(1920, 1080, false);
-
-  EXPECT_EQ(placed.imageRect.offset.x, strip.offset.x);
-  EXPECT_EQ(placed.imageRect.offset.y, strip.offset.y);
-  EXPECT_EQ(placed.imageRect.extent.width, strip.extent.width);
-  EXPECT_EQ(placed.imageRect.extent.height, strip.extent.height);
+  EXPECT_EQ(PlaceStatsPanel(MakeContext()).space, XrOverlaySpace::LEFT_CONTROLLER);
 }
 
-TEST(TestXrStatsPlacement, StripFollowsImageOrigin)
+TEST(TestXrStatsPlacement, FacesPlusZWithTheTextTopTowardsPlusY)
 {
-  const XrOverlayPlacement top = PlaceStatsPanel(MakeContext(true, false));
-  const XrOverlayPlacement bottom = PlaceStatsPanel(MakeContext(true, true));
+  const XrQuaternionf q = PlaceStatsPanel(MakeContext()).quad.pose.orientation;
+  const XrVector3f normal = Rotate(q, {0.0f, 0.0f, 1.0f});
+  const XrVector3f top = Rotate(q, {0.0f, 1.0f, 0.0f});
 
-  EXPECT_EQ(top.imageRect.extent.height, bottom.imageRect.extent.height);
-  EXPECT_NE(top.imageRect.offset.y, bottom.imageRect.offset.y);
+  EXPECT_NEAR(normal.z, 1.0f, 1e-5f);
+  EXPECT_NEAR(top.y, 1.0f, 1e-5f);
 }
 
-TEST(TestXrStatsPlacement, UsesTheFloorSpaceWhenThereIsOne)
+TEST(TestXrStatsPlacement, SitsAboveTheGrip)
 {
-  const XrOverlayContext context = MakeContext(true, false);
-  const XrOverlayPlacement placed = PlaceStatsPanel(context);
-  const XrPlacement& p = context.placement;
-  const GuiQuad expected =
-      ComputeFloorQuad(p.screenDistance, p.statsDistance, p.statsWidth, p.statsTilt, 0.0f,
-                       placed.imageRect.extent.width, placed.imageRect.extent.height);
-
-  EXPECT_EQ(placed.space, XrOverlaySpace::FLOOR);
-  EXPECT_FLOAT_EQ(placed.quad.pose.position.y, expected.pose.position.y);
-  EXPECT_FLOAT_EQ(placed.quad.size.width, expected.size.width);
-  EXPECT_FLOAT_EQ(placed.quad.size.height, expected.size.height);
+  EXPECT_GT(PlaceStatsPanel(MakeContext()).quad.pose.position.y, 0.0f);
 }
 
-TEST(TestXrStatsPlacement, AssumesAStandingEyeHeightWithoutAFloorSpace)
+TEST(TestXrStatsPlacement, WidthSettingSizesTheQuadAndHeightFollowsTheImageRect)
 {
-  const XrOverlayContext context = MakeContext(false, false);
-  const XrOverlayPlacement placed = PlaceStatsPanel(context);
-  const XrPlacement& p = context.placement;
-  const GuiQuad expected =
-      ComputeFloorQuad(p.screenDistance, p.statsDistance, p.statsWidth, p.statsTilt, -1.6f,
-                       placed.imageRect.extent.width, placed.imageRect.extent.height);
-
-  EXPECT_FLOAT_EQ(placed.quad.pose.position.y, expected.pose.position.y);
-  EXPECT_LT(placed.quad.pose.position.y, 0.0f);
-}
-
-TEST(TestXrStatsPlacement, PlacementSettingsMoveTheQuad)
-{
-  XrOverlayContext narrow = MakeContext(true, false);
-  XrOverlayContext wide = MakeContext(true, false);
+  XrOverlayContext narrow = MakeContext();
+  XrOverlayContext wide = MakeContext();
   wide.placement.statsWidth = narrow.placement.statsWidth * 2.0f;
 
-  EXPECT_FLOAT_EQ(PlaceStatsPanel(wide).quad.size.width,
-                  PlaceStatsPanel(narrow).quad.size.width * 2.0f);
+  const XrOverlayPlacement a = PlaceStatsPanel(narrow);
+  const XrOverlayPlacement b = PlaceStatsPanel(wide);
+  EXPECT_FLOAT_EQ(a.quad.size.width, narrow.placement.statsWidth);
+  EXPECT_FLOAT_EQ(b.quad.size.width, a.quad.size.width * 2.0f);
+  EXPECT_NEAR(a.quad.size.height, a.quad.size.width * 324.0f / 960.0f, 1e-6f);
 }

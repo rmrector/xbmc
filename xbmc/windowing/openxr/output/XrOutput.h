@@ -73,10 +73,12 @@ public:
 
   //! Placement of the layers; takes effect with the next frame.
   void SetPlacement(const XrPlacement& placement) { m_placement = placement; }
-  //! Places an overlay's layer. Set before frames are submitted; the other layers use the screen.
-  void SetOverlayPlacer(XrLayerKind kind, XrPlaceFn placer)
+  //! Places an overlay's layer and gives the size of its image. Set before frames are submitted;
+  //! the other layers use the screen.
+  void SetOverlay(XrLayerKind kind, XrPlaceFn placer, const XrExtent2Di& size)
   {
     m_placers[static_cast<size_t>(kind)] = placer;
+    m_overlaySizes[static_cast<size_t>(kind)] = size;
   }
 
   //! Drains runtime events, which begin and end the session.
@@ -174,6 +176,8 @@ private:
   bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
   void ReleaseSessionChildren();
   void UpdateEyeSeparation(XrTime displayTime);
+  //! True when the space has a valid position and orientation in m_space at \p time.
+  bool IsTracked(XrSpace space, XrTime time);
   void PublishFrame(const XrFrameTiming& timing);
 
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
@@ -189,11 +193,10 @@ private:
   InputCallback m_inputCallback;
   bool m_inputDelivered{false};
   XrSpace m_space{XR_NULL_HANDLE};
-  //! Origin on the floor below m_space; null when the runtime has no floor level.
-  XrSpace m_floorSpace{XR_NULL_HANDLE};
   XrRuntimeInfo m_runtimeInfo;
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   std::array<XrPlaceFn, XR_LAYER_COUNT> m_placers{};
+  std::array<XrExtent2Di, XR_LAYER_COUNT> m_overlaySizes{};
   bool m_loggedFirstFrame{false};
   FrameCallback m_frameCallback;
   //! Written by whichever thread submits a frame, read while rendering.
