@@ -17,6 +17,7 @@
 #include "settings/SettingsComponent.h"
 #include "utils/CPUInfo.h"
 #include "utils/log.h"
+#include "windowing/openxr/core/XrSteamVr.h"
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #include "windowing/openxr/output/XrDebugText.h"
 #include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
@@ -96,6 +97,7 @@ void CXrBackendCore::KeepAliveLoop(CXrOutput& output)
       continue;
 
     output.KeepAlive();
+    UpdateDashboard(output);
   }
 }
 
@@ -176,6 +178,20 @@ void CXrBackendCore::UpdateAutoPause(const CXrOutput& output)
       break;
     case XrPauseAction::NONE:
       break;
+  }
+}
+
+void CXrBackendCore::UpdateDashboard(const CXrOutput& output)
+{
+  if (!STEAMVR::IsSteamVrRuntime(output.GetRuntimeName()))
+    return;
+
+  std::lock_guard lock(m_dashboardMutex);
+  if (m_dashboard.Update(output.IsVisible(), CXrDashboardCloser::Clock::now()))
+  {
+    CLog::Log(LOGINFO, "OpenXR: closing the SteamVR dashboard (session {})",
+              output.IsFocused() ? "focused" : "visible");
+    STEAMVR::HideDashboard();
   }
 }
 

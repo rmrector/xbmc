@@ -3,6 +3,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               core/TestXrLifecycle.cpp
               core/TestXrSession.cpp
               core/TestXrSessionStateMachine.cpp
+              core/TestXrSteamVr.cpp
               core/TestXrSwapchain.cpp
               graphics/TestXrGraphicsBindingGL.cpp
               input/TestXrGamepadDriver.cpp

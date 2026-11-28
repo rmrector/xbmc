@@ -3,6 +3,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               core/XrLifecycle.cpp
               core/XrSession.cpp
               core/XrSessionStateMachine.cpp
+              core/XrSteamVr.cpp
               core/XrFrameLoop.cpp
               core/XrSwapchain.cpp
               input/PeripheralBusOpenXR.cpp
@@ -30,6 +31,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               core/XrLifecycle.h
               core/XrSession.h
               core/XrSessionStateMachine.h
+              core/XrSteamVr.h
               core/XrSwapchain.h
               graphics/XrGraphicsBinding.h
               graphics/gl/XrGraphicsBindingGL.h

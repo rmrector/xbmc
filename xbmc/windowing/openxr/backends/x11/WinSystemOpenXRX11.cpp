@@ -248,6 +248,7 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
   m_core.SetGamepadActive(m_xr.IsRunning());
   m_core.UpdatePlacement(m_xr);
   m_core.UpdateAutoPause(m_xr);
+  m_core.UpdateDashboard(m_xr);
 
   // The GUI is rendered once per eye while the headset shows it; the window needs one pass.
   CGraphicContext& gfx = GetGfxContext();

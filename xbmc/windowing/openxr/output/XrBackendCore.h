@@ -67,6 +67,9 @@ public:
   void UpdatePlacement(CXrOutput& output);
   //! Pauses video while the headset is not worn and resumes it afterwards.
   void UpdateAutoPause(const CXrOutput& output);
+  //! Closes SteamVR's dashboard a few times once the session is visible. Also called by the
+  //! keep-alive thread, because the render thread can be busy for seconds at startup.
+  void UpdateDashboard(const CXrOutput& output);
   /*!
    * \brief Runs \p recover when the recovery policy says an attempt is due.
    * \return True when it ran and succeeded.
@@ -98,6 +101,9 @@ private:
 
   std::shared_ptr<CXrFrameTimer> m_frameTimer{std::make_shared<CXrFrameTimer>()};
   CXrAutoPause m_autoPause;
+  //! The render thread and the keep-alive thread both close the dashboard.
+  std::mutex m_dashboardMutex;
+  CXrDashboardCloser m_dashboard;
   CXrRecoveryPolicy m_recovery;
   //! Guards the output, m_frameInProgress and m_lastPresent against the keep-alive thread.
   std::mutex m_mutex;

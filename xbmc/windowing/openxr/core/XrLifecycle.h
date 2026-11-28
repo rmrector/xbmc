@@ -40,6 +40,28 @@ private:
 };
 
 /*!
+ * \brief Decides when to close the runtime's dashboard while it covers the app at launch.
+ *
+ * The session state does not tell whether the dashboard is open, so closing is asked a few times,
+ * spaced apart, from the first moment the session is visible.
+ */
+class CXrDashboardCloser
+{
+public:
+  using Clock = std::chrono::steady_clock;
+
+  static constexpr int MAX_CLOSES = 3;
+  static constexpr std::chrono::milliseconds INTERVAL{2000};
+
+  //! True when the dashboard should be closed now.
+  bool Update(bool visible, Clock::time_point now);
+
+private:
+  int m_closes{0};
+  Clock::time_point m_lastClose{};
+};
+
+/*!
  * \brief Decides when to try again after a session or instance was lost.
  *
  * Attempts are spaced by a delay that doubles after every failure up to a limit; the policy

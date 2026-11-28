@@ -89,6 +89,9 @@ public:
   //! True while the picture reaches the viewer, i.e. the headset is worn and shows this app.
   bool IsVisible() const { return IsRunning() && m_session->GetState().IsVisible(); }
 
+  //! Runtime name and version, empty until the instance exists.
+  const std::string& GetRuntimeName() const { return m_runtimeInfo.runtime; }
+
   //! True when the session or instance was lost and the subclass's Recover() may bring them back.
   bool CanRecover() const;
 

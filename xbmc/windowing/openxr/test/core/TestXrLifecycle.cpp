@@ -144,3 +144,22 @@ TEST(TestXrRecoveryPolicy, ResetForgetsFailures)
   policy.Reset();
   EXPECT_TRUE(policy.ShouldAttempt(t0));
 }
+
+TEST(TestXrDashboardCloser, ClosesOnlyWhileVisible)
+{
+  CXrDashboardCloser closer;
+  const auto t0 = CXrDashboardCloser::Clock::now();
+  EXPECT_FALSE(closer.Update(false, t0));
+  EXPECT_TRUE(closer.Update(true, t0));
+}
+
+TEST(TestXrDashboardCloser, SpacesTheAttemptsAndStopsAfterThree)
+{
+  CXrDashboardCloser closer;
+  const auto t0 = CXrDashboardCloser::Clock::now();
+  EXPECT_TRUE(closer.Update(true, t0));
+  EXPECT_FALSE(closer.Update(true, t0 + 1s));
+  EXPECT_TRUE(closer.Update(true, t0 + 2s));
+  EXPECT_TRUE(closer.Update(true, t0 + 4s));
+  EXPECT_FALSE(closer.Update(true, t0 + 6s));
+}

@@ -33,6 +33,18 @@ XrPauseAction CXrAutoPause::Update(bool visible, bool playing, bool paused)
   return action;
 }
 
+bool CXrDashboardCloser::Update(bool visible, Clock::time_point now)
+{
+  if (!visible || m_closes >= MAX_CLOSES)
+    return false;
+  if (m_closes > 0 && now - m_lastClose < INTERVAL)
+    return false;
+
+  ++m_closes;
+  m_lastClose = now;
+  return true;
+}
+
 bool CXrRecoveryPolicy::ShouldAttempt(Clock::time_point now) const
 {
   if (GaveUp())
