@@ -73,7 +73,8 @@ bool CWinSystemOpenXRX11::DestroyRenderSystem()
   m_core.SetGamepadActive(false);
   m_core.SetAvailable(false);
   m_framebuffer = 0;
-  // The framebuffers belong to the context, which is still current here.
+  // The framebuffers and queries belong to the context, which is still current here.
+  m_gpuTimer.Release();
   m_xr.ClearFramebuffers();
   return CWinSystemX11GLContext::DestroyRenderSystem();
 }
@@ -103,6 +104,8 @@ bool CWinSystemOpenXRX11::BeginRender()
     return true;
 
   m_xrAttached = AttachLayer(XrLayerKind::GUI);
+  if (m_xrAttached)
+    m_gpuTimer.BeginFrame();
   return true;
 }
 
@@ -220,8 +223,13 @@ void CWinSystemOpenXRX11::PresentRenderImpl(bool rendered)
     glFlush();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     m_framebuffer = 0;
+    m_gpuTimer.EndFrame();
     m_xrAttached = false;
   }
+
+  std::vector<float> gpuFrames;
+  m_gpuTimer.TakeFinished(gpuFrames);
+  m_core.AddGpuTimes(gpuFrames);
 
   for (size_t i = 0; i < m_acquired.size(); ++i)
   {

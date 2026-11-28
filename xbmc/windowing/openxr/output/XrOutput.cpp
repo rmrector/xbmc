@@ -36,6 +36,7 @@ bool CXrOutput::Initialize()
   const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
   std::vector<std::string> optional = OptionalExtensions();
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
+  optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   for (const std::string& name : optional)
   {
     if (std::ranges::find(supported, name) != supported.end())
@@ -128,13 +129,31 @@ bool CXrOutput::CreateSession()
     return false;
   }
 
-  m_input = std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
+  const auto createOptionalSpace = [this](XrReferenceSpaceType type)
+  {
+    XrReferenceSpaceCreateInfo info = XrStruct<XrReferenceSpaceCreateInfo>(XR_TYPE_REFERENCE_SPACE_CREATE_INFO);
+    info.referenceSpaceType = type;
+    info.poseInReferenceSpace.orientation.w = 1.0f;
+    XrSpace space = XR_NULL_HANDLE;
+    return XR_SUCCEEDED(m_loader.CreateReferenceSpace(m_session->Get(), &info, &space))
+               ? space
+               : XR_NULL_HANDLE;
+  };
+  m_viewSpace = createOptionalSpace(XR_REFERENCE_SPACE_TYPE_VIEW);
+  if (IsExtensionEnabled(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME))
+    m_floorSpace = createOptionalSpace(XR_REFERENCE_SPACE_TYPE_LOCAL_FLOOR);
+  UpdateStageBounds();
+
+  m_input =std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
   m_input->Initialize(m_enabledExtensions);
   m_session->SetEventObserver(
       [this](const XrEventDataBuffer& event)
       {
         if (event.type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED && m_input)
           m_input->LogBindings();
+        else if (event.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING ||
+                 event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
+          UpdateStageBounds();
       });
 
   CLog::Log(LOGINFO, "OpenXR: session created");
@@ -177,6 +196,20 @@ XrDebugStats CXrOutput::GetDebugStats() const
   stats.guiWidth = gui.width;
   stats.guiHeight = gui.height;
   stats.layers = m_visibleLayers;
+
+  stats.space = m_spaceInfo;
+  stats.stage = m_stageInfo;
+  stats.headsetPpd = ComputeViewPixelsPerDegree(m_runtimeInfo.viewWidth, m_leftFov);
+
+  // The video layer sits at the screen distance; before it has an image the GUI layer stands in.
+  const XrPlacement placement = m_placement;
+  const EyeImages& video = m_layers[static_cast<size_t>(XrLayerKind::VIDEO)].eyes[0];
+  const bool showsVideo = video.width > 0;
+  const float layerDistance =
+      placement.screenDistance - (showsVideo ? 0.0f : placement.layerOffsets.gui);
+  stats.screenAngle = ComputeScreenAngleDegrees(placement.screenWidth, placement.screenDistance);
+  stats.layerPpd = ComputeQuadPixelsPerDegree(showsVideo ? video.width : gui.width,
+                                              placement.screenWidth, layerDistance);
   return stats;
 }
 
@@ -188,9 +221,12 @@ void CXrOutput::DestroySession()
   m_input.reset();
   for (auto& layer : m_layers)
     layer = Layer{};
-  if (m_space != XR_NULL_HANDLE)
-    m_loader.DestroySpace(m_space);
-  m_space = XR_NULL_HANDLE;
+  for (XrSpace* space : {&m_space, &m_viewSpace, &m_floorSpace})
+  {
+    if (*space != XR_NULL_HANDLE)
+      m_loader.DestroySpace(*space);
+    *space = XR_NULL_HANDLE;
+  }
   m_session.reset();
 }
 
@@ -217,6 +253,8 @@ void CXrOutput::ReleaseSessionChildren()
     layer = Layer{};
   }
   m_space = XR_NULL_HANDLE;
+  m_viewSpace = XR_NULL_HANDLE;
+  m_floorSpace = XR_NULL_HANDLE;
 }
 
 void CXrOutput::ProcessEvents()
@@ -378,6 +416,49 @@ void CXrOutput::UpdateEyeSeparation(XrTime displayTime)
   const float halfIpd = ComputeHalfIpd(views);
   if (halfIpd > 0.0f)
     m_halfIpd = halfIpd;
+  m_leftFov = views[0].fov;
+}
+
+void CXrOutput::UpdateSpaceInfo(XrTime displayTime)
+{
+  XrSpaceInfo info;
+
+  XrSpaceLocation head = XrStruct<XrSpaceLocation>(XR_TYPE_SPACE_LOCATION);
+  if (m_viewSpace != XR_NULL_HANDLE &&
+      XR_SUCCEEDED(m_loader.LocateSpace(m_viewSpace, m_space, displayTime, &head)))
+  {
+    info.positionTracking = ClassifyTracking(head.locationFlags, XR_SPACE_LOCATION_POSITION_VALID_BIT,
+                                             XR_SPACE_LOCATION_POSITION_TRACKED_BIT);
+    info.rotationTracking =
+        ClassifyTracking(head.locationFlags, XR_SPACE_LOCATION_ORIENTATION_VALID_BIT,
+                         XR_SPACE_LOCATION_ORIENTATION_TRACKED_BIT);
+    info.headKnown = info.positionTracking != XrTracking::NONE;
+    info.headPosition = head.pose.position;
+    info.headYaw = ComputeYawDegrees(head.pose.orientation);
+  }
+
+  // The floor space's origin is on the floor below the LOCAL origin.
+  XrSpaceLocation floor = XrStruct<XrSpaceLocation>(XR_TYPE_SPACE_LOCATION);
+  if (m_floorSpace != XR_NULL_HANDLE &&
+      XR_SUCCEEDED(m_loader.LocateSpace(m_floorSpace, m_space, displayTime, &floor)) &&
+      (floor.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT))
+  {
+    info.floorKnown = true;
+    info.originAboveFloor = -floor.pose.position.y;
+  }
+
+  m_spaceInfo = info;
+}
+
+void CXrOutput::UpdateStageBounds()
+{
+  if (!m_session || !m_session->IsCreated())
+    return;
+
+  XrExtent2Df extent{};
+  const XrResult result = m_loader.GetReferenceSpaceBoundsRect(
+      m_session->Get(), XR_REFERENCE_SPACE_TYPE_STAGE, &extent);
+  m_stageInfo = ClassifyStageBounds(result, extent);
 }
 
 bool CXrOutput::IsTracked(XrSpace space, XrTime time)
@@ -408,6 +489,7 @@ void CXrOutput::SubmitFrame()
       [&](const XrFrameState& frameState, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
         UpdateEyeSeparation(frameState.predictedDisplayTime);
+        UpdateSpaceInfo(frameState.predictedDisplayTime);
 
         const XrPlacement placement = m_placement;
         int visibleLayers = 0;

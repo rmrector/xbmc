@@ -22,7 +22,10 @@
 
 #if defined(TARGET_WINDOWS)
 #include <windows.h>
-#elif !defined(TARGET_ANDROID)
+#else
+#include <sys/utsname.h>
+#endif
+#if !defined(TARGET_WINDOWS) && !defined(TARGET_ANDROID)
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
@@ -54,20 +57,41 @@ fs::path ActiveRuntimeJson()
     return value;
   return {};
 #else
+  // The loader's order: user config, XDG_CONFIG_DIRS, /etc; the architecture's file first.
+  std::vector<fs::path> directories;
+  const char* config = std::getenv("XDG_CONFIG_HOME");
+  const char* home = std::getenv("HOME");
+  if (config && *config)
+    directories.emplace_back(config);
+  else if (home && *home)
+    directories.emplace_back(fs::path(home) / ".config");
+
+  const char* dirs = std::getenv("XDG_CONFIG_DIRS");
+  std::stringstream list(dirs && *dirs ? dirs : "/etc/xdg");
+  for (std::string entry; std::getline(list, entry, ':');)
+  {
+    if (!entry.empty())
+      directories.emplace_back(entry);
+  }
+  directories.emplace_back("/etc");
+
+  utsname name{};
+  const std::string arch = uname(&name) == 0 ? name.machine : std::string();
+
   std::error_code ec;
-  if (const char* config = std::getenv("XDG_CONFIG_HOME"))
+  for (const auto& directory : directories)
   {
-    const fs::path path = fs::path(config) / "openxr/1/active_runtime.json";
+    if (!arch.empty())
+    {
+      const fs::path path = directory / "openxr/1" / ("active_runtime." + arch + ".json");
+      if (fs::exists(path, ec))
+        return path;
+    }
+    const fs::path path = directory / "openxr/1/active_runtime.json";
     if (fs::exists(path, ec))
       return path;
   }
-  if (const char* home = std::getenv("HOME"))
-  {
-    const fs::path path = fs::path(home) / ".config/openxr/1/active_runtime.json";
-    if (fs::exists(path, ec))
-      return path;
-  }
-  return "/etc/xdg/openxr/1/active_runtime.json";
+  return {};
 #endif
 }
 
@@ -75,19 +99,34 @@ fs::path RuntimeLibrary(const fs::path& json)
 {
   std::ifstream file(json);
   if (!file)
+  {
+    CLog::Log(LOGWARNING, "OpenXR: unable to read the runtime file {}", json.string());
     return {};
+  }
   std::stringstream text;
   text << file.rdbuf();
 
   CVariant data;
   if (!CJSONVariantParser::Parse(text.str(), data) || !data.isObject() ||
       !data.isMember("runtime") || !data["runtime"].isMember("library_path"))
+  {
+    CLog::Log(LOGWARNING, "OpenXR: no runtime library_path in {}", json.string());
     return {};
+  }
 
   fs::path library = data["runtime"]["library_path"].asString();
   if (library.is_relative())
-    library = json.parent_path() / library;
-  return library;
+  {
+    // A relative path is relative to the manifest itself, not to a symlink that points at it.
+    std::error_code ec;
+    const fs::path real = fs::canonical(json, ec);
+    library = (ec ? json : real).parent_path() / library;
+  }
+
+  // vrcmd sits beside the real library, which may be reached through a symlink.
+  std::error_code ec;
+  const fs::path real = fs::canonical(library, ec);
+  return ec ? library : real;
 }
 
 fs::path FindVrcmd()

@@ -58,6 +58,7 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
 
   if (m_core.IsAvailable())
   {
+    m_deviceResources->SetCommandListObserver(&m_gpuTimer);
     m_core.WaitForSessionRunning(m_xr);
     m_core.StartKeepAlive(m_xr);
   }
@@ -76,6 +77,9 @@ bool CWinSystemOpenXR::DestroyRenderSystem()
 
   m_core.SetGamepadActive(false);
   m_core.SetAvailable(false);
+  if (m_deviceResources)
+    m_deviceResources->SetCommandListObserver(nullptr);
+  m_gpuTimer.Release();
   return CWinSystemWin32DX::DestroyRenderSystem();
 }
 
@@ -104,6 +108,8 @@ bool CWinSystemOpenXR::BeginRender()
     return true;
 
   m_xrAttached = AttachLayer(XrLayerKind::GUI);
+  if (m_xrAttached)
+    m_gpuTimer.BeginFrame();
   return true;
 }
 
@@ -209,8 +215,13 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
                           { return BeginOverlay(kind, width, height); });
     m_deviceResources->FinishCommandList();
     m_deviceResources->DetachExternalBackBuffer();
+    m_gpuTimer.EndFrame();
     m_xrAttached = false;
   }
+
+  std::vector<float> gpuFrames;
+  m_gpuTimer.TakeFinished(gpuFrames);
+  m_core.AddGpuTimes(gpuFrames);
 
   for (size_t i = 0; i < m_targets.size(); ++i)
   {

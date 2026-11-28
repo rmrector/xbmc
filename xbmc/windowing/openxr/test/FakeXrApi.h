@@ -221,6 +221,12 @@ public:
     *count = 0;
     return XR_SUCCESS;
   }
+  XrResult GetReferenceSpaceBoundsRect(XrSession, XrReferenceSpaceType, XrExtent2Df* bounds) override
+  {
+    calls.emplace_back("GetReferenceSpaceBoundsRect");
+    *bounds = {};
+    return XR_SPACE_BOUNDS_UNAVAILABLE;
+  }
   PFN_xrVoidFunction GetProcAddress(XrInstance, const char*) const override { return nullptr; }
 
   XrResult StringToPath(XrInstance, const char* name, XrPath* path) override

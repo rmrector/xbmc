@@ -121,6 +121,14 @@ std::unique_lock<std::mutex> CXrBackendCore::OnPresent()
   return lock;
 }
 
+void CXrBackendCore::AddGpuTimes(const std::vector<float>& frameMs)
+{
+  const auto now = std::chrono::steady_clock::now().time_since_epoch();
+  const int64_t nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now).count();
+  for (const float ms : frameMs)
+    m_gpu.Add(nowNs, ms);
+}
+
 void CXrBackendCore::SetGamepadActive(bool active)
 {
   if (m_gamepadActive == active)
@@ -225,7 +233,9 @@ XrDebugStats CXrBackendCore::CollectDebugStats(const CXrOutput& output) const
   stats.missedFrames = m_frameTimer->GetMissedFrames();
 
   const auto now = std::chrono::steady_clock::now().time_since_epoch();
-  stats.render = m_render.Get(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
+  const int64_t nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now).count();
+  stats.render = m_render.Get(nowNs);
+  stats.gpu = m_gpu.Get(nowNs);
   if (const auto cpuInfo = CServiceBroker::GetCPUInfo())
     stats.cpuPercent = cpuInfo->GetUsedPercentage();
   return stats;

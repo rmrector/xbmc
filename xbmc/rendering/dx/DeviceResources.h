@@ -33,6 +33,13 @@ namespace DX
     virtual void OnDXDeviceRestored() = 0;
   };
 
+  // Told about every command list executed on the immediate context, e.g. to time the GPU.
+  interface ICommandListObserver
+  {
+    virtual void BeforeExecute(ID3D11DeviceContext* immediateContext) = 0;
+    virtual void AfterExecute(ID3D11DeviceContext* immediateContext) = 0;
+  };
+
   // Controls all the DirectX device resources.
   class DeviceResources
   {
@@ -120,6 +127,8 @@ namespace DX
     void Unregister(ID3DResource *resource);
 
     void FinishCommandList(bool bExecute = true) const;
+    // The observer must stay valid until it is removed with nullptr.
+    void SetCommandListObserver(ICommandListObserver* observer) { m_commandListObserver = observer; }
     void ClearDepthStencil() const;
     void ClearRenderTarget(ID3D11RenderTargetView* pRTView, float color[4]) const;
     void RegisterDeviceNotify(IDeviceNotify* deviceNotify);
@@ -203,6 +212,7 @@ namespace DX
     float m_effectiveDpi;
     // The IDeviceNotify can be held directly as it owns the DeviceResources.
     IDeviceNotify* m_deviceNotify;
+    ICommandListObserver* m_commandListObserver{nullptr};
 
     // scritical section
     Concurrency::critical_section m_criticalSection;

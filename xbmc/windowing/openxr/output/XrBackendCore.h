@@ -90,6 +90,9 @@ public:
    * \param begin Binds the target of an overlay's layer, as the window system does for its own.
    */
   void RenderOverlays(const CXrOutput& output, const XrBeginOverlay& begin);
+  //! Adds the GPU time of finished frames, in milliseconds. Call while holding the lock OnPresent()
+  //! returned.
+  void AddGpuTimes(const std::vector<float>& frameMs);
   //! True when an overlay is drawn on the layer.
   bool HasOverlay(XrLayerKind kind) const { return m_overlays.HasOverlay(kind); }
   //! True while the overlay on the layer has an image to show.
@@ -112,6 +115,8 @@ private:
   std::chrono::steady_clock::time_point m_frameBegin{std::chrono::steady_clock::now()};
   //! Frames Kodi rendered and how long each took; guarded by m_mutex.
   CXrRateMeter m_render;
+  //! Frames whose GPU time was measured and how long the GPU took; guarded by m_mutex.
+  CXrRateMeter m_gpu;
   CXrOverlayManager m_overlays;
   std::thread m_keepAlive;
   std::atomic<bool> m_stopKeepAlive{false};

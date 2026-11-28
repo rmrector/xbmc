@@ -9,12 +9,14 @@
 #pragma once
 
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
+#include "windowing/openxr/graphics/d3d11/XrD3D11GpuTimer.h"
 #include "windowing/openxr/graphics/d3d11/XrD3D11Output.h"
 #include "windowing/openxr/output/XrBackendCore.h"
 #include "windowing/windows/WinSystemWin32DX.h"
 
 #include <array>
 #include <memory>
+#include <vector>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -66,6 +68,7 @@ private:
 
   CXrD3D11Output m_xr;
   CXrBackendCore m_core;
+  CXrD3D11GpuTimer m_gpuTimer;
   LUID m_adapterLuid{};
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};

@@ -181,6 +181,8 @@ bool CXrApiLoader::BindInstance(XrInstance instance)
          Resolve(get, instance, "xrDestroySpace", m_fn.destroySpace) &&
          Resolve(get, instance, "xrLocateSpace", m_fn.locateSpace) &&
          Resolve(get, instance, "xrLocateViews", m_fn.locateViews) &&
+         Resolve(get, instance, "xrGetReferenceSpaceBoundsRect",
+                 m_fn.getReferenceSpaceBoundsRect) &&
          Resolve(get, instance, "xrStringToPath", m_fn.stringToPath) &&
          Resolve(get, instance, "xrPathToString", m_fn.pathToString) &&
          Resolve(get, instance, "xrCreateActionSet", m_fn.createActionSet) &&
@@ -375,6 +377,13 @@ XrResult CXrApiLoader::LocateViews(XrSession session,
                                    XrView* views)
 {
   return m_fn.locateViews(session, locateInfo, viewState, capacity, count, views);
+}
+
+XrResult CXrApiLoader::GetReferenceSpaceBoundsRect(XrSession session,
+                                                   XrReferenceSpaceType type,
+                                                   XrExtent2Df* bounds)
+{
+  return m_fn.getReferenceSpaceBoundsRect(session, type, bounds);
 }
 
 XrResult CXrApiLoader::StringToPath(XrInstance instance, const char* name, XrPath* path)

@@ -103,6 +103,9 @@ public:
                        uint32_t capacity,
                        uint32_t* count,
                        XrView* views) override;
+  XrResult GetReferenceSpaceBoundsRect(XrSession session,
+                                       XrReferenceSpaceType type,
+                                       XrExtent2Df* bounds) override;
   XrResult StringToPath(XrInstance instance, const char* name, XrPath* path) override;
   XrResult PathToString(XrInstance instance,
                         XrPath path,
@@ -176,6 +179,7 @@ private:
     PFN_xrDestroySpace destroySpace{nullptr};
     PFN_xrLocateSpace locateSpace{nullptr};
     PFN_xrLocateViews locateViews{nullptr};
+    PFN_xrGetReferenceSpaceBoundsRect getReferenceSpaceBoundsRect{nullptr};
     PFN_xrStringToPath stringToPath{nullptr};
     PFN_xrPathToString pathToString{nullptr};
     PFN_xrCreateActionSet createActionSet{nullptr};

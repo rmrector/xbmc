@@ -8,14 +8,20 @@
 
 #pragma once
 
+// clang-format off
+// Defines XR_USE_PLATFORM_XLIB, so it must be the first include that reaches openxr_platform.h.
+#include "windowing/openxr/graphics/gl/XrGLXBinding.h"
+// clang-format on
+
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/X11/WinSystemX11GLContext.h"
+#include "windowing/openxr/graphics/gl/XrGLGpuTimer.h"
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
-#include "windowing/openxr/graphics/gl/XrGLXBinding.h"
 #include "windowing/openxr/output/XrBackendCore.h"
 
 #include <array>
 #include <memory>
+#include <vector>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -70,6 +76,7 @@ private:
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GL};
   CXrGLXSessionBinding m_sessionBinding;
   CXrBackendCore m_core;
+  CXrGLGpuTimer m_gpuTimer;
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   //! True when this frame renders into the images of the headset session.

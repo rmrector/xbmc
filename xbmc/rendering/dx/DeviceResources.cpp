@@ -912,7 +912,13 @@ void DX::DeviceResources::FinishCommandList(bool bExecute) const
   }
 
   if (bExecute)
+  {
+    if (m_commandListObserver)
+      m_commandListObserver->BeforeExecute(m_d3dContext.Get());
     m_d3dContext->ExecuteCommandList(pCommandList.Get(), false);
+    if (m_commandListObserver)
+      m_commandListObserver->AfterExecute(m_d3dContext.Get());
+  }
 }
 
 // This method is called in the event handler for the SizeChanged event.

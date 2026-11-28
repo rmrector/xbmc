@@ -88,6 +88,9 @@ public:
                                uint32_t capacity,
                                uint32_t* count,
                                XrView* views) = 0;
+  virtual XrResult GetReferenceSpaceBoundsRect(XrSession session,
+                                               XrReferenceSpaceType type,
+                                               XrExtent2Df* bounds) = 0;
 
   virtual XrResult StringToPath(XrInstance instance, const char* name, XrPath* path) = 0;
   virtual XrResult PathToString(XrInstance instance,

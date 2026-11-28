@@ -18,6 +18,7 @@
 #include "windowing/openxr/output/XrDisparity.h"
 #include "windowing/openxr/output/XrPlacement.h"
 #include "windowing/openxr/output/XrQuadLayout.h"
+#include "windowing/openxr/output/XrSpaceMetrics.h"
 #include "windowing/openxr/overlays/XrOverlay.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 
@@ -179,6 +180,8 @@ private:
   bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
   void ReleaseSessionChildren();
   void UpdateEyeSeparation(XrTime displayTime);
+  void UpdateSpaceInfo(XrTime displayTime);
+  void UpdateStageBounds();
   //! True when the space has a valid position and orientation in m_space at \p time.
   bool IsTracked(XrSpace space, XrTime time);
   void PublishFrame(const XrFrameTiming& timing);
@@ -196,6 +199,9 @@ private:
   InputCallback m_inputCallback;
   bool m_inputDelivered{false};
   XrSpace m_space{XR_NULL_HANDLE};
+  //! Only used to read the head and the floor; null when the runtime has no such space.
+  XrSpace m_viewSpace{XR_NULL_HANDLE};
+  XrSpace m_floorSpace{XR_NULL_HANDLE};
   XrRuntimeInfo m_runtimeInfo;
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   std::array<XrPlaceFn, XR_LAYER_COUNT> m_placers{};
@@ -204,6 +210,9 @@ private:
   FrameCallback m_frameCallback;
   //! Written by whichever thread submits a frame, read while rendering.
   std::atomic<float> m_halfIpd{0.032f};
+  std::atomic<XrFovf> m_leftFov{XrFovf{}};
+  std::atomic<XrSpaceInfo> m_spaceInfo{XrSpaceInfo{}};
+  std::atomic<XrStageInfo> m_stageInfo{XrStageInfo{}};
   std::atomic<XrPlacement> m_placement{XrPlacement{}};
   std::atomic<int> m_visibleLayers{0};
 };

@@ -12,6 +12,7 @@
 #include "guilib/GUITexture.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
+#include "windowing/openxr/output/XrDebugText.h"
 #include "windowing/openxr/overlays/stats/XrStatsPlacement.h"
 
 namespace KODI::WINDOWING::OPENXR
@@ -21,11 +22,21 @@ namespace
 {
 // The text is laid out by libass, which sizes the font from the height of the frame it is given,
 // not from the pixels the text ends up covering. It is given a full HD frame and the text takes
-// the top left SIZE of it: five lines of the debug font with its margins.
+// the top left SIZE of it: the lines of the debug font with its margins.
 constexpr XrExtent2Di FRAME{1920, 1080};
-constexpr XrExtent2Di SIZE{960, 324};
+constexpr int LINE_HEIGHT = 36;
+constexpr int PADDING = 32;
+constexpr XrExtent2Di SIZE{960, PADDING + LINE_HEIGHT * static_cast<int>(STATS_PANEL_LINE_COUNT)};
 
-//! Draws a thin frame around the panel.
+//! Draws the background and a thin frame around the panel.
+void DrawBackground()
+{
+  constexpr KODI::UTILS::COLOR::Color BACKGROUND_COLOR = 0x99000000;
+  CGUITexture::DrawQuad(
+      CRect(0.0f, 0.0f, static_cast<float>(SIZE.width), static_cast<float>(SIZE.height)),
+      BACKGROUND_COLOR);
+}
+
 void DrawBorder()
 {
   constexpr KODI::UTILS::COLOR::Color BORDER_COLOR = 0x66FFFFFF;
@@ -81,6 +92,7 @@ void CXrStatsOverlay::Draw(const XrOverlayFrame& frame)
   m_text.SetInfo(FormatStatsPanel(frame.stats()));
 
   CRect rect(0.0f, 0.0f, static_cast<float>(FRAME.width), static_cast<float>(FRAME.height));
+  DrawBackground();
   DrawBorder();
   m_text.Render(rect, rect, rect);
 }

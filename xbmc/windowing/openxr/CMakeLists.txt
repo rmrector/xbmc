@@ -16,11 +16,13 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDisparity.cpp
               output/XrOutput.cpp
               output/XrQuadLayout.cpp
+              output/XrSpaceMetrics.cpp
               overlays/XrOverlayManager.cpp
               overlays/stats/XrStatsOverlay.cpp
               overlays/stats/XrStatsPlacement.cpp
               timing/VideoSyncOpenXR.cpp
               timing/XrFrameClock.cpp
+              timing/XrGpuTimer.cpp
               timing/XrRateMeter.cpp
               graphics/gl/XrGraphicsBindingGL.cpp)
 
@@ -46,19 +48,23 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrOutput.h
               output/XrPlacement.h
               output/XrQuadLayout.h
+              output/XrSpaceMetrics.h
               overlays/XrOverlay.h
               overlays/XrOverlayManager.h
               overlays/stats/XrStatsOverlay.h
               overlays/stats/XrStatsPlacement.h
               timing/VideoSyncOpenXR.h
               timing/XrFrameClock.h
+              timing/XrGpuTimer.h
               timing/XrRateMeter.h)
 
   if(WIN32)
     list(APPEND SOURCES backends/win32/WinSystemOpenXR.cpp
+                        graphics/d3d11/XrD3D11GpuTimer.cpp
                         graphics/d3d11/XrD3D11Output.cpp
                         graphics/d3d11/XrGraphicsBindingD3D11.cpp)
     list(APPEND HEADERS backends/win32/WinSystemOpenXR.h
+                        graphics/d3d11/XrD3D11GpuTimer.h
                         graphics/d3d11/XrD3D11Output.h
                         graphics/d3d11/XrGraphicsBindingD3D11.h)
   endif()
@@ -81,9 +87,11 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
   endif()
 
   if(XR_GL_BACKEND)
-    list(APPEND SOURCES graphics/gl/XrGLOutput.cpp
+    list(APPEND SOURCES graphics/gl/XrGLGpuTimer.cpp
+                        graphics/gl/XrGLOutput.cpp
                         graphics/gl/XrGLTargets.cpp)
-    list(APPEND HEADERS graphics/gl/XrGLOutput.h
+    list(APPEND HEADERS graphics/gl/XrGLGpuTimer.h
+                        graphics/gl/XrGLOutput.h
                         graphics/gl/XrGLTargets.h)
   endif()
 
