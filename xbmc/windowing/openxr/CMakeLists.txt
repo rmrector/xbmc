@@ -14,6 +14,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDebugText.cpp
               output/XrDiagnostics.cpp
               output/XrDisparity.cpp
+              output/XrIdleFrameGate.cpp
               output/XrOutput.cpp
               output/XrQuadLayout.cpp
               output/XrSpaceMetrics.cpp
@@ -24,6 +25,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               timing/XrFrameClock.cpp
               timing/XrGpuTimer.cpp
               timing/XrRateMeter.cpp
+              timing/XrRefreshRate.cpp
               graphics/gl/XrGraphicsBindingGL.cpp)
 
   set(HEADERS core/IXrApi.h
@@ -45,6 +47,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDebugText.h
               output/XrDiagnostics.h
               output/XrDisparity.h
+              output/XrIdleFrameGate.h
               output/XrOutput.h
               output/XrPlacement.h
               output/XrQuadLayout.h
@@ -56,7 +59,8 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               timing/VideoSyncOpenXR.h
               timing/XrFrameClock.h
               timing/XrGpuTimer.h
-              timing/XrRateMeter.h)
+              timing/XrRateMeter.h
+              timing/XrRefreshRate.h)
 
   if(WIN32)
     list(APPEND SOURCES backends/win32/WinSystemOpenXR.cpp

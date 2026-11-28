@@ -11,12 +11,18 @@
 #include "ServiceBroker.h"
 #include "application/ApplicationComponents.h"
 #include "application/ApplicationPlayer.h"
+#include "cores/IPlayer.h"
+#include "cores/VideoPlayer/Interface/StreamInfo.h"
 #include "messaging/ApplicationMessenger.h"
+#include "guilib/GUIComponent.h"
+#include "guilib/GUIWindowManager.h"
 #include "peripherals/Peripherals.h"
 #include "settings/Settings.h"
 #include "settings/SettingsComponent.h"
 #include "utils/CPUInfo.h"
 #include "utils/log.h"
+#include "windowing/GraphicContext.h"
+#include "windowing/WinSystem.h"
 #include "windowing/openxr/core/XrSteamVr.h"
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #include "windowing/openxr/output/XrDebugText.h"
@@ -108,17 +114,47 @@ void CXrBackendCore::OnFrameBegin()
   m_frameBegin = std::chrono::steady_clock::now();
 }
 
-std::unique_lock<std::mutex> CXrBackendCore::OnPresent()
+std::unique_lock<std::mutex> CXrBackendCore::OnPresent(bool drawn)
 {
   std::unique_lock lock(m_mutex);
   m_frameInProgress = false;
   m_lastPresent = std::chrono::steady_clock::now();
 
-  using FloatMs = std::chrono::duration<float, std::milli>;
-  m_render.Add(std::chrono::duration_cast<std::chrono::nanoseconds>(m_lastPresent.time_since_epoch())
-                   .count(),
-               std::chrono::duration_cast<FloatMs>(m_lastPresent - m_frameBegin).count());
+  if (drawn)
+  {
+    m_idleGate.OnDrawn(m_lastPresent);
+
+    using FloatMs = std::chrono::duration<float, std::milli>;
+    m_render.Add(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(m_lastPresent.time_since_epoch())
+            .count(),
+        std::chrono::duration_cast<FloatMs>(m_lastPresent - m_frameBegin).count());
+  }
   return lock;
+}
+
+bool CXrBackendCore::KeepsLastFrame(const CXrOutput& output) const
+{
+  return m_available && output.IsRunning();
+}
+
+bool CXrBackendCore::CanPresentUnchanged(const CXrOutput& output)
+{
+  if (!KeepsLastFrame(output))
+  {
+    m_idleGate.Invalidate();
+    return false;
+  }
+
+  const auto gui = CServiceBroker::GetGUI();
+  if (!gui)
+    return false;
+
+  XrFrameDemand demand;
+  demand.guiDirty = gui->GetWindowManager().HasDirtyRegions();
+  demand.videoFrameDue = CServiceBroker::GetWinSystem()->GetGfxContext().VideoFrameDue();
+  demand.overlayDue = m_overlays.NeedsFrame();
+  return m_idleGate.ShouldSkip(demand, std::chrono::steady_clock::now());
 }
 
 void CXrBackendCore::AddGpuTimes(const std::vector<float>& frameMs)
@@ -189,6 +225,39 @@ void CXrBackendCore::UpdateAutoPause(const CXrOutput& output)
   }
 }
 
+void CXrBackendCore::UpdateRefreshRate(CXrOutput& output)
+{
+  const std::vector<float>& rates = output.GetSupportedRefreshRates();
+  if (rates.empty() || !output.IsRunning())
+    return;
+
+  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
+  const auto appPlayer = CServiceBroker::GetAppComponents().GetComponent<CApplicationPlayer>();
+  if (!settingsComponent || !appPlayer)
+    return;
+
+  const int adjust =
+      settingsComponent->GetSettings()->GetInt(CSettings::SETTING_VIDEOPLAYER_ADJUSTREFRESHRATE);
+
+  // A new rate is chosen for video shown full screen; leaving full screen keeps it until the
+  // video stops.
+  const bool playing = appPlayer->IsPlayingVideo();
+  float contentFps = 0.0f;
+  if (adjust != ADJUST_REFRESHRATE_OFF && playing &&
+      CServiceBroker::GetWinSystem()->GetGfxContext().IsFullScreenVideo())
+  {
+    VideoStreamInfo info;
+    appPlayer->GetVideoStreamInfo(CURRENT_STREAM, info);
+    if (info.fpsScale > 0)
+      contentFps = static_cast<float>(info.fpsRate) / static_cast<float>(info.fpsScale);
+  }
+
+  const auto request =
+      m_refreshRate.Update(contentFps, !playing && adjust != ADJUST_REFRESHRATE_ON_START, rates);
+  if (request)
+    output.RequestRefreshRate(*request);
+}
+
 void CXrBackendCore::UpdateDashboard(const CXrOutput& output)
 {
   if (!STEAMVR::IsSteamVrRuntime(output.GetRuntimeName()))
@@ -213,7 +282,11 @@ bool CXrBackendCore::TryRecover(const std::function<bool()>& recover)
   const bool recovered = recover();
   m_recovery.OnAttempt(now, recovered);
   if (recovered)
+  {
     m_recovery.Reset();
+    m_idleGate.Invalidate();
+    m_refreshRate.Reset();
+  }
   else if (m_recovery.GaveUp())
     CLog::Log(LOGERROR, "OpenXR: unable to restore the session, using the desktop window");
   return recovered;

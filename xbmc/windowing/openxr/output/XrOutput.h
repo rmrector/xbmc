@@ -129,6 +129,11 @@ public:
   //! Drains session events and submits a frame without touching input.
   void KeepAlive();
 
+  //! Display rates in Hz the headset offers; empty without XR_FB_display_refresh_rate.
+  const std::vector<float>& GetSupportedRefreshRates() const { return m_refreshRates; }
+  //! Asks for a display rate, 0 for the runtime's default. False when the runtime refuses.
+  bool RequestRefreshRate(float hz);
+
 protected:
   CXrOutput() = default;
 
@@ -185,6 +190,10 @@ private:
   //! True when the space has a valid position and orientation in m_space at \p time.
   bool IsTracked(XrSpace space, XrTime time);
   void PublishFrame(const XrFrameTiming& timing);
+  void QueryRefreshRates();
+
+  PFN_xrRequestDisplayRefreshRateFB m_requestRefreshRate{nullptr};
+  std::vector<float> m_refreshRates;
 
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
 #if defined(TARGET_ANDROID)

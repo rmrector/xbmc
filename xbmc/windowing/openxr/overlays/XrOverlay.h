@@ -70,8 +70,8 @@ public:
 
   //! When false the overlay is left out of the frame and Release() is called.
   virtual bool IsEnabled() const = 0;
-  //! True when a redraw is due; at most once per interval.
-  virtual bool IsDue() = 0;
+  //! True when a redraw is due; drawing starts the next interval.
+  virtual bool IsDue() const = 0;
   //! Draws the overlay into its freshly cleared target, in the rectangle of Size().
   virtual void Draw(const XrOverlayFrame& frame) = 0;
   //! Frees what the overlay holds while it is not shown.

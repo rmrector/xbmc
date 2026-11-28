@@ -71,19 +71,15 @@ bool CXrStatsOverlay::IsEnabled() const
          settingsComponent->GetSettings()->GetBool(CSettings::SETTING_VIDEOSCREEN_XRSTATS);
 }
 
-bool CXrStatsOverlay::IsDue()
+bool CXrStatsOverlay::IsDue() const
 {
   using namespace std::chrono_literals;
-  const auto now = std::chrono::steady_clock::now();
-  if (now - m_lastDraw < 250ms)
-    return false;
-
-  m_lastDraw = now;
-  return true;
+  return std::chrono::steady_clock::now() - m_lastDraw >= 250ms;
 }
 
 void CXrStatsOverlay::Draw(const XrOverlayFrame& frame)
 {
+  m_lastDraw = std::chrono::steady_clock::now();
   if (!m_initialized)
   {
     m_text.Initialize();

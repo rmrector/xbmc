@@ -32,6 +32,9 @@ public:
   //! Redraws the overlays that are enabled and due, and releases those that are not enabled.
   void Render(const XrBeginOverlay& begin, const XrOverlayFrame& frame);
 
+  //! True when Render() would draw or release an overlay.
+  bool NeedsFrame() const;
+
   //! True when an overlay is drawn on the layer.
   bool HasOverlay(XrLayerKind kind) const;
   //! True while the overlay on the layer has drawn an image that is to be shown.

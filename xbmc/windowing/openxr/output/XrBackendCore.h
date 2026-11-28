@@ -10,10 +10,12 @@
 
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/openxr/core/XrLifecycle.h"
+#include "windowing/openxr/output/XrIdleFrameGate.h"
 #include "windowing/openxr/output/XrOutput.h"
 #include "windowing/openxr/overlays/XrOverlayManager.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 #include "windowing/openxr/timing/XrRateMeter.h"
+#include "windowing/openxr/timing/XrRefreshRate.h"
 
 #include <atomic>
 #include <chrono>
@@ -58,8 +60,20 @@ public:
 
   //! A frame starts rendering.
   void OnFrameBegin();
-  //! A frame is presented; the lock keeps the keep-alive thread off the output until released.
-  std::unique_lock<std::mutex> OnPresent();
+  /*!
+   * \brief A frame is presented; the lock keeps the keep-alive thread off the output until released.
+   * \param drawn True when the frame was drawn into the images of the headset, false when the
+   *              last images are shown again.
+   */
+  std::unique_lock<std::mutex> OnPresent(bool drawn);
+
+  /*!
+   * \brief True when nothing the layers show has changed, so the frame is presented again
+   *        without drawing it. Render thread only.
+   */
+  bool CanPresentUnchanged(const CXrOutput& output);
+  //! True while the layers keep their images from one frame to the next.
+  bool KeepsLastFrame(const CXrOutput& output) const;
 
   //! Adds the virtual gamepad while a session runs and removes it afterwards.
   void SetGamepadActive(bool active);
@@ -67,6 +81,8 @@ public:
   void UpdatePlacement(CXrOutput& output);
   //! Pauses video while the headset is not worn and resumes it afterwards.
   void UpdateAutoPause(const CXrOutput& output);
+  //! Matches the headset's display rate to the video shown full screen, as the setting allows.
+  void UpdateRefreshRate(CXrOutput& output);
   //! Closes SteamVR's dashboard a few times once the session is visible. Also called by the
   //! keep-alive thread, because the render thread can be busy for seconds at startup.
   void UpdateDashboard(const CXrOutput& output);
@@ -108,6 +124,10 @@ private:
   std::mutex m_dashboardMutex;
   CXrDashboardCloser m_dashboard;
   CXrRecoveryPolicy m_recovery;
+  //! Render thread only.
+  CXrRefreshRatePolicy m_refreshRate;
+  //! Render thread only.
+  CXrIdleFrameGate m_idleGate;
   //! Guards the output, m_frameInProgress and m_lastPresent against the keep-alive thread.
   std::mutex m_mutex;
   bool m_frameInProgress{false};

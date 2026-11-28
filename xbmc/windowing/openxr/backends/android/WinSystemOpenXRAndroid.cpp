@@ -213,9 +213,9 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
     return;
   }
 
-  const auto lock = m_core.OnPresent();
-
   const bool wasAttached = m_xrAttached;
+  const auto lock = m_core.OnPresent(rendered && wasAttached);
+
   if (wasAttached)
   {
     m_core.RenderOverlays(m_xr, [this](XrLayerKind kind, int& width, int& height)
@@ -252,6 +252,7 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
   m_core.SetGamepadActive(m_xr.IsRunning());
   m_core.UpdatePlacement(m_xr);
   m_core.UpdateAutoPause(m_xr);
+  m_core.UpdateRefreshRate(m_xr);
 
   // The GUI is rendered once per eye while the headset shows it; the window needs one pass.
   CGraphicContext& gfx = GetGfxContext();
@@ -264,6 +265,20 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
     m_xr.SubmitFrame();
   else
     CWinSystemAndroidGLESContext::PresentRenderImpl(rendered);
+}
+
+bool CWinSystemOpenXRAndroid::KeepsLastFrame()
+{
+  return m_core.KeepsLastFrame(m_xr);
+}
+
+bool CWinSystemOpenXRAndroid::PresentUnchangedFrame()
+{
+  if (!m_core.CanPresentUnchanged(m_xr))
+    return false;
+
+  PresentRenderImpl(false);
+  return true;
 }
 
 bool CWinSystemOpenXRAndroid::BeginOverlay(XrLayerKind kind, int& width, int& height)

@@ -44,6 +44,8 @@ public:
   float GetSeparateEyesShift(float factor) override;
   //! The images of a swapchain come back in no fixed order, so nothing of an earlier frame is kept.
   int GetBufferAge() override;
+  bool KeepsLastFrame() override;
+  bool PresentUnchangedFrame() override;
 
   std::unique_ptr<CVideoSync> GetVideoSync(CVideoReferenceClock* clock) override;
   float GetDisplayLatency() override;

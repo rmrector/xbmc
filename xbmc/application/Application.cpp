@@ -920,6 +920,17 @@ void CApplication::Render()
     appPower->ResetScreenSaver();
   }
 
+  if (CServiceBroker::GetWinSystem()->PresentUnchangedFrame())
+  {
+    // the caches are reset after every frame, drawn or not
+    CGUIInfoManager& infoMgr = CServiceBroker::GetGUI()->GetInfoManager();
+    infoMgr.ResetCache();
+    infoMgr.GetInfoProviders().GetGUIControlsInfoProvider().ResetContainerMovingCache();
+    CServiceBroker::GetWinSystem()->GetGfxContext().ResetVideoFrameDue();
+    CTimeUtils::UpdateFrameTime(false);
+    return;
+  }
+
   if (!CServiceBroker::GetRenderSystem()->BeginRender())
     return;
 
@@ -990,6 +1001,7 @@ void CApplication::Render()
     infoMgr.GetInfoProviders().GetSystemInfoProvider().UpdateFPS();
   }
 
+  CServiceBroker::GetWinSystem()->GetGfxContext().ResetVideoFrameDue();
   CServiceBroker::GetWinSystem()->GetGfxContext().Flip(hasRendered,
                                                        appPlayer->IsRenderingVideoLayer());
 

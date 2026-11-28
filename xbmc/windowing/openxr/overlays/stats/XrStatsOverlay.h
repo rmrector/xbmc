@@ -25,7 +25,7 @@ public:
   XrExtent2Di Size() const override;
 
   bool IsEnabled() const override;
-  bool IsDue() override;
+  bool IsDue() const override;
   void Draw(const XrOverlayFrame& frame) override;
   void Release() override;
 

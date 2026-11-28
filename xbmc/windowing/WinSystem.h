@@ -319,6 +319,18 @@ public:
    */
   virtual float GetDisplayRefreshRate() { return 0.0f; }
 
+  /*!
+   * \brief True when the targets keep the last picture from one frame to the next, so video
+   *        drawn in the GUI pass only needs a redraw when a new picture is due.
+   */
+  virtual bool KeepsLastFrame() { return false; }
+
+  /*!
+   * \brief Presents the last picture again, without drawing, when nothing it shows has changed.
+   * \return False when the frame has to be drawn; nothing was presented then.
+   */
+  virtual bool PresentUnchangedFrame() { return false; }
+
   // True when GUI is rendered to an FBO that is then color-transformed
   // (sRGB -> PQ/HLG) and composited against HDR video in that non-linear
   // space. Alpha blending assumes linear light; blending non-linear values

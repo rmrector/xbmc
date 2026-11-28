@@ -31,7 +31,7 @@ public:
   XrPlaceFn Placer() const override { return nullptr; }
   XrExtent2Di Size() const override { return m_log.size; }
   bool IsEnabled() const override { return m_log.enabled; }
-  bool IsDue() override { return m_log.due; }
+  bool IsDue() const override { return m_log.due; }
   void Draw(const XrOverlayFrame&) override { ++m_log.draws; }
   void Release() override { ++m_log.releases; }
 
@@ -142,6 +142,35 @@ TEST(TestXrOverlayManager, ReenabledOverlayDrawsAgain)
 
   EXPECT_EQ(f.log.draws, 2);
   EXPECT_TRUE(f.manager.IsActive(XrLayerKind::STATS_PANEL));
+}
+
+TEST(TestXrOverlayManager, NeedsAFrameWhileAnEnabledOverlayIsDue)
+{
+  Fixture f;
+
+  EXPECT_TRUE(f.manager.NeedsFrame());
+  f.log.due = false;
+  EXPECT_FALSE(f.manager.NeedsFrame());
+}
+
+TEST(TestXrOverlayManager, NeedsAFrameToReleaseAnOverlayThatWasDisabled)
+{
+  Fixture f;
+  f.Render();
+  f.log.due = false;
+  f.log.enabled = false;
+
+  EXPECT_TRUE(f.manager.NeedsFrame());
+  f.Render();
+  EXPECT_FALSE(f.manager.NeedsFrame());
+}
+
+TEST(TestXrOverlayManager, DisabledOverlayThatNeverDrewNeedsNoFrame)
+{
+  Fixture f;
+  f.log.enabled = false;
+
+  EXPECT_FALSE(f.manager.NeedsFrame());
 }
 
 TEST(TestXrOverlayManager, KnowsWhichLayersHaveAnOverlay)

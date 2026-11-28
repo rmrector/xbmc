@@ -332,6 +332,9 @@ void CRenderManager::FrameMove()
       m_presentevent.notifyAll();
     }
 
+    if (m_presentstep == PRESENT_FRAME || m_presentstep == PRESENT_FRAME2 || m_renderDebug)
+      CServiceBroker::GetWinSystem()->GetGfxContext().SetVideoFrameDue();
+
     // release all previous
     for (std::deque<int>::iterator it = m_discard.begin(); it != m_discard.end(); )
     {

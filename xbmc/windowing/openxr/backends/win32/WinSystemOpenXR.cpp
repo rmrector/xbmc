@@ -206,9 +206,9 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
     return;
   }
 
-  const auto lock = m_core.OnPresent();
-
   const bool wasAttached = m_xrAttached;
+  const auto lock = m_core.OnPresent(rendered && wasAttached);
+
   if (wasAttached)
   {
     m_core.RenderOverlays(m_xr, [this](XrLayerKind kind, int& width, int& height)
@@ -248,6 +248,7 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   m_core.SetGamepadActive(m_xr.IsRunning());
   m_core.UpdatePlacement(m_xr);
   m_core.UpdateAutoPause(m_xr);
+  m_core.UpdateRefreshRate(m_xr);
   m_core.UpdateDashboard(m_xr);
 
   // The GUI is rendered once per eye while the headset shows it; the desktop window needs one pass.
@@ -273,6 +274,20 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   {
     CWinSystemWin32DX::PresentRenderImpl(rendered);
   }
+}
+
+bool CWinSystemOpenXR::KeepsLastFrame()
+{
+  return m_core.KeepsLastFrame(m_xr);
+}
+
+bool CWinSystemOpenXR::PresentUnchangedFrame()
+{
+  if (!m_core.CanPresentUnchanged(m_xr))
+    return false;
+
+  PresentRenderImpl(false);
+  return true;
 }
 
 bool CWinSystemOpenXR::BeginOverlay(XrLayerKind kind, int& width, int& height)

@@ -11,13 +11,15 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               input/TestXrInputBindings.cpp
               output/TestXrDebugText.cpp
               output/TestXrDisparity.cpp
+              output/TestXrIdleFrameGate.cpp
               output/TestXrQuadLayout.cpp
               output/TestXrSpaceMetrics.cpp
               overlays/TestXrOverlayManager.cpp
               overlays/stats/TestXrStatsPlacement.cpp
               timing/TestXrFrameClock.cpp
               timing/TestXrGpuTimer.cpp
-              timing/TestXrRateMeter.cpp)
+              timing/TestXrRateMeter.cpp
+              timing/TestXrRefreshRate.cpp)
 
   set(HEADERS FakeXrApi.h)
 

@@ -173,6 +173,10 @@ public:
   //! Marks that the right eye differs from the left one, e.g. for stereoscopic video.
   void SetStereoFactorUsed() { m_stereoFactorUsed = true; }
   void ResetStereoFactorUsed() { m_stereoFactorUsed = false; }
+  //! True when a video picture is to be drawn in the next render pass.
+  bool VideoFrameDue() const { return m_videoFrameDue; }
+  void SetVideoFrameDue() { m_videoFrameDue = true; }
+  void ResetVideoFrameDue() { m_videoFrameDue = false; }
   /*! \brief Gets the depth information of the current transform matrix
    \param depthOffset adds an offset to the current depth
    \returns float normalized -1 to 1
@@ -282,6 +286,7 @@ protected:
   RenderStereoMode m_stereoMode = RenderStereoMode::OFF;
   RenderStereoMode m_nextStereoMode = RenderStereoMode::OFF;
   bool m_stereoFactorUsed{false};
+  bool m_videoFrameDue{false};
 
   bool m_isTransferPQ{false};
   RENDER_ORDER m_renderOrder{RENDER_ORDER_ALL_BACK_TO_FRONT};

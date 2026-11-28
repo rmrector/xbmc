@@ -37,6 +37,7 @@ bool CXrOutput::Initialize()
   std::vector<std::string> optional = OptionalExtensions();
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
   optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
+  optional.emplace_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME);
   for (const std::string& name : optional)
   {
     if (std::ranges::find(supported, name) != supported.end())
@@ -151,12 +152,70 @@ bool CXrOutput::CreateSession()
       {
         if (event.type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED && m_input)
           m_input->LogBindings();
+        else if (event.type == XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB)
+        {
+          const auto& change =
+              reinterpret_cast<const XrEventDataDisplayRefreshRateChangedFB&>(event);
+          CLog::Log(LOGINFO, "OpenXR: display rate {:.1f} Hz -> {:.1f} Hz",
+                    change.fromDisplayRefreshRate, change.toDisplayRefreshRate);
+        }
         else if (event.type == XR_TYPE_EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING ||
                  event.type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
           UpdateStageBounds();
       });
 
+  QueryRefreshRates();
+
   CLog::Log(LOGINFO, "OpenXR: session created");
+  return true;
+}
+
+void CXrOutput::QueryRefreshRates()
+{
+  m_requestRefreshRate = nullptr;
+  m_refreshRates.clear();
+  if (!IsExtensionEnabled(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME))
+    return;
+
+  const auto enumerate = reinterpret_cast<PFN_xrEnumerateDisplayRefreshRatesFB>(
+      m_loader.GetProcAddress(m_instance, "xrEnumerateDisplayRefreshRatesFB"));
+  const auto request = reinterpret_cast<PFN_xrRequestDisplayRefreshRateFB>(
+      m_loader.GetProcAddress(m_instance, "xrRequestDisplayRefreshRateFB"));
+  if (!enumerate || !request)
+    return;
+
+  uint32_t count = 0;
+  if (XR_FAILED(enumerate(m_session->Get(), 0, &count, nullptr)) || count == 0)
+    return;
+
+  std::vector<float> rates(count);
+  if (XR_FAILED(enumerate(m_session->Get(), count, &count, rates.data())))
+    return;
+  rates.resize(count);
+
+  m_requestRefreshRate = request;
+  m_refreshRates = std::move(rates);
+
+  std::vector<std::string> names;
+  for (const float rate : m_refreshRates)
+    names.push_back(StringUtils::Format("{:.0f}", rate));
+  CLog::Log(LOGINFO, "OpenXR: display rates {} Hz", StringUtils::Join(names, ", "));
+}
+
+bool CXrOutput::RequestRefreshRate(float hz)
+{
+  if (!m_requestRefreshRate || !IsSessionCreated())
+    return false;
+
+  const XrResult result = m_requestRefreshRate(m_session->Get(), hz);
+  if (XR_FAILED(result))
+  {
+    CLog::Log(LOGWARNING, "OpenXR: display rate {:.1f} Hz refused ({})", hz,
+              static_cast<int>(result));
+    return false;
+  }
+
+  CLog::Log(LOGINFO, "OpenXR: display rate {:.1f} Hz requested", hz);
   return true;
 }
 

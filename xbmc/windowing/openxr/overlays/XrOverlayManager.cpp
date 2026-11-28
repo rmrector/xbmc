@@ -49,6 +49,16 @@ void CXrOverlayManager::Render(const XrBeginOverlay& begin, const XrOverlayFrame
   }
 }
 
+bool CXrOverlayManager::NeedsFrame() const
+{
+  for (const Entry& entry : m_entries)
+  {
+    if (entry.overlay->IsEnabled() ? entry.overlay->IsDue() : entry.active)
+      return true;
+  }
+  return false;
+}
+
 bool CXrOverlayManager::HasOverlay(XrLayerKind kind) const
 {
   for (const Entry& entry : m_entries)
