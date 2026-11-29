@@ -335,13 +335,13 @@ void CXrOutput::ProcessEvents()
   {
     m_input->Sync();
     if (m_inputCallback)
-      m_inputCallback(m_input->ReadState());
+      m_inputCallback(m_input->ReadState(), LocatePointer());
     m_inputDelivered = true;
   }
   else if (m_inputDelivered)
   {
     if (m_inputCallback)
-      m_inputCallback({});
+      m_inputCallback({}, std::nullopt);
     m_inputDelivered = false;
   }
 }
@@ -532,6 +532,23 @@ bool CXrOutput::IsTracked(XrSpace space, XrTime time)
          (location.locationFlags & VALID) == VALID;
 }
 
+std::optional<XrPosef> CXrOutput::LocatePointer()
+{
+  const XrSpace aim = m_input->GetPoseSpace(XrPose::LEFT_AIM);
+  const XrSpace grip = m_input->GetPoseSpace(XrPose::RIGHT_GRIP);
+  const XrTime time = m_lastDisplayTime;
+  if (aim == XR_NULL_HANDLE || grip == XR_NULL_HANDLE || time == 0)
+    return std::nullopt;
+
+  constexpr XrSpaceLocationFlags VALID =
+      XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+  XrSpaceLocation location = XrStruct<XrSpaceLocation>(XR_TYPE_SPACE_LOCATION);
+  if (XR_FAILED(m_loader.LocateSpace(aim, grip, time, &location)) ||
+      (location.locationFlags & VALID) != VALID)
+    return std::nullopt;
+  return location.pose;
+}
+
 void CXrOutput::SubmitFrame()
 {
   if (!m_session)
@@ -547,6 +564,7 @@ void CXrOutput::SubmitFrame()
       XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
       [&](const XrFrameState& frameState, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
+        m_lastDisplayTime = frameState.predictedDisplayTime;
         UpdateEyeSeparation(frameState.predictedDisplayTime);
         UpdateSpaceInfo(frameState.predictedDisplayTime);
 
@@ -581,9 +599,12 @@ void CXrOutput::SubmitFrame()
               placed.imageRect = XrRect2Di{{0, 0}, {eye.width, eye.height}};
             }
             XrSpace space = m_space;
-            if (placed.space == XrOverlaySpace::LEFT_CONTROLLER)
+            if (placed.space != XrOverlaySpace::LOCAL)
             {
-              space = m_input ? m_input->GetLeftGripSpace() : XR_NULL_HANDLE;
+              const XrPose pose = placed.space == XrOverlaySpace::LEFT_CONTROLLER
+                                      ? XrPose::LEFT_GRIP
+                                      : XrPose::RIGHT_GRIP;
+              space = m_input ? m_input->GetPoseSpace(pose) : XR_NULL_HANDLE;
               if (!IsTracked(space, frameState.predictedDisplayTime))
                 continue;
             }

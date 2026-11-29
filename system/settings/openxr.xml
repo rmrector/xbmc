@@ -99,6 +99,31 @@
           </control>
         </setting>
       </group>
+      <group id="3" label="39973">
+        <setting id="videoscreen.xractions" type="boolean" label="39963" help="39964">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+        <setting id="videoscreen.xractionswidth" type="integer" label="39969" help="39970">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>20</default>
+          <constraints>
+            <minimum>10</minimum>
+            <step>5</step>
+            <maximum>50</maximum>
+          </constraints>
+          <dependencies>
+            <dependency type="enable" setting="videoscreen.xractions" operator="is">true</dependency>
+          </dependencies>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39953</formatlabel>
+          </control>
+        </setting>
+      </group>
     </category>
   </section>
 </settings>

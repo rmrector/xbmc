@@ -11,12 +11,22 @@
 #include "windowing/openxr/core/IXrApi.h"
 #include "windowing/openxr/input/XrInputBindings.h"
 
+#include <array>
 #include <string>
 #include <utility>
 #include <vector>
 
 namespace KODI::WINDOWING::OPENXR
 {
+
+//! Controller poses, each with its own action. They are not gamepad inputs.
+enum class XrPose : size_t
+{
+  LEFT_GRIP,
+  RIGHT_GRIP,
+  LEFT_AIM,
+  Count,
+};
 
 /*!
  * \brief The gamepad-style action set of a session and the log of what it ends up bound to.
@@ -50,11 +60,11 @@ public:
   XrGamepadState ReadState() const;
 
   /*!
-   * \brief The pose of the left controller's grip, or XR_NULL_HANDLE when it could not be created.
+   * \brief The space of a controller pose, or XR_NULL_HANDLE when it could not be created.
    *
    * Located only after Sync() while the controller is tracked.
    */
-  XrSpace GetLeftGripSpace() const { return m_leftGripSpace; }
+  XrSpace GetPoseSpace(XrPose pose) const { return m_poseSpaces[static_cast<size_t>(pose)]; }
 
   /*!
    * \brief Logs the active profile of each user path and what every action is bound to.
@@ -74,7 +84,7 @@ private:
   XrInstance m_instance;
   XrSession m_session;
   XrActionSet m_actionSet{XR_NULL_HANDLE};
-  XrSpace m_leftGripSpace{XR_NULL_HANDLE};
+  std::array<XrSpace, static_cast<size_t>(XrPose::Count)> m_poseSpaces{};
   std::vector<std::pair<std::string, XrAction>> m_actions;
   bool m_attached{false};
   std::string m_lastLogged;

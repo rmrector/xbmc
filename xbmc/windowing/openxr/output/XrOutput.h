@@ -26,6 +26,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,8 +65,12 @@ public:
   void DestroySession();
   void Shutdown();
 
-  //! Receives the gamepad state after every sync while focused, and a neutral one on losing focus.
-  using InputCallback = std::function<void(const XrGamepadState&)>;
+  /*!
+   * Receives the gamepad state after every sync while focused, and a neutral one on losing focus.
+   * The pose is that of the left controller's aim in the right controller's grip space, when both
+   * are tracked.
+   */
+  using InputCallback = std::function<void(const XrGamepadState&, const std::optional<XrPosef>&)>;
   void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
 
   //! Receives the timing of every submitted frame.
@@ -189,6 +194,8 @@ private:
   void UpdateStageBounds();
   //! True when the space has a valid position and orientation in m_space at \p time.
   bool IsTracked(XrSpace space, XrTime time);
+  //! The left controller's aim in the right controller's grip space at the last frame's time.
+  std::optional<XrPosef> LocatePointer();
   void PublishFrame(const XrFrameTiming& timing);
   void QueryRefreshRates();
 
@@ -224,6 +231,8 @@ private:
   std::atomic<XrStageInfo> m_stageInfo{XrStageInfo{}};
   std::atomic<XrPlacement> m_placement{XrPlacement{}};
   std::atomic<int> m_visibleLayers{0};
+  //! Predicted display time of the last submitted frame; 0 before the first.
+  std::atomic<XrTime> m_lastDisplayTime{0};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

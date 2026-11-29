@@ -21,6 +21,8 @@ struct XrPlacement
   LayerOffsets layerOffsets{0.1f, 0.2f};
   //! Width of the statistics layer on the controller.
   float statsWidth{0.3f};
+  //! Width of the action panel on the right controller.
+  float actionsWidth{0.2f};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
 };

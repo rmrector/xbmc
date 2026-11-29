@@ -32,6 +32,8 @@ enum class XrOverlaySpace
   LOCAL,
   //! The grip pose of the left controller; the layer is left out while it is not tracked.
   LEFT_CONTROLLER,
+  //! The grip pose of the right controller; the layer is left out while it is not tracked.
+  RIGHT_CONTROLLER,
 };
 
 struct XrOverlayPlacement

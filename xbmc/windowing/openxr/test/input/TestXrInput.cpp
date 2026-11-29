@@ -19,6 +19,8 @@ using KODI::WINDOWING::OPENXR::TEST::MakeHandle;
 
 namespace
 {
+constexpr size_t kPoseCount = static_cast<size_t>(XrPose::Count);
+
 const XrInstance kInstance = MakeHandle<XrInstance>(1);
 const XrSession kSession = MakeHandle<XrSession>(2);
 const std::vector<std::string> kWithValve{XR_VALVE_FRAME_CONTROLLER_EXTENSION};
@@ -39,7 +41,7 @@ TEST(TestXrInput, CreatesEveryActionAndAttachesAfterSuggesting)
   ASSERT_TRUE(input.Initialize(kWithValve));
 
   EXPECT_EQ(api.Count("CreateActionSet"), 1);
-  EXPECT_EQ(api.actionNames.size(), GetInputActions().size() + 1);
+  EXPECT_EQ(api.actionNames.size(), GetInputActions().size() + kPoseCount);
   EXPECT_EQ(api.Count("SuggestInteractionProfileBindings"), 2);
   EXPECT_EQ(api.Count("AttachSessionActionSets"), 1);
 
@@ -127,19 +129,21 @@ TEST(TestXrInput, LogsTheActiveProfileAndEveryActionsSources)
 
   EXPECT_GE(api.Count("GetCurrentInteractionProfile"), 2);
   EXPECT_EQ(api.Count("EnumerateBoundSourcesForAction"),
-            static_cast<int>(2 * (GetInputActions().size() + 1)));
+            static_cast<int>(2 * (GetInputActions().size() + kPoseCount)));
   EXPECT_EQ(api.Count("GetInputSourceLocalizedName"),
-            static_cast<int>(2 * (GetInputActions().size() + 1)));
+            static_cast<int>(2 * (GetInputActions().size() + kPoseCount)));
 }
 
-TEST(TestXrInput, LeftGripSpaceExistsOnlyAfterAttaching)
+TEST(TestXrInput, PoseSpacesExistOnlyAfterAttaching)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  EXPECT_EQ(input.GetLeftGripSpace(), XR_NULL_HANDLE);
+  for (size_t i = 0; i < kPoseCount; ++i)
+    EXPECT_EQ(input.GetPoseSpace(static_cast<XrPose>(i)), XR_NULL_HANDLE);
 
   ASSERT_TRUE(input.Initialize(kWithValve));
-  EXPECT_NE(input.GetLeftGripSpace(), XR_NULL_HANDLE);
+  for (size_t i = 0; i < kPoseCount; ++i)
+    EXPECT_NE(input.GetPoseSpace(static_cast<XrPose>(i)), XR_NULL_HANDLE);
 
   const auto attach = std::ranges::find(api.calls, "AttachSessionActionSets");
   const auto space = std::ranges::find(api.calls, "CreateActionSpace");
@@ -147,14 +151,28 @@ TEST(TestXrInput, LeftGripSpaceExistsOnlyAfterAttaching)
   EXPECT_LT(attach, space);
 }
 
-TEST(TestXrInput, DestroysTheLeftGripSpace)
+TEST(TestXrInput, EachPoseHasItsOwnActionAndSpace)
+{
+  CFakeXrApi api;
+  CXrInput input(api, kInstance, kSession);
+  ASSERT_TRUE(input.Initialize(kWithValve));
+
+  EXPECT_TRUE(Contains(api.actionNames, "left_grip_pose"));
+  EXPECT_TRUE(Contains(api.actionNames, "right_grip_pose"));
+  EXPECT_TRUE(Contains(api.actionNames, "left_aim_pose"));
+  EXPECT_EQ(api.Count("CreateActionSpace"), static_cast<int>(kPoseCount));
+  EXPECT_NE(input.GetPoseSpace(XrPose::LEFT_GRIP), input.GetPoseSpace(XrPose::RIGHT_GRIP));
+  EXPECT_NE(input.GetPoseSpace(XrPose::LEFT_GRIP), input.GetPoseSpace(XrPose::LEFT_AIM));
+}
+
+TEST(TestXrInput, DestroysEveryPoseSpace)
 {
   CFakeXrApi api;
   {
     CXrInput input(api, kInstance, kSession);
     ASSERT_TRUE(input.Initialize(kWithValve));
   }
-  EXPECT_EQ(api.Count("DestroySpace"), 1);
+  EXPECT_EQ(api.Count("DestroySpace"), static_cast<int>(kPoseCount));
 }
 
 TEST(TestXrInput, RepeatedProfileChangesLogOnlyWhatChanged)

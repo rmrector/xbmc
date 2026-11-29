@@ -40,6 +40,7 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
       offset = offsets.gui;
       break;
     case XrLayerKind::STATS_PANEL:
+    case XrLayerKind::ACTION_PANEL:
       break;
   }
   return ComputeGuiQuad(distance - offset, width, guiWidth, guiHeight);

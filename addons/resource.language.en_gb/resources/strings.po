@@ -25417,6 +25417,18 @@ msgctxt "#39962"
 msgid "{0:d} %"
 msgstr ""
 
+#. Setting label: show Kodi actions on the right controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39963"
+msgid "Show actions"
+msgstr ""
+
+#. Setting description: show Kodi actions on the right controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39964"
+msgid "Show buttons for debug information, reloading the skin and the shutdown menu on the right controller, facing the viewer when the controller is turned. Point at a button with the left controller and pull its trigger. The left trigger does not seek while pointing at the buttons."
+msgstr ""
+
 #. Setting label: show statistics on the left controller in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39965"
@@ -25441,6 +25453,18 @@ msgctxt "#39968"
 msgid "How far towards the viewer skin controls that have depth are moved when Kodi is shown in a VR headset. Higher values separate them more."
 msgstr ""
 
+#. Setting label: width of the actions on the right controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39969"
+msgid "Actions width"
+msgstr ""
+
+#. Setting description: width of the actions on the right controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39970"
+msgid "Width of the actions on the right controller. The text grows with the width."
+msgstr ""
+
 #. Settings group for the virtual screen shown in a VR headset
 #: system/settings/openxr.xml
 msgctxt "#39971"
@@ -25453,7 +25477,31 @@ msgctxt "#39972"
 msgid "Statistics"
 msgstr ""
 
-#empty strings from id 39974 to 39999
+#. Settings group for the actions shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39973"
+msgid "Actions"
+msgstr ""
+
+#. Action panel button in a VR headset: show or hide the player's debug information
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#39974"
+msgid "Player debug info"
+msgstr ""
+
+#. Action panel button in a VR headset: show or hide the video renderer's debug information
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#39975"
+msgid "Video debug info"
+msgstr ""
+
+#. Action panel button in a VR headset: show the codec and process information of the player
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#39976"
+msgid "Codec info"
+msgstr ""
+
+#empty strings from id 39977 to 39999
 
 # 40000 to 40800 are reserved for Video Versions feature
 

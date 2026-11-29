@@ -13,6 +13,7 @@
 #include "windowing/openxr/output/XrIdleFrameGate.h"
 #include "windowing/openxr/output/XrOutput.h"
 #include "windowing/openxr/overlays/XrOverlayManager.h"
+#include "windowing/openxr/overlays/actions/XrActionPanelOverlay.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 #include "windowing/openxr/timing/XrRateMeter.h"
 #include "windowing/openxr/timing/XrRefreshRate.h"
@@ -138,6 +139,10 @@ private:
   //! Frames whose GPU time was measured and how long the GPU took; guarded by m_mutex.
   CXrRateMeter m_gpu;
   CXrOverlayManager m_overlays;
+  //! Owned by m_overlays.
+  CXrActionPanelOverlay* m_actionPanel{nullptr};
+  //! Render thread only.
+  XrPlacement m_placement;
   std::thread m_keepAlive;
   std::atomic<bool> m_stopKeepAlive{false};
   //! Read by the video reference clock thread.

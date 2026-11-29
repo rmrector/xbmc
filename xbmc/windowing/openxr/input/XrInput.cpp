@@ -22,8 +22,20 @@ namespace
 constexpr std::array USER_PATHS{"/user/hand/left", "/user/hand/right", "/user/head",
                                 "/user/gamepad"};
 
-constexpr const char* LEFT_GRIP_ACTION = "left_grip_pose";
-constexpr const char* LEFT_GRIP_PATH = "/user/hand/left/input/grip/pose";
+struct PoseAction
+{
+  const char* name;
+  const char* localizedName;
+  const char* path;
+};
+
+// In the order of XrPose.
+constexpr std::array POSE_ACTIONS{
+    PoseAction{"left_grip_pose", "Left controller grip", "/user/hand/left/input/grip/pose"},
+    PoseAction{"right_grip_pose", "Right controller grip", "/user/hand/right/input/grip/pose"},
+    PoseAction{"left_aim_pose", "Left controller aim", "/user/hand/left/input/aim/pose"},
+};
+static_assert(POSE_ACTIONS.size() == static_cast<size_t>(XrPose::Count));
 
 void CopyString(char* destination, size_t capacity, const char* source)
 {
@@ -39,8 +51,11 @@ CXrInput::CXrInput(IXrApi& api, XrInstance instance, XrSession session)
 
 CXrInput::~CXrInput()
 {
-  if (m_leftGripSpace != XR_NULL_HANDLE)
-    m_api.DestroySpace(m_leftGripSpace);
+  for (const XrSpace space : m_poseSpaces)
+  {
+    if (space != XR_NULL_HANDLE)
+      m_api.DestroySpace(space);
+  }
   if (m_actionSet != XR_NULL_HANDLE)
     m_api.DestroyActionSet(m_actionSet);
 }
@@ -77,22 +92,25 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
     m_actions.emplace_back(action.name, handle);
   }
 
-  // Not part of GetInputActions(): it is not a gamepad input. Kept last so the table's indexes
+  // Not part of GetInputActions(): they are not gamepad inputs. Kept last so the table's indexes
   // into m_actions stay valid.
-  XrActionCreateInfo poseInfo = XrStruct<XrActionCreateInfo>(XR_TYPE_ACTION_CREATE_INFO);
-  CopyString(poseInfo.actionName, XR_MAX_ACTION_NAME_SIZE, LEFT_GRIP_ACTION);
-  CopyString(poseInfo.localizedActionName, XR_MAX_LOCALIZED_ACTION_NAME_SIZE,
-             "Left controller grip");
-  poseInfo.actionType = XR_ACTION_TYPE_POSE_INPUT;
-  XrAction poseAction{XR_NULL_HANDLE};
-  result = m_api.CreateAction(m_actionSet, &poseInfo, &poseAction);
-  if (XR_FAILED(result))
+  std::array<XrAction, POSE_ACTIONS.size()> poseActions{};
+  for (size_t i = 0; i < POSE_ACTIONS.size(); ++i)
   {
-    CLog::Log(LOGERROR, "OpenXR input: unable to create action {} ({})", LEFT_GRIP_ACTION,
-              static_cast<int>(result));
-    return false;
+    XrActionCreateInfo poseInfo = XrStruct<XrActionCreateInfo>(XR_TYPE_ACTION_CREATE_INFO);
+    CopyString(poseInfo.actionName, XR_MAX_ACTION_NAME_SIZE, POSE_ACTIONS[i].name);
+    CopyString(poseInfo.localizedActionName, XR_MAX_LOCALIZED_ACTION_NAME_SIZE,
+               POSE_ACTIONS[i].localizedName);
+    poseInfo.actionType = XR_ACTION_TYPE_POSE_INPUT;
+    result = m_api.CreateAction(m_actionSet, &poseInfo, &poseActions[i]);
+    if (XR_FAILED(result))
+    {
+      CLog::Log(LOGERROR, "OpenXR input: unable to create action {} ({})", POSE_ACTIONS[i].name,
+                static_cast<int>(result));
+      return false;
+    }
+    m_actions.emplace_back(POSE_ACTIONS[i].name, poseActions[i]);
   }
-  m_actions.emplace_back(LEFT_GRIP_ACTION, poseAction);
 
   const auto findAction = [this](const std::string& name) -> XrAction
   {
@@ -126,10 +144,13 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
       bindings.push_back(suggested);
     }
 
-    XrActionSuggestedBinding pose{};
-    pose.action = poseAction;
-    if (XR_SUCCEEDED(m_api.StringToPath(m_instance, LEFT_GRIP_PATH, &pose.binding)))
-      bindings.push_back(pose);
+    for (size_t i = 0; i < POSE_ACTIONS.size(); ++i)
+    {
+      XrActionSuggestedBinding pose{};
+      pose.action = poseActions[i];
+      if (XR_SUCCEEDED(m_api.StringToPath(m_instance, POSE_ACTIONS[i].path, &pose.binding)))
+        bindings.push_back(pose);
+    }
 
     XrInteractionProfileSuggestedBinding suggestion = XrStruct<XrInteractionProfileSuggestedBinding>(XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING);
     suggestion.interactionProfile = profilePath;
@@ -154,15 +175,18 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
 
   m_attached = true;
 
-  XrActionSpaceCreateInfo spaceInfo = XrStruct<XrActionSpaceCreateInfo>(XR_TYPE_ACTION_SPACE_CREATE_INFO);
-  spaceInfo.action = poseAction;
-  spaceInfo.poseInActionSpace.orientation.w = 1.0f;
-  result = m_api.CreateActionSpace(m_session, &spaceInfo, &m_leftGripSpace);
-  if (XR_FAILED(result))
+  for (size_t i = 0; i < POSE_ACTIONS.size(); ++i)
   {
-    CLog::Log(LOGWARNING, "OpenXR input: unable to create the left grip space ({})",
-              static_cast<int>(result));
-    m_leftGripSpace = XR_NULL_HANDLE;
+    XrActionSpaceCreateInfo spaceInfo = XrStruct<XrActionSpaceCreateInfo>(XR_TYPE_ACTION_SPACE_CREATE_INFO);
+    spaceInfo.action = poseActions[i];
+    spaceInfo.poseInActionSpace.orientation.w = 1.0f;
+    result = m_api.CreateActionSpace(m_session, &spaceInfo, &m_poseSpaces[i]);
+    if (XR_FAILED(result))
+    {
+      CLog::Log(LOGWARNING, "OpenXR input: unable to create the space of {} ({})",
+                POSE_ACTIONS[i].name, static_cast<int>(result));
+      m_poseSpaces[i] = XR_NULL_HANDLE;
+    }
   }
 
   CLog::Log(LOGINFO, "OpenXR input: {} actions attached", m_actions.size());

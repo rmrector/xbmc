@@ -26,6 +26,7 @@
 #include "windowing/openxr/core/XrSteamVr.h"
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #include "windowing/openxr/output/XrDebugText.h"
+#include "windowing/openxr/overlays/actions/XrActionPanelOverlay.h"
 #include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
 #include "windowing/openxr/timing/VideoSyncOpenXR.h"
 
@@ -44,6 +45,9 @@ std::shared_ptr<PERIPHERALS::CPeripheralBusOpenXR> GetGamepadBus()
 CXrBackendCore::CXrBackendCore()
 {
   m_overlays.Add(std::make_unique<CXrStatsOverlay>());
+  auto actionPanel = std::make_unique<CXrActionPanelOverlay>();
+  m_actionPanel = actionPanel.get();
+  m_overlays.Add(std::move(actionPanel));
 }
 
 void CXrBackendCore::Attach(CXrOutput& output)
@@ -53,10 +57,10 @@ void CXrBackendCore::Attach(CXrOutput& output)
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
-      [](const XrGamepadState& state)
+      [this](const XrGamepadState& state, const std::optional<XrPosef>& pointer)
       {
         if (const auto bus = GetGamepadBus())
-          bus->Update(state);
+          bus->Update(m_actionPanel->Process(state, pointer, m_placement));
       });
 }
 
@@ -198,7 +202,9 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
   placement.layerOffsets = {lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET),
                             lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};
   placement.statsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSWIDTH);
+  placement.actionsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRACTIONSWIDTH);
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
+  m_placement = placement;
   output.SetPlacement(placement);
 }
 
