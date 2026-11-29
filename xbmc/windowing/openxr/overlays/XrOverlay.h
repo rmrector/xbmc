@@ -66,6 +66,7 @@ public:
 
   //! The layer slot the overlay is drawn on and submitted as.
   virtual XrLayerKind Layer() const = 0;
+  //! Null for XrLayerKind::BACKGROUND, which is not a quad.
   virtual XrPlaceFn Placer() const = 0;
   //! The size of the image the overlay draws, fixed for its lifetime.
   virtual XrExtent2Di Size() const = 0;

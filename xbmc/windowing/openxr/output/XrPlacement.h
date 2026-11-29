@@ -25,6 +25,10 @@ struct XrPlacement
   float actionsWidth{0.2f};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
+  //! The headset shows its surroundings behind the layers (alpha blend mode).
+  bool passthrough{false};
+  //! How much the surroundings are darkened while passthrough is on, 0 to 1.
+  float dimming{0.0f};
 };
 
 } // namespace KODI::WINDOWING::OPENXR

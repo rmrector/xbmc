@@ -399,7 +399,9 @@ public:
   static constexpr auto SETTING_VIDEOSCREEN_XRACTIONS = "videoscreen.xractions";
   static constexpr auto SETTING_VIDEOSCREEN_XRACTIONSWIDTH = "videoscreen.xractionswidth";
   static constexpr auto SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH = "videoscreen.xrdepthstrength";
-  static constexpr auto SETTING_VIDEOSCREEN_TESTPATTERN = "videoscreen.testpattern";
+  static constexpr auto SETTING_VIDEOSCREEN_XRPASSTHROUGH = "videoscreen.xrpassthrough";
+  static constexpr auto SETTING_VIDEOSCREEN_XRDIMMING = "videoscreen.xrdimming";
+  static constexpr auto SETTING_VIDEOSCREEN_TESTPATTERN= "videoscreen.testpattern";
   static constexpr auto SETTING_VIDEOSCREEN_LIMITEDRANGE = "videoscreen.limitedrange";
   static constexpr auto SETTING_VIDEOSCREEN_FRAMEPACKING = "videoscreen.framepacking";
   static constexpr auto SETTING_VIDEOSCREEN_10BITSURFACES = "videoscreen.10bitsurfaces";

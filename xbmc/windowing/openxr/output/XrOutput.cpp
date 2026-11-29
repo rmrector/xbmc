@@ -87,6 +87,8 @@ bool CXrOutput::Initialize()
   }
 
   m_runtimeInfo = QueryRuntimeInfo(m_loader, m_instance, m_systemId);
+  m_alphaBlendSupported =
+      KODI::WINDOWING::OPENXR::SupportsAlphaBlend(m_loader, m_instance, m_systemId);
 
   result = QueryGraphicsRequirements();
   if (XR_FAILED(result))
@@ -468,10 +470,13 @@ void CXrOutput::UpdateEyeSeparation(XrTime displayTime)
   XrViewState state = XrStruct<XrViewState>(XR_TYPE_VIEW_STATE);
   std::array<XrView, 2> views{XrStruct<XrView>(XR_TYPE_VIEW), XrStruct<XrView>(XR_TYPE_VIEW)};
   uint32_t count = 0;
+  m_viewsValid = false;
   if (XR_FAILED(m_loader.LocateViews(m_session->Get(), &info, &state, 2, &count, views.data())) ||
       count != 2 || !(state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT))
     return;
 
+  m_views = views;
+  m_viewsValid = (state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT) != 0;
   const float halfIpd = ComputeHalfIpd(views);
   if (halfIpd > 0.0f)
     m_halfIpd = halfIpd;
@@ -560,15 +565,23 @@ void CXrOutput::SubmitFrame()
     m_loggedFirstFrame = true;
   }
 
+  const XrPlacement placement = m_placement;
+  const bool alphaBlend = m_alphaBlendSupported && placement.passthrough;
+  if (alphaBlend != m_loggedAlphaBlend)
+  {
+    CLog::Log(LOGINFO, "OpenXR: environment blend mode {}, dimming {:.0f}%",
+              alphaBlend ? "alpha blend" : "opaque", placement.dimming * 100.0f);
+    m_loggedAlphaBlend = alphaBlend;
+  }
+
   const XrResult result = m_session->RunFrame(
-      XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
+      alphaBlend ? XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND : XR_ENVIRONMENT_BLEND_MODE_OPAQUE,
       [&](const XrFrameState& frameState, std::vector<const XrCompositionLayerBaseHeader*>& layers)
       {
         m_lastDisplayTime = frameState.predictedDisplayTime;
         UpdateEyeSeparation(frameState.predictedDisplayTime);
         UpdateSpaceInfo(frameState.predictedDisplayTime);
 
-        const XrPlacement placement = m_placement;
         int visibleLayers = 0;
         for (int i = 0; i < XR_LAYER_COUNT; ++i)
         {
@@ -577,6 +590,12 @@ void CXrOutput::SubmitFrame()
             continue;
 
           ++visibleLayers;
+          if (static_cast<XrLayerKind>(i) == XrLayerKind::BACKGROUND)
+          {
+            AddBackgroundLayer(layer, layers);
+            continue;
+          }
+
           const EyeQuads choice = ChooseEyeQuads(
               layer.perEye, {layer.eyes[0].hasImage && layer.eyes[0].swapchain,
                              layer.eyes[1].hasImage && layer.eyes[1].swapchain});
@@ -631,6 +650,35 @@ void CXrOutput::SubmitFrame()
 
   if (!m_session->IsCreated())
     ReleaseSessionChildren();
+}
+
+void CXrOutput::AddBackgroundLayer(Layer& layer,
+                                   std::vector<const XrCompositionLayerBaseHeader*>& layers)
+{
+  const size_t index = static_cast<size_t>(XrLayerKind::BACKGROUND);
+  const EyeImages& image = layer.eyes[0];
+  if (!image.hasImage || !image.swapchain || !m_viewsValid)
+    return;
+
+  // Both eyes sample the same uniform image.
+  const XrRect2Di rect =
+      ComputeOverlayImageRect(m_overlaySizes[index], image.height, ImageOriginIsBottomLeft());
+  for (size_t v = 0; v < layer.projectionViews.size(); ++v)
+  {
+    XrCompositionLayerProjectionView& view = layer.projectionViews[v];
+    view = XrStruct<XrCompositionLayerProjectionView>(XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW);
+    view.pose = m_views[v].pose;
+    view.fov = m_views[v].fov;
+    view.subImage.swapchain = image.swapchain->Get();
+    view.subImage.imageRect = rect;
+  }
+
+  layer.projection = XrStruct<XrCompositionLayerProjection>(XR_TYPE_COMPOSITION_LAYER_PROJECTION);
+  layer.projection.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+  layer.projection.space = m_space;
+  layer.projection.viewCount = static_cast<uint32_t>(layer.projectionViews.size());
+  layer.projection.views = layer.projectionViews.data();
+  layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&layer.projection));
 }
 
 void CXrOutput::PublishFrame(const XrFrameTiming& timing)

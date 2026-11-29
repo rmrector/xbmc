@@ -30,6 +30,9 @@ struct XrRuntimeInfo
 //! Queries the runtime of a created instance; fields that cannot be read stay empty.
 XrRuntimeInfo QueryRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSystemId systemId);
 
+//! Whether the runtime offers the alpha blend mode, which lets the background show through.
+bool SupportsAlphaBlend(const CXrApiLoader& loader, XrInstance instance, XrSystemId systemId);
+
 //! Logs whether the OpenXR loader and an active runtime are available.
 void LogOpenXRStatus();
 

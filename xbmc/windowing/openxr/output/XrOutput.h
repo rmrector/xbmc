@@ -79,6 +79,7 @@ public:
 
   //! Placement of the layers; takes effect with the next frame.
   void SetPlacement(const XrPlacement& placement) { m_placement = placement; }
+
   //! Places an overlay's layer and gives the size of its image. Set before frames are submitted;
   //! the other layers use the screen.
   void SetOverlay(XrLayerKind kind, XrPlaceFn placer, const XrExtent2Di& size)
@@ -94,6 +95,9 @@ public:
   bool IsFocused() const { return m_session && m_session->GetState().IsFocused(); }
   //! True while the picture reaches the viewer, i.e. the headset is worn and shows this app.
   bool IsVisible() const { return IsRunning() && m_session->GetState().IsVisible(); }
+
+  //! True when the runtime can show the background behind the layers; known after Initialize().
+  bool SupportsAlphaBlend() const { return m_alphaBlendSupported; }
 
   //! Runtime name and version, empty until the instance exists.
   const std::string& GetRuntimeName() const { return m_runtimeInfo.runtime; }
@@ -185,6 +189,9 @@ private:
     bool visible{false};
     bool perEye{false};
     std::array<XrCompositionLayerQuad, 2> quads{};
+    //! Used by XrLayerKind::BACKGROUND instead of the quads.
+    XrCompositionLayerProjection projection{};
+    std::array<XrCompositionLayerProjectionView, 2> projectionViews{};
   };
 
   bool CreateSwapchain(XrLayerKind kind, int eye, int width, int height);
@@ -196,6 +203,7 @@ private:
   bool IsTracked(XrSpace space, XrTime time);
   //! The left controller's aim in the right controller's grip space at the last frame's time.
   std::optional<XrPosef> LocatePointer();
+  void AddBackgroundLayer(Layer& layer, std::vector<const XrCompositionLayerBaseHeader*>& layers);
   void PublishFrame(const XrFrameTiming& timing);
   void QueryRefreshRates();
 
@@ -203,6 +211,7 @@ private:
   std::vector<float> m_refreshRates;
 
   XrSystemId m_systemId{XR_NULL_SYSTEM_ID};
+  bool m_alphaBlendSupported{false};
 #if defined(TARGET_ANDROID)
   void* m_androidVm{nullptr};
   void* m_androidActivity{nullptr};
@@ -223,6 +232,10 @@ private:
   std::array<XrPlaceFn, XR_LAYER_COUNT> m_placers{};
   std::array<XrExtent2Di, XR_LAYER_COUNT> m_overlaySizes{};
   bool m_loggedFirstFrame{false};
+  bool m_loggedAlphaBlend{false};
+  //! The views of the frame being submitted; valid when located with a valid position.
+  std::array<XrView, 2> m_views{};
+  bool m_viewsValid{false};
   FrameCallback m_frameCallback;
   //! Written by whichever thread submits a frame, read while rendering.
   std::atomic<float> m_halfIpd{0.032f};

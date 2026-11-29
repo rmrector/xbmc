@@ -27,6 +27,7 @@
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 #include "windowing/openxr/output/XrDebugText.h"
 #include "windowing/openxr/overlays/actions/XrActionPanelOverlay.h"
+#include "windowing/openxr/overlays/background/XrBackgroundOverlay.h"
 #include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
 #include "windowing/openxr/timing/VideoSyncOpenXR.h"
 
@@ -44,6 +45,7 @@ std::shared_ptr<PERIPHERALS::CPeripheralBusOpenXR> GetGamepadBus()
 
 CXrBackendCore::CXrBackendCore()
 {
+  m_overlays.Add(std::make_unique<CXrBackgroundOverlay>(m_placement));
   m_overlays.Add(std::make_unique<CXrStatsOverlay>());
   auto actionPanel = std::make_unique<CXrActionPanelOverlay>();
   m_actionPanel = actionPanel.get();
@@ -204,6 +206,11 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
   placement.statsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSWIDTH);
   placement.actionsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRACTIONSWIDTH);
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
+  if (output.SupportsAlphaBlend())
+  {
+    placement.passthrough = settings->GetBool(CSettings::SETTING_VIDEOSCREEN_XRPASSTHROUGH);
+    placement.dimming = fraction(CSettings::SETTING_VIDEOSCREEN_XRDIMMING);
+  }
   m_placement = placement;
   output.SetPlacement(placement);
 }

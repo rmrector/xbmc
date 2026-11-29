@@ -31,6 +31,7 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
   float offset = 0.0f;
   switch (kind)
   {
+    case XrLayerKind::BACKGROUND:
     case XrLayerKind::VIDEO:
       break;
     case XrLayerKind::SUBTITLES:

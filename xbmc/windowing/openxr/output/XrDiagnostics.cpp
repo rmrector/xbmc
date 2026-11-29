@@ -11,6 +11,7 @@
 #include "utils/log.h"
 #include "windowing/openxr/core/XrApiLoader.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -194,6 +195,22 @@ XrRuntimeInfo QueryRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSyst
   }
 
   return info;
+}
+
+bool SupportsAlphaBlend(const CXrApiLoader& loader, XrInstance instance, XrSystemId systemId)
+{
+  const auto enumerate = GetFn<PFN_xrEnumerateEnvironmentBlendModes>(
+      loader, instance, "xrEnumerateEnvironmentBlendModes");
+  uint32_t count{0};
+  if (!enumerate || XR_FAILED(enumerate(instance, systemId, kViewConfig, 0, &count, nullptr)))
+    return false;
+
+  std::vector<XrEnvironmentBlendMode> modes(count);
+  if (XR_FAILED(enumerate(instance, systemId, kViewConfig, count, &count, modes.data())))
+    return false;
+
+  return std::find(modes.begin(), modes.end(), XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND) !=
+         modes.end();
 }
 
 void LogOpenXRStatus()

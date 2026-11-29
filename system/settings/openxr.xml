@@ -73,6 +73,29 @@
             <formatlabel>39962</formatlabel>
           </control>
         </setting>
+        <setting id="videoscreen.xrpassthrough" type="boolean" label="39979" help="39980">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>false</default>
+          <control type="toggle" />
+        </setting>
+        <setting id="videoscreen.xrdimming" type="integer" label="39977" help="39978">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>50</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>5</step>
+            <maximum>100</maximum>
+          </constraints>
+          <dependencies>
+            <dependency type="enable" setting="videoscreen.xrpassthrough" operator="is">true</dependency>
+          </dependencies>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>39962</formatlabel>
+          </control>
+        </setting>
       </group>
       <group id="2" label="39972">
         <setting id="videoscreen.xrstats" type="boolean" label="39965" help="39966">

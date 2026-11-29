@@ -25501,7 +25501,31 @@ msgctxt "#39976"
 msgid "Codec info"
 msgstr ""
 
-#empty strings from id 39977 to 39999
+#. Setting label: how dark the background is in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39977"
+msgid "Background dimming"
+msgstr ""
+
+#. Setting description: how dark the background is in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39978"
+msgid "How dark the surroundings behind the screen are. At 100% they are black."
+msgstr ""
+
+#. Setting label: show the real surroundings in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39979"
+msgid "Show surroundings"
+msgstr ""
+
+#. Setting description: show the real surroundings in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39980"
+msgid "Show the headset's view of the room behind the screen instead of a black background. Only available when the headset supports it."
+msgstr ""
+
+#empty strings from id 39981 to 39999
 
 # 40000 to 40800 are reserved for Video Versions feature
 

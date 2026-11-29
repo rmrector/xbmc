@@ -33,6 +33,8 @@ GuiQuad ComputeGuiQuad(float distance, float width, int guiWidth, int guiHeight)
 //! Layers of the picture, from the farthest to the nearest; also the order they are drawn in.
 enum class XrLayerKind
 {
+  //! Shows or darkens the surroundings behind the picture; submitted as a projection layer, not a quad.
+  BACKGROUND,
   VIDEO,
   SUBTITLES,
   GUI,
@@ -42,7 +44,7 @@ enum class XrLayerKind
   ACTION_PANEL,
 };
 
-constexpr int XR_LAYER_COUNT = 5;
+constexpr int XR_LAYER_COUNT = 6;
 
 //! How much nearer than the video each layer is, in meters.
 struct LayerOffsets
