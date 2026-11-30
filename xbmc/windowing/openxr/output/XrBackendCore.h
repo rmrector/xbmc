@@ -44,7 +44,7 @@ class CXrBackendCore
 {
 public:
   CXrBackendCore();
-  ~CXrBackendCore() { StopKeepAlive(); }
+  ~CXrBackendCore();
 
   //! Connects the frame timer and the virtual gamepad to the output.
   void Attach(CXrOutput& output);

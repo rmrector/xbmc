@@ -9,6 +9,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,5 +24,30 @@ std::vector<std::filesystem::path> VrcmdCandidates(const std::filesystem::path& 
 
 //! Closes SteamVR's dashboard with vrcmd, without waiting. False when vrcmd cannot be started.
 bool HideDashboard();
+
+//! Rates in Hz tried through SteamVR's setting; SteamVR cannot list them.
+std::vector<float> PreferredRefreshRates();
+
+//! The setting of the app, or the system-wide one when \p appId is empty.
+std::string PreferredRefreshRateKey(const std::string& appId);
+
+//! vrcmd arguments that set the preferred refresh rate; empty without a rate.
+std::vector<std::string> PreferredRefreshRateArguments(const std::string& appId, float hz);
+
+//! The last number in what vrcmd printed for a setting, e.g. "steamvr.preferredRefreshRate = 90".
+std::optional<float> ParseSettingFloat(const std::string& text);
+
+/*!
+ * \brief Sets SteamVR's preferred refresh rate, without waiting.
+ *
+ * For the Steam app that started Kodi, or system-wide (streaming from a PC) when there is none;
+ * the system-wide rate is read first and put back by RestorePreferredRefreshRate(). Unlike
+ * XR_FB_display_refresh_rate, which the Steam Frame's runtime lists but refuses, it takes effect
+ * at once. False when vrcmd cannot be started.
+ */
+bool SetPreferredRefreshRate(float hz);
+
+//! Puts the system-wide rate back as it was before SetPreferredRefreshRate(); waits for vrcmd.
+void RestorePreferredRefreshRate();
 
 } // namespace KODI::WINDOWING::OPENXR::STEAMVR

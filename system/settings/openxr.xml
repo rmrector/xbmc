@@ -73,6 +73,23 @@
             <formatlabel>39962</formatlabel>
           </control>
         </setting>
+        <setting id="videoscreen.xruirate" type="integer" label="39981" help="39982">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>90</default>
+          <constraints>
+            <options>
+              <option label="39983">72</option>
+              <option label="39984">80</option>
+              <option label="39985">90</option>
+              <option label="39986">96</option>
+              <option label="39987">108</option>
+              <option label="39988">120</option>
+              <option label="39989">144</option>
+            </options>
+          </constraints>
+          <control type="list" format="string" />
+        </setting>
         <setting id="videoscreen.xrpassthrough" type="boolean" label="39979" help="39980">
           <requirement>HAVE_OPENXR</requirement>
           <level>2</level>

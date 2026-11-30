@@ -35,10 +35,22 @@ TEST(TestXrRefreshRate, ContentAtTheDisplayRateIsAMultipleOfOne)
   EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(90.0f, QUEST), 90.0f);
 }
 
-TEST(TestXrRefreshRate, NoMultipleGivesTheDefault)
+TEST(TestXrRefreshRate, NoMultipleGivesTheClosestCadence)
 {
-  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(25.0f, QUEST), 0.0f);
-  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(144.0f, QUEST), 0.0f);
+  const std::vector<float> all{72.0f, 80.0f, 90.0f, 96.0f, 108.0f, 120.0f, 144.0f};
+  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(50.0f, all), 96.0f);
+  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(50.0f, QUEST), 90.0f);
+  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(25.0f, QUEST), 72.0f);
+  EXPECT_FLOAT_EQ(ChooseDisplayRefreshRate(144.0f, QUEST), 120.0f);
+}
+
+TEST(TestXrRefreshRate, NearestSupportedRate)
+{
+  EXPECT_FLOAT_EQ(NearestSupportedRate(96.0f, QUEST), 90.0f);
+  EXPECT_FLOAT_EQ(NearestSupportedRate(108.0f, QUEST), 120.0f);
+  EXPECT_FLOAT_EQ(NearestSupportedRate(80.0f, QUEST), 72.0f);
+  EXPECT_FLOAT_EQ(NearestSupportedRate(90.0f, FRAME), 90.0f);
+  EXPECT_FLOAT_EQ(NearestSupportedRate(90.0f, {}), 90.0f);
 }
 
 TEST(TestXrRefreshRate, NothingToMatch)
@@ -76,21 +88,49 @@ TEST(TestXrRefreshRate, PolicyKeepsTheRateWhenNotToRestore)
   EXPECT_FALSE(policy.Update(0.0f, false, QUEST).has_value());
 }
 
-TEST(TestXrRefreshRate, PolicyDoesNothingWhenNothingMatchesFromTheDefault)
+TEST(TestXrRefreshRate, PolicyDoesNothingWithNoRatesToChooseFrom)
 {
   CXrRefreshRatePolicy policy;
 
-  EXPECT_FALSE(policy.Update(25.0f, true, QUEST).has_value());
+  EXPECT_FALSE(policy.Update(25.0f, true, {}).has_value());
 }
 
-TEST(TestXrRefreshRate, PolicyReturnsToTheDefaultFromAMatchedRateForUnmatchedContent)
+TEST(TestXrRefreshRate, PolicyUsesTheClosestCadenceForUnmatchedContent)
 {
   CXrRefreshRatePolicy policy;
   policy.Update(24.0f, true, QUEST);
 
-  const auto next = policy.Update(25.0f, true, QUEST);
+  const auto next = policy.Update(50.0f, true, QUEST);
   ASSERT_TRUE(next.has_value());
-  EXPECT_FLOAT_EQ(*next, 0.0f);
+  EXPECT_FLOAT_EQ(*next, 90.0f);
+}
+
+TEST(TestXrRefreshRate, PolicyAppliesTheIdleRateAtTheStart)
+{
+  CXrRefreshRatePolicy policy;
+
+  const auto first = policy.Update(0.0f, false, QUEST, 90.0f);
+  ASSERT_TRUE(first.has_value());
+  EXPECT_FLOAT_EQ(*first, 90.0f);
+  EXPECT_FALSE(policy.Update(0.0f, false, QUEST, 90.0f).has_value());
+}
+
+TEST(TestXrRefreshRate, PolicyReturnsToTheIdleRateWhenVideoStopsOrDoesNotMatch)
+{
+  CXrRefreshRatePolicy policy;
+  policy.Update(0.0f, true, QUEST, 90.0f);
+  EXPECT_FLOAT_EQ(*policy.Update(24.0f, true, QUEST, 90.0f), 72.0f);
+  EXPECT_FLOAT_EQ(*policy.Update(0.0f, true, QUEST, 90.0f), 90.0f);
+  policy.Update(24.0f, true, QUEST, 90.0f);
+  EXPECT_FLOAT_EQ(*policy.Update(25.0f, true, {}, 90.0f), 90.0f);
+}
+
+TEST(TestXrRefreshRate, PolicyFollowsAChangedIdleRate)
+{
+  CXrRefreshRatePolicy policy;
+  policy.Update(0.0f, true, QUEST, 90.0f);
+
+  EXPECT_FLOAT_EQ(*policy.Update(0.0f, true, QUEST, 120.0f), 120.0f);
 }
 
 TEST(TestXrRefreshRate, PolicyAsksAgainAfterAReset)

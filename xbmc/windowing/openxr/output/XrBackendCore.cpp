@@ -31,6 +31,9 @@
 #include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
 #include "windowing/openxr/timing/VideoSyncOpenXR.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace KODI::WINDOWING::OPENXR
 {
 
@@ -50,6 +53,12 @@ CXrBackendCore::CXrBackendCore()
   auto actionPanel = std::make_unique<CXrActionPanelOverlay>();
   m_actionPanel = actionPanel.get();
   m_overlays.Add(std::move(actionPanel));
+}
+
+CXrBackendCore::~CXrBackendCore()
+{
+  StopKeepAlive();
+  STEAMVR::RestorePreferredRefreshRate();
 }
 
 void CXrBackendCore::Attach(CXrOutput& output)
@@ -241,7 +250,8 @@ void CXrBackendCore::UpdateAutoPause(const CXrOutput& output)
 void CXrBackendCore::UpdateRefreshRate(CXrOutput& output)
 {
   const std::vector<float>& rates = output.GetSupportedRefreshRates();
-  if (rates.empty() || !output.IsRunning())
+  const bool steamVr = STEAMVR::IsSteamVrRuntime(output.GetRuntimeName());
+  if ((rates.empty() && !steamVr) || !output.IsRunning())
     return;
 
   const auto settingsComponent = CServiceBroker::GetSettingsComponent();
@@ -265,10 +275,38 @@ void CXrBackendCore::UpdateRefreshRate(CXrOutput& output)
       contentFps = static_cast<float>(info.fpsRate) / static_cast<float>(info.fpsScale);
   }
 
-  const auto request =
-      m_refreshRate.Update(contentFps, !playing && adjust != ADJUST_REFRESHRATE_ON_START, rates);
-  if (request)
-    output.RequestRefreshRate(*request);
+  // SteamVR may list only the current rate through XR_FB_display_refresh_rate and refuse requests;
+  // its own setting can then set the others.
+  std::vector<float> candidates = rates;
+  if (steamVr)
+  {
+    for (const float rate : STEAMVR::PreferredRefreshRates())
+    {
+      if (std::ranges::none_of(candidates, [rate](float known) { return known == rate; }))
+        candidates.push_back(rate);
+    }
+  }
+
+  const float uiRate = NearestSupportedRate(
+      static_cast<float>(
+          settingsComponent->GetSettings()->GetInt(CSettings::SETTING_VIDEOSCREEN_XRUIRATE)),
+      candidates);
+
+  const auto request = m_refreshRate.Update(
+      contentFps, !playing && adjust != ADJUST_REFRESHRATE_ON_START, candidates, uiRate);
+  if (!request)
+    return;
+
+  const bool offered = std::ranges::any_of(
+      rates, [&request](float rate) { return std::fabs(rate - *request) < 0.5f; });
+  if (offered && output.RequestRefreshRate(*request))
+    return;
+
+  if (steamVr && *request > 0.0f)
+  {
+    CLog::Log(LOGINFO, "OpenXR: display rate {:.1f} Hz through SteamVR's setting", *request);
+    STEAMVR::SetPreferredRefreshRate(*request);
+  }
 }
 
 void CXrBackendCore::UpdateDashboard(const CXrOutput& output)

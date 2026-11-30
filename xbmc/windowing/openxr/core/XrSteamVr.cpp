@@ -13,8 +13,12 @@
 #include "utils/log.h"
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <map>
+#include <mutex>
+#include <optional>
 #include <sstream>
 #include <string_view>
 #include <thread>
@@ -186,11 +190,54 @@ std::vector<fs::path> VrcmdCandidates(const fs::path& libraryPath)
   return {directory / name, directory / "win64" / name};
 }
 
-bool HideDashboard()
+std::vector<float> PreferredRefreshRates()
+{
+  return {72.0f, 80.0f, 90.0f, 96.0f, 108.0f, 120.0f, 144.0f};
+}
+
+std::string PreferredRefreshRateKey(const std::string& appId)
+{
+  return appId.empty() ? "steamvr.preferredRefreshRate"
+                       : "steam.app." + appId + ".preferredRefreshRate";
+}
+
+std::vector<std::string> PreferredRefreshRateArguments(const std::string& appId, float hz)
+{
+  if (hz <= 0.0f)
+    return {};
+  return {"--set-settings-float", PreferredRefreshRateKey(appId), std::to_string(std::lround(hz))};
+}
+
+std::optional<float> ParseSettingFloat(const std::string& text)
+{
+  std::optional<float> value;
+  std::stringstream tokens(text);
+  for (std::string token; tokens >> token;)
+  {
+    while (!token.empty() && (token.back() == ',' || token.back() == ';'))
+      token.pop_back();
+    if (const auto equals = token.rfind('='); equals != std::string::npos)
+      token = token.substr(equals + 1);
+    char* end = nullptr;
+    const float parsed = std::strtof(token.c_str(), &end);
+    if (!token.empty() && end == token.c_str() + token.size())
+      value = parsed;
+  }
+  return value;
+}
+
+namespace
+{
+// Without \p output the tool runs on its own; with it, this waits and collects what it prints.
+bool RunVrcmd(const std::vector<std::string>& arguments, std::string* output = nullptr)
 {
   const fs::path vrcmd = FindVrcmd();
   if (vrcmd.empty())
     return false;
+
+  std::string description;
+  for (const auto& argument : arguments)
+    description += (description.empty() ? "" : " ") + argument;
 
 #if defined(TARGET_WINDOWS)
   // Environment block: NAME=value strings, each ended by NUL, the block by an extra NUL.
@@ -217,26 +264,62 @@ bool HideDashboard()
     FreeEnvironmentStringsW(block);
   environment.push_back(L'\0');
 
-  std::wstring commandLine = L"\"" + vrcmd.wstring() + L"\" --hidedashboard";
+  std::wstring commandLine = L"\"" + vrcmd.wstring() + L"\"";
+  for (const auto& argument : arguments)
+    commandLine += L" " + std::wstring(argument.begin(), argument.end());
   STARTUPINFOW startup{};
   startup.cb = sizeof(startup);
+  HANDLE readEnd{nullptr};
+  HANDLE writeEnd{nullptr};
+  if (output)
+  {
+    SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
+    if (!CreatePipe(&readEnd, &writeEnd, &inherit, 0))
+      return false;
+    SetHandleInformation(readEnd, HANDLE_FLAG_INHERIT, 0);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = writeEnd;
+    startup.hStdError = writeEnd;
+    startup.hStdInput = INVALID_HANDLE_VALUE;
+  }
   PROCESS_INFORMATION process{};
-  if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, FALSE,
-                      CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, environment.data(), nullptr,
-                      &startup, &process))
+  const BOOL started =
+      CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, output ? TRUE : FALSE,
+                     CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, environment.data(), nullptr,
+                     &startup, &process);
+  if (writeEnd)
+    CloseHandle(writeEnd);
+  if (!started)
   {
     CLog::Log(LOGWARNING, "OpenXR: unable to start vrcmd (error {})", GetLastError());
+    if (readEnd)
+      CloseHandle(readEnd);
     return false;
   }
   CloseHandle(process.hThread);
+  if (output)
+  {
+    char buffer[256];
+    DWORD count{0};
+    while (ReadFile(readEnd, buffer, sizeof(buffer), &count, nullptr) && count > 0)
+      output->append(buffer, count);
+    CloseHandle(readEnd);
+    DWORD code{0};
+    WaitForSingleObject(process.hProcess, INFINITE);
+    GetExitCodeProcess(process.hProcess, &code);
+    CloseHandle(process.hProcess);
+    CLog::Log(LOGINFO, "OpenXR: vrcmd {} exited with {}, printed \"{}\"", description, code,
+              *output);
+    return code == 0;
+  }
   std::thread(
-      [handle = process.hProcess]
+      [handle = process.hProcess, description]
       {
         DWORD code{0};
         WaitForSingleObject(handle, INFINITE);
         GetExitCodeProcess(handle, &code);
         CloseHandle(handle);
-        CLog::Log(LOGINFO, "OpenXR: vrcmd --hidedashboard exited with {}", code);
+        CLog::Log(LOGINFO, "OpenXR: vrcmd {} exited with {}", description, code);
       })
       .detach();
   return true;
@@ -256,34 +339,131 @@ bool HideDashboard()
   envp.push_back(nullptr);
 
   const std::string program = vrcmd.string();
-  char* argv[] = {const_cast<char*>(program.c_str()), const_cast<char*>("--hidedashboard"),
-                  nullptr};
+  std::vector<char*> argv{const_cast<char*>(program.c_str())};
+  for (const auto& argument : arguments)
+    argv.push_back(const_cast<char*>(argument.c_str()));
+  argv.push_back(nullptr);
 
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
   posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
-  posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
-  posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+  int pipes[2]{-1, -1};
+  if (output && pipe(pipes) != 0)
+    return false;
+  if (output)
+  {
+    posix_spawn_file_actions_adddup2(&actions, pipes[1], STDOUT_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, pipes[1], STDERR_FILENO);
+    posix_spawn_file_actions_addclose(&actions, pipes[0]);
+    posix_spawn_file_actions_addclose(&actions, pipes[1]);
+  }
+  else
+  {
+    posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+  }
 
   pid_t pid{0};
-  const int result = posix_spawn(&pid, program.c_str(), &actions, nullptr, argv, envp.data());
+  const int result = posix_spawn(&pid, program.c_str(), &actions, nullptr, argv.data(), envp.data());
   posix_spawn_file_actions_destroy(&actions);
+  if (output)
+    close(pipes[1]);
   if (result != 0)
   {
     CLog::Log(LOGWARNING, "OpenXR: unable to start vrcmd (error {})", result);
+    if (output)
+      close(pipes[0]);
     return false;
   }
+  if (output)
+  {
+    char buffer[256];
+    ssize_t count{0};
+    while ((count = read(pipes[0], buffer, sizeof(buffer))) > 0)
+      output->append(buffer, static_cast<size_t>(count));
+    close(pipes[0]);
+    int status{0};
+    waitpid(pid, &status, 0);
+    const int code = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    CLog::Log(LOGINFO, "OpenXR: vrcmd {} exited with {}, printed \"{}\"", description, code,
+              *output);
+    return code == 0;
+  }
   std::thread(
-      [pid]
+      [pid, description]
       {
         int status{0};
         waitpid(pid, &status, 0);
-        CLog::Log(LOGINFO, "OpenXR: vrcmd --hidedashboard exited with {}",
+        CLog::Log(LOGINFO, "OpenXR: vrcmd {} exited with {}", description,
                   WIFEXITED(status) ? WEXITSTATUS(status) : -1);
       })
       .detach();
   return true;
 #endif
+}
+} // namespace
+
+bool HideDashboard()
+{
+  return RunVrcmd({"--hidedashboard"});
+}
+
+namespace
+{
+// System-wide settings are read before the first change and put back by RestorePreferredRefreshRate.
+std::mutex g_rateMutex;
+std::map<std::string, std::optional<float>> g_originals;
+
+std::vector<std::string> SettingArguments(const std::string& key, float hz)
+{
+  return {"--set-settings-float", key, std::to_string(std::lround(hz))};
+}
+} // namespace
+
+bool SetPreferredRefreshRate(float hz)
+{
+  // Set by Steam for the app it started; without it the preferred rate is the system-wide one.
+  const char* env = std::getenv("SteamAppId");
+  const std::string appId = env ? env : "";
+  const auto preferred = PreferredRefreshRateArguments(appId, hz);
+  if (preferred.empty())
+    return false;
+
+  if (!appId.empty())
+    return RunVrcmd(preferred);
+
+  std::thread(
+      [preferred]
+      {
+        std::lock_guard lock(g_rateMutex);
+        const std::string& key = preferred[1];
+        std::string printed;
+        if (!g_originals.contains(key))
+        {
+          std::optional<float>& original = g_originals[key];
+          if (RunVrcmd({"--settings-float", key}, &printed))
+            original = ParseSettingFloat(printed);
+          if (!original)
+            CLog::Log(LOGWARNING, "OpenXR: unable to read {}, it is not restored", key);
+        }
+        printed.clear();
+        RunVrcmd(preferred, &printed);
+      })
+      .detach();
+  return true;
+}
+
+void RestorePreferredRefreshRate()
+{
+  std::lock_guard lock(g_rateMutex);
+  for (const auto& [key, original] : g_originals)
+  {
+    if (!original)
+      continue;
+    std::string printed;
+    RunVrcmd(SettingArguments(key, *original), &printed);
+  }
+  g_originals.clear();
 }
 
 } // namespace KODI::WINDOWING::OPENXR::STEAMVR

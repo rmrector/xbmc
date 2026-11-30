@@ -25525,7 +25525,61 @@ msgctxt "#39980"
 msgid "Show the headset's view of the room behind the screen instead of a black background. Only available when the headset supports it."
 msgstr ""
 
-#empty strings from id 39981 to 39999
+#. Setting label: display refresh rate of a VR headset outside video playback
+#: system/settings/openxr.xml
+msgctxt "#39981"
+msgid "Interface refresh rate"
+msgstr ""
+
+#. Setting description: display refresh rate of a VR headset outside video playback
+#: system/settings/openxr.xml
+msgctxt "#39982"
+msgid "Refresh rate of the headset at start up, in menus and when a video ends. Videos can switch it to match their frame rate. Only rates the headset supports are used."
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39983"
+msgid "72 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39984"
+msgid "80 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39985"
+msgid "90 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39986"
+msgid "96 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39987"
+msgid "108 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39988"
+msgid "120 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#39989"
+msgid "144 Hz"
+msgstr ""
+
+#empty strings from id 39990 to 39999
 
 # 40000 to 40800 are reserved for Video Versions feature
 
