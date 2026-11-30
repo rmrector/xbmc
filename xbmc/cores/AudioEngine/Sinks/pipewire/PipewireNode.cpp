@@ -200,7 +200,7 @@ void CPipewireNode::Param(void* userdata,
   if (node.Parse(SPA_POD_TYPE(param), SPA_POD_BODY(param), SPA_POD_BODY_SIZE(param)))
   {
     if (IAE* ae = CServiceBroker::GetActiveAE(); ae)
-      ae->DeviceChange();
+      ae->DeviceCountChange("PIPEWIRE");
   }
 }
 
