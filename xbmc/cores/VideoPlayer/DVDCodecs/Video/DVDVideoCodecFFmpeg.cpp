@@ -31,6 +31,7 @@
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <string_view>
 
 extern "C" {
 #include <libavcodec/defs.h>
@@ -321,6 +322,43 @@ enum AVPixelFormat CDVDVideoCodecFFmpeg::GetFormat(struct AVCodecContext * avctx
   return avcodec_default_get_format(avctx, fmt);
 }
 
+namespace
+{
+// FFmpeg's v4l2m2m decoders return their pictures in system memory (NV12), not as DRM PRIME
+// buffers, so the regular codec and renderers can use them.
+const AVCodec* FindV4L2M2MDecoder(const CDVDStreamInfo& hints)
+{
+  const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+  if (!settings->GetSetting(CSettings::SETTING_VIDEOPLAYER_USEV4L2M2M) ||
+      !settings->GetBool(CSettings::SETTING_VIDEOPLAYER_USEV4L2M2M))
+    return nullptr;
+
+  // The driver gives 10-bit pictures only as a compressed format that FFmpeg cannot read, and
+  // clamps the plain NV12 it is asked for to 8 bits.
+  if (hints.bitdepth > 8)
+  {
+    if (!settings->GetBool(CSettings::SETTING_VIDEOPLAYER_USEV4L2M2M10BIT))
+    {
+      CLog::Log(LOGINFO, "CDVDVideoCodecFFmpeg - {}-bit stream, not using a V4L2 decoder",
+                hints.bitdepth);
+      return nullptr;
+    }
+    CLog::Log(LOGWARNING, "CDVDVideoCodecFFmpeg - {}-bit stream decoded by V4L2 as 8-bit",
+              hints.bitdepth);
+  }
+
+  const AVCodec* codec = nullptr;
+  void* i = nullptr;
+  while ((codec = av_codec_iterate(&i)))
+  {
+    if (av_codec_is_decoder(codec) && codec->id == hints.codec &&
+        std::string_view(codec->name).ends_with("_v4l2m2m"))
+      return codec;
+  }
+  return nullptr;
+}
+} // namespace
+
 CDVDVideoCodecFFmpeg::CDVDVideoCodecFFmpeg(CProcessInfo& processInfo)
   : CDVDVideoCodec(processInfo),
     m_videoBufferPool(std::make_shared<CVideoBufferPoolFFmpeg>())
@@ -374,6 +412,15 @@ bool CDVDVideoCodecFFmpeg::Open(CDVDStreamInfo &hints, CDVDCodecOptions &options
   if (hints.codec == AV_CODEC_ID_AV1 && m_decoderState != STATE_HW_FAILED &&
       !(hints.codecOptions & CODEC_FORCE_SOFTWARE))
     pCodec = avcodec_find_decoder_by_name("av1");
+
+  bool usesV4L2M2M = false;
+  if (!pCodec && !m_v4l2m2mFailed && !(hints.codecOptions & CODEC_FORCE_SOFTWARE))
+  {
+    pCodec = FindV4L2M2MDecoder(hints);
+    usesV4L2M2M = pCodec != nullptr;
+  }
+
+  m_usesV4L2M2M = usesV4L2M2M;
 
   if (!pCodec)
     pCodec = avcodec_find_decoder(hints.codec);
@@ -456,6 +503,12 @@ bool CDVDVideoCodecFFmpeg::Open(CDVDStreamInfo &hints, CDVDCodecOptions &options
   {
     CLog::Log(LOGDEBUG,"CDVDVideoCodecFFmpeg::Open() Unable to open codec");
     avcodec_free_context(&m_pCodecContext);
+    if (usesV4L2M2M)
+    {
+      CLog::Log(LOGWARNING, "CDVDVideoCodecFFmpeg::Open() V4L2 decoder failed, using the default");
+      m_v4l2m2mFailed = true;
+      return Open(hints, options);
+    }
     return false;
   }
 
@@ -847,7 +900,9 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecFFmpeg::GetPicture(VideoPicture* pVideoPi
   // AV1 with keyframe-filtering=2 encodes hidden keyframes (show_frame=0) that
   // are decoded but never output. The first visible frame is INTER, not KEY.
   // The decoder only outputs frames with valid references, so trust it.
-  else if (m_pCodecContext->codec_id == AV_CODEC_ID_AV1 && !m_started)
+  // The same goes for a V4L2 decoder, whose frames carry no picture type and a key frame flag
+  // only when the driver sets it.
+  else if ((m_pCodecContext->codec_id == AV_CODEC_ID_AV1 || m_usesV4L2M2M) && !m_started)
   {
     m_started = true;
     m_iLastKeyframe = m_pCodecContext->has_b_frames + 2;
@@ -960,6 +1015,14 @@ bool CDVDVideoCodecFFmpeg::SetPictureParams(VideoPicture* pVideoPicture)
 {
   if (!GetPictureCommon(pVideoPicture))
     return false;
+
+  if (!m_loggedFirstPicture)
+  {
+    m_loggedFirstPicture = true;
+    CLog::Log(LOGINFO, "CDVDVideoCodecFFmpeg - first picture {}x{} {} pts {}", m_pFrame->width,
+              m_pFrame->height, av_get_pix_fmt_name(static_cast<AVPixelFormat>(m_pFrame->format)),
+              pVideoPicture->pts);
+  }
 
   pVideoPicture->iFlags |= m_pFrame->data[0] ? 0 : DVP_FLAG_DROPPED;
 

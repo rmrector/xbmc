@@ -26,13 +26,26 @@ XrResult CXrGLOutput::QueryGraphicsRequirements()
   return result;
 }
 
+namespace
+{
+// The macro exists only where openxr_platform.h was included with XR_USE_PLATFORM_EGL.
+constexpr const char* EGL_EXTENSION = "XR_MNDX_egl_enable";
+} // namespace
+
+bool CXrGLOutput::IsEglExtensionEnabled() const
+{
+  return IsExtensionEnabled(EGL_EXTENSION);
+}
+
 std::vector<std::string> CXrGLOutput::OptionalExtensions() const
 {
+  std::vector<std::string> extensions;
 #if defined(XR_USE_TIMESPEC)
-  return {XR_KHR_CONVERT_TIMESPEC_TIME_EXTENSION_NAME};
-#else
-  return {};
+  extensions.emplace_back(XR_KHR_CONVERT_TIMESPEC_TIME_EXTENSION_NAME);
 #endif
+  if (m_useEgl)
+    extensions.emplace_back(EGL_EXTENSION);
+  return extensions;
 }
 
 void CXrGLOutput::OnInstanceCreated()

@@ -10,7 +10,8 @@ if("gbm" IN_LIST CORE_PLATFORM_NAME_LC OR "wayland" IN_LIST CORE_PLATFORM_NAME_L
                       DmaBufIdentityCache.h)
 endif()
 
-if("gbm" IN_LIST CORE_PLATFORM_NAME_LC OR "wayland" IN_LIST CORE_PLATFORM_NAME_LC)
+if("gbm" IN_LIST CORE_PLATFORM_NAME_LC OR "wayland" IN_LIST CORE_PLATFORM_NAME_LC
+   OR "x11" IN_LIST CORE_PLATFORM_NAME_LC)
   list(APPEND SOURCES VideoBufferDMA.cpp
                       VideoBufferDRMPRIME.cpp
                       VideoBufferPoolDMA.cpp)

@@ -9,8 +9,10 @@
 #pragma once
 
 // clang-format off
-// Defines XR_USE_PLATFORM_XLIB, so it must be the first include that reaches openxr_platform.h.
+// Define XR_USE_PLATFORM_EGL and XR_USE_PLATFORM_XLIB, so they must be the first includes that
+// reach openxr_platform.h.
 #include "windowing/openxr/graphics/gl/XrGLXBinding.h"
+#include "windowing/openxr/graphics/gl/XrEGLMNDXBinding.h"
 // clang-format on
 
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
@@ -27,10 +29,11 @@ namespace KODI::WINDOWING::OPENXR
 {
 
 /*!
- * \brief Linux X11 windowing that shows the GUI in an OpenXR headset, through a GLX context.
+ * \brief Linux X11 windowing that shows the GUI in an OpenXR headset, through a GLX or an EGL
+ *        context.
  *
- * Selected with --vr, which also selects the GLX interface. The X11 window stays for input and
- * is used as is when no headset session is running.
+ * Selected with --vr. The context is whichever the X11 window system created; --gl-interface
+ * chooses. The X11 window stays for input and is used as is when no headset session is running.
  */
 class CWinSystemOpenXRX11 : public X11::CWinSystemX11GLContext
 {
@@ -63,7 +66,7 @@ protected:
   void PresentRenderImpl(bool rendered) override;
 
 private:
-  //! Creates the instance and session on the window's GLX context. False if not possible.
+  //! Creates the instance and session on the window's GLX or EGL context. False if not possible.
   bool CreateSession();
 
   //! Acquires the image of the layer's current eye if needed and renders into it from now on.
@@ -77,6 +80,7 @@ private:
 
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GL};
   CXrGLXSessionBinding m_sessionBinding;
+  CXrEGLMNDXSessionBinding m_eglSessionBinding;
   CXrBackendCore m_core;
   CXrGLGpuTimer m_gpuTimer;
   //! Layer that draws are going to; the render thread only.

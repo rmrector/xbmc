@@ -52,6 +52,13 @@ if(CORE_SYSTEM_NAME STREQUAL android)
                       RendererMediaCodecSurface.h)
 endif()
 
+if("x11" IN_LIST CORE_PLATFORM_NAME_LC AND TARGET ${APP_NAME_LC}::OpenGl)
+  list(APPEND SOURCES RendererDRMPRIMEGL.cpp
+                      DRMPRIMEEGL.cpp)
+  list(APPEND HEADERS RendererDRMPRIMEGL.h
+                      DRMPRIMEEGL.h)
+endif()
+
 if("gbm" IN_LIST CORE_PLATFORM_NAME_LC OR "wayland" IN_LIST CORE_PLATFORM_NAME_LC)
   if("gbm" IN_LIST CORE_PLATFORM_NAME_LC AND TARGET ${APP_NAME_LC}::OpenGLES)
     list(APPEND SOURCES RendererDRMPRIME.cpp

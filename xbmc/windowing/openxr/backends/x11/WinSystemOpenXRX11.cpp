@@ -30,15 +30,30 @@ std::unique_ptr<CWinSystemBase> CWinSystemOpenXRX11::CreateWinSystem()
 
 bool CWinSystemOpenXRX11::CreateSession()
 {
-  // X11 creates an EGL context unless GLX was asked for, and the binding below needs GLX.
-  if (GetEGLContext() != EGL_NO_CONTEXT || !GetGlxContext())
+  const bool useEgl = GetEGLContext() != EGL_NO_CONTEXT;
+  if (!useEgl && !GetGlxContext())
   {
-    CLog::Log(LOGERROR, "OpenXR: the window has no GLX context (try --gl-interface=glx)");
+    CLog::Log(LOGERROR, "OpenXR: the window has neither an EGL nor a GLX context");
     return false;
   }
 
+  m_xr.SetUseEgl(useEgl);
   if (!m_xr.Initialize())
     return false;
+
+  if (useEgl)
+  {
+    if (!m_xr.IsEglExtensionEnabled())
+    {
+      CLog::Log(LOGERROR, "OpenXR: the runtime lacks XR_MNDX_egl_enable (try --gl-interface=glx)");
+      return false;
+    }
+    if (!m_eglSessionBinding.Create(GetEGLDisplay(), GetEGLConfig(), GetEGLContext()))
+      return false;
+
+    m_xr.SetSessionBinding(m_eglSessionBinding.Get());
+    return m_xr.CreateSession();
+  }
 
   if (!m_sessionBinding.Create(m_dpy, m_screen, GetWindow(),
                                static_cast<GLXContext>(GetGlxContext())))

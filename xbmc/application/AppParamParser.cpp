@@ -102,13 +102,7 @@ void CAppParamParser::ParseArg(const std::string &arg)
     DisplayVersion();
 #ifdef HAVE_OPENXR
   else if (arg == "--vr")
-  {
     m_params->SetWindowing("openxr");
-#if defined(HAS_GL) && defined(HAS_GLX) && defined(HAVE_X11)
-    // The X11 OpenXR backend describes a GLX context to the runtime.
-    m_params->SetGlInterface("glx");
-#endif
-  }
 #endif
   else if (arg == "--standalone")
     m_params->SetStandAlone(true);

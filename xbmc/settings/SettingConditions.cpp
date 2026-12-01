@@ -370,6 +370,9 @@ void CSettingConditions::Initialize()
 #ifdef HAS_GL
   m_simpleConditions.emplace("has_gl");
 #endif
+#if defined(HAS_GLES) || (defined(HAS_GL) && defined(HAVE_X11))
+  m_simpleConditions.emplace("have_drmprime");
+#endif
 #ifdef HAS_GLES
   m_simpleConditions.emplace("has_gles");
 #endif

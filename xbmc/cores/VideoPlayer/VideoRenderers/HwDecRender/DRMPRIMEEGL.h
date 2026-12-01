@@ -18,6 +18,11 @@
 
 #include "system_gl.h"
 
+// Desktop GL headers lack the enum of OES external textures, which CDRMPRIMETexture names.
+#ifndef GL_TEXTURE_EXTERNAL_OES
+#define GL_TEXTURE_EXTERNAL_OES 0x8D65
+#endif
+
 class CDRMPRIMETexture
 {
 public:
@@ -75,6 +80,9 @@ public:
 
   // Returns true if the given DRM fourcc can be imported by this class.
   static bool SupportsFormat(uint32_t fourcc);
+
+  //! \brief True if the display can import every plane of a buffer with this fourcc and modifier.
+  static bool SupportsImport(EGLDisplay eglDisplay, uint32_t fourcc, uint64_t modifier);
 
 protected:
   EGLDisplay m_eglDisplay{nullptr};

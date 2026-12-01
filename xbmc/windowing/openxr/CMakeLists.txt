@@ -84,8 +84,10 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
   set(XR_GL_BACKEND OFF)
   if(TARGET ${APP_NAME_LC}::X AND TARGET ${APP_NAME_LC}::GLX AND TARGET ${APP_NAME_LC}::OpenGl)
     list(APPEND SOURCES backends/x11/WinSystemOpenXRX11.cpp
+                        graphics/gl/XrEGLMNDXBinding.cpp
                         graphics/gl/XrGLXBinding.cpp)
     list(APPEND HEADERS backends/x11/WinSystemOpenXRX11.h
+                        graphics/gl/XrEGLMNDXBinding.h
                         graphics/gl/XrGLXBinding.h)
     set(XR_GL_BACKEND ON)
   endif()

@@ -40,7 +40,6 @@ namespace
 {
 
 constexpr const char* SETTING_VIDEOPLAYER_USEPRIMEDECODERFORHW{"videoplayer.useprimedecoderforhw"};
-
 static void ReleaseBuffer(void* opaque, uint8_t* data)
 {
   CVideoBufferDMA* buffer = static_cast<CVideoBufferDMA*>(opaque);
@@ -203,11 +202,16 @@ static const AVCodec* FindDecoder(CDVDStreamInfo& hints)
         return codec;
     }
 
+#if defined(HAVE_X11)
+  // Software pictures in DMA buffers only have DRM PRIME renderers, which X11 does not use
+  return nullptr;
+#else
   codec = avcodec_find_decoder(hints.codec);
   if (codec && (codec->capabilities & AV_CODEC_CAP_DR1) == AV_CODEC_CAP_DR1)
     return codec;
 
   return nullptr;
+#endif
 }
 
 enum AVPixelFormat CDVDVideoCodecDRMPRIME::GetFormat(struct AVCodecContext*,

@@ -31,6 +31,10 @@ public:
   void SetSessionBinding(const XrBaseInStructure* binding) { m_binding.SetSessionBinding(binding); }
   bool HasSessionBinding() const { return m_binding.SessionBinding() != nullptr; }
 
+  //! Asks for XR_MNDX_egl_enable at instance creation; the session binding is then an EGL one.
+  void SetUseEgl(bool useEgl) { m_useEgl = useEgl; }
+  bool IsEglExtensionEnabled() const;
+
   //! Creates the session again after it was lost, and the instance first if that was lost.
   bool Recover();
 
@@ -58,6 +62,7 @@ protected:
 private:
   CXrGraphicsBindingGL m_binding;
   CXrGLTargets m_targets;
+  bool m_useEgl{false};
 #if defined(XR_USE_TIMESPEC)
   PFN_xrConvertTimeToTimespecTimeKHR m_convertTime{nullptr};
 #endif

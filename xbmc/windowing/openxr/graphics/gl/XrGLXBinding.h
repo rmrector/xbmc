@@ -11,6 +11,8 @@
 // Must come before anything that includes openxr_platform.h: it declares the Xlib binding only
 // when this is set.
 #define XR_USE_PLATFORM_XLIB
+// The X11 backend also needs the EGL binding, and the header is read only once.
+#define XR_USE_PLATFORM_EGL
 // openxr_platform.h uses these types without including their headers. glx.h pulls in the GL
 // headers, which must see GL_GLEXT_PROTOTYPES first (system_gl.h defines it).
 #include "system_gl.h"

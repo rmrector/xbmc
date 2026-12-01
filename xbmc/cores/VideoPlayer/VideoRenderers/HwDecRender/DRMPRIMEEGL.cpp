@@ -184,6 +184,23 @@ bool CDRMPRIMETextureYUV::SupportsFormat(uint32_t fourcc)
   return GetPlaneLayout(fourcc, dummy);
 }
 
+bool CDRMPRIMETextureYUV::SupportsImport(EGLDisplay eglDisplay, uint32_t fourcc, uint64_t modifier)
+{
+  PlaneLayout layout;
+  if (!GetPlaneLayout(fourcc, layout))
+    return false;
+
+#if defined(EGL_EXT_image_dma_buf_import_modifiers)
+  CEGLImage image{eglDisplay};
+  for (int i = 0; i < layout.numPlanes; i++)
+  {
+    if (!image.SupportsFormatAndModifier(layout.planeFourcc[i], modifier))
+      return false;
+  }
+#endif
+  return true;
+}
+
 // Cleanup pattern taken from CDRMPRIMETexture::~CDRMPRIMETexture (above),
 // extended to the per-plane texture array.
 CDRMPRIMETextureYUV::~CDRMPRIMETextureYUV()
