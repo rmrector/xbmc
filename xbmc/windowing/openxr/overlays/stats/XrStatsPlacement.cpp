@@ -15,7 +15,7 @@ XrOverlayPlacement PlaceStatsPanel(const XrOverlayContext& context)
 {
   // Grip space: the quad is not rotated, so it faces +z and is seen when looking along -z, with
   // the top of the text towards +y.
-  constexpr XrPosef POSE{{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.04f, 0.05f}};
+  constexpr XrPosef POSE{{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.05f}};
 
   XrOverlayPlacement result;
   result.space = XrOverlaySpace::LEFT_CONTROLLER;

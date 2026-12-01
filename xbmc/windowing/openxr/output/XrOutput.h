@@ -82,10 +82,10 @@ public:
 
   //! Places an overlay's layer and gives the size of its image. Set before frames are submitted;
   //! the other layers use the screen.
-  void SetOverlay(XrLayerKind kind, XrPlaceFn placer, const XrExtent2Di& size)
+  void SetOverlay(XrLayerKind kind, XrPlaceFn placer, std::function<XrExtent2Di()> size)
   {
     m_placers[static_cast<size_t>(kind)] = placer;
-    m_overlaySizes[static_cast<size_t>(kind)] = size;
+    m_overlaySizes[static_cast<size_t>(kind)] = std::move(size);
   }
 
   //! Drains runtime events, which begin and end the session.
@@ -230,7 +230,7 @@ private:
   XrRuntimeInfo m_runtimeInfo;
   std::array<Layer, XR_LAYER_COUNT> m_layers;
   std::array<XrPlaceFn, XR_LAYER_COUNT> m_placers{};
-  std::array<XrExtent2Di, XR_LAYER_COUNT> m_overlaySizes{};
+  std::array<std::function<XrExtent2Di()>, XR_LAYER_COUNT> m_overlaySizes{};
   bool m_loggedFirstFrame{false};
   bool m_loggedAlphaBlend{false};
   //! The views of the frame being submitted; valid when located with a valid position.

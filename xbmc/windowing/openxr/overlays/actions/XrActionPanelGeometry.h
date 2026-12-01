@@ -24,8 +24,9 @@ struct XrPanelLayout
   std::vector<XrRect2Di> buttons;
 };
 
-//! One column of buttons with padding around and between them.
-XrPanelLayout ComputePanelLayout(size_t buttonCount);
+//! One column of buttons with padding around and between them. Sizes are those of a 2160 pixel
+//! high GUI times \p scale.
+XrPanelLayout ComputePanelLayout(size_t buttonCount, float scale = 1.0f);
 
 //! The button that contains the point, or -1 for none (padding and gaps included).
 int ButtonAt(const XrPanelLayout& layout, float x, float y);

@@ -715,6 +715,8 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
                                             refreshrate, missedvblanks, clockspeed * 100);
         }
 
+        info.windowing = CServiceBroker::GetWinSystem()->GetPlayerDebugInfo();
+
         m_debugRenderer.SetInfo(info);
       }
 

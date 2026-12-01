@@ -8,6 +8,7 @@
 
 #include "windowing/openxr/overlays/actions/XrActionPanelGeometry.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace KODI::WINDOWING::OPENXR
@@ -22,9 +23,9 @@ constexpr int BUTTON_SPACING = 12;
 
 // Angle of the panel's normal from -y towards -x, in the grip's x-y plane.
 constexpr float TILT_RADIANS = 0.7854f;
-// How far the panel's center is from the grip along its normal, and back along +z.
+// How far the panel's center is from the grip along its normal, and up or down along +z.
 constexpr float OFFSET_ALONG_NORMAL = 0.06f;
-constexpr float OFFSET_BACK = 0.0f;
+constexpr float OFFSET_UPDOWN = 0.03f;
 
 XrVector3f Rotate(const XrQuaternionf& q, const XrVector3f& v)
 {
@@ -42,15 +43,23 @@ float Dot(const XrVector3f& a, const XrVector3f& b)
 }
 } // namespace
 
-XrPanelLayout ComputePanelLayout(size_t buttonCount)
+XrPanelLayout ComputePanelLayout(size_t buttonCount, float scale)
 {
+  const auto scaled = [scale](int value)
+  { return std::max(1, static_cast<int>(std::lround(static_cast<float>(value) * scale))); };
+  const int padding = scaled(PADDING);
+  const int buttonWidth = scaled(BUTTON_WIDTH);
+  const int buttonHeight = scaled(BUTTON_HEIGHT);
+  const int spacing = scaled(BUTTON_SPACING);
+
   XrPanelLayout layout;
   const int count = static_cast<int>(buttonCount);
-  layout.size.width = 2 * PADDING + BUTTON_WIDTH;
-  layout.size.height = 2 * PADDING + (count > 0 ? count * BUTTON_HEIGHT + (count - 1) * BUTTON_SPACING : 0);
+  layout.size.width = 2 * padding + buttonWidth;
+  layout.size.height =
+      2 * padding + (count > 0 ? count * buttonHeight + (count - 1) * spacing : 0);
   for (int i = 0; i < count; ++i)
-    layout.buttons.push_back({{PADDING, PADDING + i * (BUTTON_HEIGHT + BUTTON_SPACING)},
-                              {BUTTON_WIDTH, BUTTON_HEIGHT}});
+    layout.buttons.push_back(
+        {{padding, padding + i * (buttonHeight + spacing)}, {buttonWidth, buttonHeight}});
   return layout;
 }
 
@@ -85,7 +94,7 @@ XrOverlayPlacement PlaceActionPanel(const XrOverlayContext& context)
   XrOverlayPlacement result;
   result.space = XrOverlaySpace::RIGHT_CONTROLLER;
   result.quad.pose.orientation = orientation;
-  result.quad.pose.position = {-s * OFFSET_ALONG_NORMAL, -c * OFFSET_ALONG_NORMAL, OFFSET_BACK};
+  result.quad.pose.position = {-s * OFFSET_ALONG_NORMAL, -c * OFFSET_ALONG_NORMAL, -1 * OFFSET_UPDOWN};
   result.quad.size.width = context.placement.actionsWidth;
   const XrExtent2Di& image = context.imageRect.extent;
   result.quad.size.height =

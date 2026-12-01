@@ -81,6 +81,8 @@ void CDebugRenderer::SetInfo(DEBUG_INFO_PLAYER& info)
   m_adapter->AddSubtitle(info.video, 0., 5000000.);
   m_adapter->AddSubtitle(info.player, 0., 5000000.);
   m_adapter->AddSubtitle(info.vsync, 0., 5000000.);
+  for (std::string& line : info.windowing)
+    m_adapter->AddSubtitle(line, 0., 5000000.);
 }
 
 void CDebugRenderer::SetInfo(std::vector<std::string> lines)

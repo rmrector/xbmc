@@ -582,14 +582,12 @@ void CXrOutput::SubmitFrame()
         UpdateEyeSeparation(frameState.predictedDisplayTime);
         UpdateSpaceInfo(frameState.predictedDisplayTime);
 
-        int visibleLayers = 0;
         for (int i = 0; i < XR_LAYER_COUNT; ++i)
         {
           Layer& layer = m_layers[i];
           if (!layer.visible)
             continue;
 
-          ++visibleLayers;
           if (static_cast<XrLayerKind>(i) == XrLayerKind::BACKGROUND)
           {
             AddBackgroundLayer(layer, layers);
@@ -606,7 +604,7 @@ void CXrOutput::SubmitFrame()
             XrOverlayPlacement placed;
             if (m_placers[i])
             {
-              const XrRect2Di rect = ComputeOverlayImageRect(m_overlaySizes[i], eye.height,
+              const XrRect2Di rect = ComputeOverlayImageRect(m_overlaySizes[i](), eye.height,
                                                              ImageOriginIsBottomLeft());
               placed = m_placers[i]({placement, rect});
               placed.imageRect = rect;
@@ -642,7 +640,7 @@ void CXrOutput::SubmitFrame()
             layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&out));
           }
         }
-        m_visibleLayers = visibleLayers;
+        m_visibleLayers = static_cast<int>(layers.size());
       });
 
   if (XR_SUCCEEDED(result))
@@ -661,8 +659,9 @@ void CXrOutput::AddBackgroundLayer(Layer& layer,
     return;
 
   // Both eyes sample the same uniform image.
-  const XrRect2Di rect =
-      ComputeOverlayImageRect(m_overlaySizes[index], image.height, ImageOriginIsBottomLeft());
+  const XrRect2Di rect = ComputeOverlayImageRect(
+      m_overlaySizes[index] ? m_overlaySizes[index]() : XrExtent2Di{}, image.height,
+      ImageOriginIsBottomLeft());
   for (size_t v = 0; v < layer.projectionViews.size(); ++v)
   {
     XrCompositionLayerProjectionView& view = layer.projectionViews[v];

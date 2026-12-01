@@ -344,6 +344,11 @@ public:
    */
   virtual DEBUG_INFO_RENDER GetDebugInfo() { return {}; }
 
+  /*!
+   * \brief Extra lines for the player debug info ("Debug Player" OSD, Ctrl + Shift + O)
+   */
+  virtual std::vector<std::string> GetPlayerDebugInfo() { return {}; }
+
   virtual std::vector<std::string> GetConnectedOutputs() { return {}; }
 
   /*!

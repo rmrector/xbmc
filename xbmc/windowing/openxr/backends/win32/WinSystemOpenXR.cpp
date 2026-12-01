@@ -8,11 +8,8 @@
 
 #include "windowing/openxr/backends/win32/WinSystemOpenXR.h"
 
-#include "ServiceBroker.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "guilib/GUITextureD3D.h"
-#include "resources/LocalizeStrings.h"
-#include "resources/ResourcesComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -68,13 +65,6 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
 
 bool CWinSystemOpenXR::DestroyRenderSystem()
 {
-  // The keep-alive thread keeps showing this until the session is destroyed with the window
-  // system, so the headset isn't left in empty space while the rest of Kodi shuts down.
-  if (m_core.IsAvailable() && m_xr.IsRunning())
-  {
-    ShowSplash(CServiceBroker::GetResourcesComponent().GetLocalizeStrings().Get(13005));
-  }
-
   m_core.SetGamepadActive(false);
   m_core.SetAvailable(false);
   if (m_deviceResources)
@@ -329,9 +319,9 @@ float CWinSystemOpenXR::GetDisplayRefreshRate()
   return m_core.IsAvailable() ? m_core.GetRefreshRate() : 0.0f;
 }
 
-DEBUG_INFO_RENDER CWinSystemOpenXR::GetDebugInfo()
+std::vector<std::string> CWinSystemOpenXR::GetPlayerDebugInfo()
 {
-  return m_core.IsAvailable() ? m_core.GetDebugInfo(m_xr) : CWinSystemWin32DX::GetDebugInfo();
+  return m_core.IsAvailable() ? m_core.GetPlayerDebugInfo(m_xr) : std::vector<std::string>{};
 }
 
 } // namespace KODI::WINDOWING::OPENXR

@@ -351,10 +351,9 @@ float CWinSystemOpenXRX11::GetDisplayRefreshRate()
   return m_core.IsAvailable() ? m_core.GetRefreshRate() : 0.0f;
 }
 
-DEBUG_INFO_RENDER CWinSystemOpenXRX11::GetDebugInfo()
+std::vector<std::string> CWinSystemOpenXRX11::GetPlayerDebugInfo()
 {
-  return m_core.IsAvailable() ? m_core.GetDebugInfo(m_xr)
-                              : CWinSystemX11GLContext::GetDebugInfo();
+  return m_core.IsAvailable() ? m_core.GetPlayerDebugInfo(m_xr) : std::vector<std::string>{};
 }
 
 } // namespace KODI::WINDOWING::OPENXR

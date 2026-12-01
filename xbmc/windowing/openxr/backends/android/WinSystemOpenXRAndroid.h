@@ -52,7 +52,7 @@ public:
   float GetFrameLatencyAdjustment() override;
   float GetDisplayLatency() override;
   float GetDisplayRefreshRate() override;
-  DEBUG_INFO_RENDER GetDebugInfo() override;
+  std::vector<std::string> GetPlayerDebugInfo() override;
 
 protected:
   void PresentRenderImpl(bool rendered) override;

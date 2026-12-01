@@ -9,6 +9,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 struct DEBUG_INFO_PLAYER
 {
@@ -16,6 +17,7 @@ struct DEBUG_INFO_PLAYER
   std::string video;
   std::string player;
   std::string vsync;
+  std::vector<std::string> windowing;
 };
 
 struct DEBUG_INFO_VIDEO

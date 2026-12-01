@@ -64,7 +64,8 @@ CXrBackendCore::~CXrBackendCore()
 void CXrBackendCore::Attach(CXrOutput& output)
 {
   m_overlays.ForEach([&output](const IXrOverlay& overlay)
-                     { output.SetOverlay(overlay.Layer(), overlay.Placer(), overlay.Size()); });
+                     { output.SetOverlay(overlay.Layer(), overlay.Placer(),
+                                         [&overlay] { return overlay.Size(); }); });
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
@@ -92,6 +93,11 @@ void CXrBackendCore::WaitForSessionRunning(CXrOutput& output)
 void CXrBackendCore::StartKeepAlive(CXrOutput& output)
 {
   StopKeepAlive();
+  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
+  if (settingsComponent &&
+      !settingsComponent->GetSettings()->GetBool(CSettings::SETTING_VIDEOSCREEN_XRKEEPALIVE))
+    return;
+
   m_stopKeepAlive = false;
   m_keepAlive = std::thread([this, &output] { KeepAliveLoop(output); });
 }
@@ -378,13 +384,10 @@ void CXrBackendCore::RenderOverlays(const CXrOutput& output, const XrBeginOverla
   m_overlays.Render(begin, frame);
 }
 
-DEBUG_INFO_RENDER CXrBackendCore::GetDebugInfo(const CXrOutput& output)
+std::vector<std::string> CXrBackendCore::GetPlayerDebugInfo(const CXrOutput& output)
 {
   const XrDebugStats stats = GetDebugStats(output);
-  DEBUG_INFO_RENDER info;
-  info.renderFlags = FormatLayerDebugLine(stats);
-  info.videoOutput = FormatHeadsetDebugLine(stats);
-  return info;
+  return {FormatLayerDebugLine(stats), FormatHeadsetDebugLine(stats)};
 }
 
 } // namespace KODI::WINDOWING::OPENXR

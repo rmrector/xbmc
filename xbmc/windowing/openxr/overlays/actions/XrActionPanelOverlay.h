@@ -27,7 +27,7 @@ public:
 
   XrLayerKind Layer() const override { return XrLayerKind::ACTION_PANEL; }
   XrPlaceFn Placer() const override;
-  XrExtent2Di Size() const override { return m_layout.size; }
+  XrExtent2Di Size() const override { return Layout().size; }
 
   bool IsEnabled() const override;
   bool IsDue() const override;
@@ -46,7 +46,13 @@ public:
                          const XrPlacement& placement);
 
 private:
-  XrPanelLayout m_layout;
+  //! The layout for the current GUI height. Skin fonts are rasterized in proportion to it, so
+  //! everything else is sized in proportion too.
+  const XrPanelLayout& Layout() const;
+
+  mutable XrPanelLayout m_layout;
+  mutable float m_scale{0.0f};
+  mutable bool m_layoutChanged{false};
   CXrActionPanelPointer m_pointer;
   int m_hover{-1};
   int m_drawnHover{-1};
