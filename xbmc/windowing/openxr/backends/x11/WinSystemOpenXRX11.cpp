@@ -194,7 +194,12 @@ void CWinSystemOpenXRX11::SetRenderLayer(RenderLayer layer, const CRect& videoRe
   }
 
   if (!AttachLayer(kind))
+  {
+    // Drawing on would put this layer's content into the previous layer's image.
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    m_framebuffer = 0;
     return;
+  }
   m_currentLayer = kind;
 
   ResetScissors();

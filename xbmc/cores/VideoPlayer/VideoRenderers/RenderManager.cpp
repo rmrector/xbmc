@@ -637,8 +637,15 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
   const bool splitLayers = gui && m_pRenderer->IsGuiLayer();
   CRect videoRect;
 
+  // Without stereoscopic video both eyes show the same video and subtitles, so only the
+  // left pass draws them.
+  CGraphicContext& gfx = CServiceBroker::GetWinSystem()->GetGfxContext();
+  const bool leftEyeOnly = splitLayers && !stereoVideo &&
+                           gfx.GetStereoMode() == RenderStereoMode::SEPARATE_EYES &&
+                           gfx.GetStereoView() == RenderStereoView::RIGHT;
+
   bool presented = false;
-  if (!gui || m_pRenderer->IsGuiLayer())
+  if ((!gui || m_pRenderer->IsGuiLayer()) && !leftEyeOnly)
   {
     if (splitLayers)
     {
@@ -683,9 +690,12 @@ void CRenderManager::Render(bool clear, DWORD flags, DWORD alpha, bool gui)
     CRect src, dst, view;
     m_pRenderer->GetVideoRect(src, dst, view);
     m_overlays.SetVideoRect(src, dst, view);
-    if (splitLayers)
-      CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::SUBTITLES, dst);
-    m_overlays.Render(m_presentsource);
+    if (!leftEyeOnly)
+    {
+      if (splitLayers)
+        CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::SUBTITLES, dst);
+      m_overlays.Render(m_presentsource);
+    }
     if (splitLayers)
       CServiceBroker::GetWinSystem()->SetRenderLayer(RenderLayer::GUI, dst);
 

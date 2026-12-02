@@ -94,7 +94,10 @@ struct EyeQuads
  *
  * A layer rendered per eye is shown only when both images exist, so an eye never shows an
  * older frame than the other.
+ *
+ * With \p splitShared a layer that has only the left image is still submitted as a left and a right
+ * quad, so its quad count does not change with the right eye pass.
  */
-EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage);
+EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage, bool splitShared = false);
 
 } // namespace KODI::WINDOWING::OPENXR

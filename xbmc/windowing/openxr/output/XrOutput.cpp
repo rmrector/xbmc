@@ -595,8 +595,10 @@ void CXrOutput::SubmitFrame()
           }
 
           const EyeQuads choice = ChooseEyeQuads(
-              layer.perEye, {layer.eyes[0].hasImage && layer.eyes[0].swapchain,
-                             layer.eyes[1].hasImage && layer.eyes[1].swapchain});
+              layer.perEye,
+              {layer.eyes[0].hasImage && layer.eyes[0].swapchain,
+               layer.eyes[1].hasImage && layer.eyes[1].swapchain},
+              static_cast<XrLayerKind>(i) == XrLayerKind::GUI && placement.depthComfort > 0.0f);
           for (int q = 0; q < choice.count; ++q)
           {
             const EyeImages& eye = layer.eyes[choice.quads[q].image];

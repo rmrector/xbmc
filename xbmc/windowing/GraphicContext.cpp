@@ -838,7 +838,8 @@ void CGraphicContext::RestoreCameraPosition()
 void CGraphicContext::SetStereoFactor(float factor)
 {
   m_stereoFactors.push(factor);
-  if (factor != 0.0f)
+  // With separate eyes only a shift that moves something counts, see UpdateCameraPosition.
+  if (factor != 0.0f && m_stereoMode != RenderStereoMode::SEPARATE_EYES)
     m_stereoFactorUsed = true;
   UpdateCameraPosition(m_cameras.top(), m_stereoFactors.top());
 }
@@ -912,6 +913,8 @@ void CGraphicContext::UpdateCameraPosition(const CPoint &camera, const float &fa
   if (m_stereoMode == RenderStereoMode::SEPARATE_EYES && m_stereoView != RenderStereoView::OFF)
   {
     const float shift = CServiceBroker::GetWinSystem()->GetSeparateEyesShift(factor);
+    if (shift != 0.0f)
+      m_stereoFactorUsed = true;
     stereoFactor = m_stereoView == RenderStereoView::LEFT ? shift : -shift;
   }
   else if (m_stereoMode != RenderStereoMode::OFF && m_stereoMode != RenderStereoMode::MONO &&

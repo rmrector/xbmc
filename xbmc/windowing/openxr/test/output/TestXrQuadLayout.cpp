@@ -73,6 +73,17 @@ TEST(TestXrQuadLayout, SharedImageIsShownToBothEyes)
   EXPECT_EQ(quads.quads[0].visibility, XR_EYE_VISIBILITY_BOTH);
 }
 
+TEST(TestXrQuadLayout, SharedImageCanBeSplitIntoTwoQuads)
+{
+  const EyeQuads quads = ChooseEyeQuads(false, {true, false}, true);
+
+  ASSERT_EQ(quads.count, 2);
+  EXPECT_EQ(quads.quads[0].image, 0);
+  EXPECT_EQ(quads.quads[0].visibility, XR_EYE_VISIBILITY_LEFT);
+  EXPECT_EQ(quads.quads[1].image, 0);
+  EXPECT_EQ(quads.quads[1].visibility, XR_EYE_VISIBILITY_RIGHT);
+}
+
 TEST(TestXrQuadLayout, PerEyeImagesAreShownToTheirEye)
 {
   const EyeQuads quads = ChooseEyeQuads(true, {true, true});

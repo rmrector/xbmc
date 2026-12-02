@@ -52,7 +52,7 @@ XrRect2Di ComputeOverlayImageRect(const XrExtent2Di& size, int imageHeight, bool
   return {{0, originBottomLeft ? imageHeight - size.height : 0}, size};
 }
 
-EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage)
+EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage, bool splitShared)
 {
   EyeQuads result;
   if (perEye)
@@ -65,8 +65,16 @@ EyeQuads ChooseEyeQuads(bool perEye, const std::array<bool, 2>& hasImage)
   }
   else if (hasImage[0])
   {
-    result.quads[0] = {0, XR_EYE_VISIBILITY_BOTH};
-    result.count = 1;
+    if (splitShared)
+    {
+      result.quads = {{{0, XR_EYE_VISIBILITY_LEFT}, {0, XR_EYE_VISIBILITY_RIGHT}}};
+      result.count = 2;
+    }
+    else
+    {
+      result.quads[0] = {0, XR_EYE_VISIBILITY_BOTH};
+      result.count = 1;
+    }
   }
   return result;
 }
