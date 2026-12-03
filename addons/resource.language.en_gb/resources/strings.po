@@ -7830,29 +7830,7 @@ msgctxt "#13483"
 msgid "8 bit"
 msgstr ""
 
-#: system/settings/linux.xml
-msgctxt "#13484"
-msgid "Decode 10-bit video as 8-bit with V4L2"
-msgstr ""
-
-#. Description of setting with label #13484 "Decode 10-bit video as 8-bit with V4L2"
-#: system/settings/linux.xml
-msgctxt "#13485"
-msgid "The V4L2 hardware decoder of some devices can only output 10-bit video as 8-bit. Enable this option to decode 10-bit video in hardware at 8-bit depth, with possible banding, instead of using the CPU."
-msgstr ""
-
-#: system/settings/linux.xml
-msgctxt "#13486"
-msgid "Allow hardware acceleration - V4L2"
-msgstr ""
-
-#. Description of setting with label #13486 "Allow hardware acceleration - V4L2"
-#: system/settings/linux.xml
-msgctxt "#13487"
-msgid "Decode with the V4L2 memory-to-memory decoder of the device through FFmpeg. The decoded pictures are copied to system memory. If disabled or unavailable the CPU will be used instead."
-msgstr ""
-
-#empty strings from id 13488 to 13504
+#empty strings from id 13484 to 13504
 
 #: system/settings/settings.xml
 msgctxt "#13505"

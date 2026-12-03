@@ -88,9 +88,6 @@ protected:
   std::string m_name;
   int m_decoderState;
   int m_hwFailedCount = 0;
-  bool m_v4l2m2mFailed{false};
-  bool m_usesV4L2M2M{false};
-  bool m_loggedFirstPicture{false};
   IHardwareDecoder *m_pHardware = nullptr;
   int m_iLastKeyframe = 0;
   double m_dts = DVD_NOPTS_VALUE;

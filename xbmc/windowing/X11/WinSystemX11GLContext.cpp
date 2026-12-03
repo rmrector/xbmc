@@ -19,9 +19,11 @@
 #include "cores/RetroPlayer/process/X11/RPProcessInfoX11.h"
 #include "cores/RetroPlayer/rendering/VideoRenderers/RPRendererOpenGL.h"
 #include "cores/VideoPlayer/DVDCodecs/DVDFactoryCodec.h"
+#include "cores/VideoPlayer/DVDCodecs/Video/DVDVideoCodecDRMPRIME.h"
 #include "cores/VideoPlayer/Process/X11/ProcessInfoX11.h"
 #include "cores/VideoPlayer/VideoReferenceClock.h"
 #include "cores/VideoPlayer/VideoRenderers/LinuxRendererGL.h"
+#include "cores/VideoPlayer/VideoRenderers/HwDecRender/RendererDRMPRIMEGL.h"
 #include "cores/VideoPlayer/VideoRenderers/RenderFactory.h"
 #include "guilib/DispResource.h"
 #include "rendering/gl/ScreenshotSurfaceGL.h"
@@ -325,7 +327,11 @@ bool CWinSystemX11GLContext::RefreshGLContext(bool force)
           return true;
         }
         if (isIntel || gli == "egl")
+        {
+          CDVDVideoCodecDRMPRIME::Register();
+          CRendererDRMPRIMEGL::Register();
           return true;
+        }
       }
     }
     else if (gli == "egl-pb")

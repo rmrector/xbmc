@@ -192,21 +192,6 @@
           <default>true</default>
           <control type="toggle" />
         </setting>
-        <setting id="videoplayer.usev4l2m2m" type="boolean" label="13486" help="13487">
-          <level>2</level>
-          <default>false</default>
-          <control type="toggle" />
-        </setting>
-        <setting id="videoplayer.usev4l2m2m10bit" type="boolean" parent="videoplayer.usev4l2m2m" label="13484" help="13485">
-          <dependencies>
-            <dependency type="enable">
-              <condition setting="videoplayer.usev4l2m2m" operator="is">true</condition>
-            </dependency>
-          </dependencies>
-          <level>3</level>
-          <default>false</default>
-          <control type="toggle" />
-        </setting>
         <setting id="videoplayer.useprimerenderer" type="integer" label="13462" help="13463">
           <requirement>HAS_GLES</requirement>
           <visible>false</visible>

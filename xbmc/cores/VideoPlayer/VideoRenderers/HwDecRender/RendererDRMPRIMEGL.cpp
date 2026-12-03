@@ -63,9 +63,9 @@ CBaseRenderer* CRendererDRMPRIMEGL::Create(CVideoBuffer* buffer)
   CLog::Log(LOGINFO, "CRendererDRMPRIMEGL::{} - buffer fourcc {:#x} modifier {:#x}", __FUNCTION__,
             format, modifier);
 
-  if (format != DRM_FORMAT_NV12)
+  if (format != DRM_FORMAT_NV12 && format != DRM_FORMAT_P010)
   {
-    CLog::Log(LOGINFO, "CRendererDRMPRIMEGL::{} - only NV12 is supported", __FUNCTION__);
+    CLog::Log(LOGINFO, "CRendererDRMPRIMEGL::{} - only NV12 and P010 are supported", __FUNCTION__);
     return nullptr;
   }
 

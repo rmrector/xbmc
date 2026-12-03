@@ -27,6 +27,8 @@
 #include "windowing/gbm/WinSystemGbm.h"
 #endif
 
+#include <string_view>
+
 extern "C"
 {
 #include <libavcodec/avcodec.h>
@@ -309,6 +311,7 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
     return false;
 
   m_hints = hints;
+  m_options = options;
 
   const AVCodecHWConfig* pConfig = FindHWConfig(pCodec);
   if (pConfig && (pConfig->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX))
@@ -383,6 +386,14 @@ bool CDVDVideoCodecDRMPRIME::Open(CDVDStreamInfo& hints, CDVDCodecOptions& optio
   for (auto&& option : options.m_keys)
     av_opt_set(m_pCodecContext, option.m_name.c_str(), option.m_value.c_str(), 0);
 
+  m_isV4L2 = std::string_view(pCodec->name).ends_with("_v4l2m2m");
+  if (m_isV4L2)
+  {
+    // A V4L2 decoder only returns 10-bit pictures as P010 when asked for it
+    if (hints.bitdepth > 8)
+      av_opt_set(m_pCodecContext->priv_data, "pixel_format", "p010le", 0);
+  }
+
   if (avcodec_open2(m_pCodecContext, pCodec, nullptr) < 0)
   {
     CLog::Log(LOGINFO, "CDVDVideoCodecDRMPRIME::{} - unable to open codec", __FUNCTION__);
@@ -413,15 +424,29 @@ void CDVDVideoCodecDRMPRIME::UpdateProcessInfo(struct AVCodecContext* avctx,
   else
     m_name = "ffmpeg";
 
-  m_processInfo.SetVideoDecoderName(m_name + "-drm_prime", pix_fmt == AV_PIX_FMT_DRM_PRIME);
+  // A V4L2 decoder reports its raw capture format here while its frames are DRM PRIME
+  m_processInfo.SetVideoDecoderName(m_name + "-drm_prime",
+                                    m_isV4L2 || pix_fmt == AV_PIX_FMT_DRM_PRIME);
 }
 
 bool CDVDVideoCodecDRMPRIME::AddData(const DemuxPacket& packet)
 {
-  if (!m_pCodecContext)
+  if (!packet.pData)
     return true;
 
-  if (!packet.pData)
+  // The session closed by Reset() is only reopened when data arrives, so a run of seeks opens one
+  if (m_v4l2Pending)
+  {
+    m_v4l2Pending = false;
+    if (!RecoverV4L2())
+    {
+      CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - unable to open a new V4L2 session",
+                __FUNCTION__);
+      return false;
+    }
+  }
+
+  if (!m_pCodecContext)
     return true;
 
   AVPacket* avpkt = av_packet_alloc();
@@ -443,7 +468,12 @@ bool CDVDVideoCodecDRMPRIME::AddData(const DemuxPacket& packet)
   avpkt->side_data = static_cast<AVPacketSideData*>(packet.pSideData);
   avpkt->side_data_elems = packet.iSideDataElems;
 
+  m_v4l2Used = true;
   int ret = avcodec_send_packet(m_pCodecContext, avpkt);
+
+  // A V4L2 decoder can end up in an error state that only a new session clears
+  if (ret == AVERROR(EIO) && m_isV4L2 && RecoverV4L2())
+    ret = avcodec_send_packet(m_pCodecContext, avpkt);
 
   //! @todo: properly handle avpkt side_data. this works around our improper use of the side_data
   // as we pass pointers to ffmpeg allocated memory for the side_data. we should really be allocating
@@ -471,6 +501,18 @@ void CDVDVideoCodecDRMPRIME::Reset()
   if (!m_pCodecContext)
     return;
 
+  // Flushing a live Iris session is unreliable; a new one is always clean
+  if (m_isV4L2)
+  {
+    if (m_v4l2Used)
+    {
+      avcodec_free_context(&m_pCodecContext);
+      m_v4l2Used = false;
+      m_v4l2Pending = true;
+    }
+    return;
+  }
+
   Drain();
 
   do
@@ -494,6 +536,19 @@ void CDVDVideoCodecDRMPRIME::Reset()
   avcodec_flush_buffers(m_pCodecContext);
 }
 
+bool CDVDVideoCodecDRMPRIME::RecoverV4L2()
+{
+  CLog::Log(LOGDEBUG, "CDVDVideoCodecDRMPRIME::{} - opening a new V4L2 session",
+            __FUNCTION__);
+
+  avcodec_free_context(&m_pCodecContext);
+  m_v4l2Used = false;
+
+  CDVDStreamInfo hints = m_hints;
+  CDVDCodecOptions options = m_options;
+  return Open(hints, options) && m_pCodecContext;
+}
+
 void CDVDVideoCodecDRMPRIME::Drain()
 {
   AVPacket* avpkt = av_packet_alloc();
@@ -507,7 +562,7 @@ void CDVDVideoCodecDRMPRIME::Drain()
   avpkt->data = nullptr;
   avpkt->size = 0;
 
-  int ret = avcodec_send_packet(m_pCodecContext, avpkt);
+  int ret = m_pCodecContext ? avcodec_send_packet(m_pCodecContext, avpkt) : AVERROR_EOF;
   if (ret && ret != AVERROR_EOF)
   {
     char err[AV_ERROR_MAX_STRING_SIZE] = {};
@@ -635,6 +690,9 @@ void CDVDVideoCodecDRMPRIME::SetPictureParams(VideoPicture* pVideoPicture)
 
 CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideoPicture)
 {
+  if (!m_pCodecContext)
+    return VC_BUFFER;
+
   if (m_codecControlFlags & DVD_CODEC_CTRL_DRAIN)
     Drain();
 
@@ -658,6 +716,14 @@ CDVDVideoCodec::VCReturn CDVDVideoCodecDRMPRIME::GetPicture(VideoPicture* pVideo
     CLog::Log(LOGERROR, "CDVDVideoCodecDRMPRIME::{} - receive frame failed: {} ({})", __FUNCTION__,
               err, ret);
     return VC_ERROR;
+  }
+
+  // The decoder also returns pictures that are not shown (VP9 and AV1 hidden frames) with the
+  // error flag set and no timestamp
+  if (m_isV4L2 && m_pFrame->decode_error_flags)
+  {
+    av_frame_unref(m_pFrame);
+    return VC_BUFFER;
   }
 
   const auto pixelFormat = static_cast<AVPixelFormat>(m_pFrame->format);
