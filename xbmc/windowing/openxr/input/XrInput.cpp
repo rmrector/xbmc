@@ -37,6 +37,12 @@ constexpr std::array POSE_ACTIONS{
 };
 static_assert(POSE_ACTIONS.size() == static_cast<size_t>(XrPose::Count));
 
+// In the order of XrHand.
+constexpr std::array HAPTIC_ACTIONS{
+    PoseAction{"left_haptic", "Left controller vibration", "/user/hand/left/output/haptic"},
+    PoseAction{"right_haptic", "Right controller vibration", "/user/hand/right/output/haptic"},
+};
+
 void CopyString(char* destination, size_t capacity, const char* source)
 {
   std::strncpy(destination, source, capacity - 1);
@@ -112,6 +118,24 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
     m_actions.emplace_back(POSE_ACTIONS[i].name, poseActions[i]);
   }
 
+  for (size_t i = 0; i < HAPTIC_ACTIONS.size(); ++i)
+  {
+    XrActionCreateInfo hapticInfo = XrStruct<XrActionCreateInfo>(XR_TYPE_ACTION_CREATE_INFO);
+    CopyString(hapticInfo.actionName, XR_MAX_ACTION_NAME_SIZE, HAPTIC_ACTIONS[i].name);
+    CopyString(hapticInfo.localizedActionName, XR_MAX_LOCALIZED_ACTION_NAME_SIZE,
+               HAPTIC_ACTIONS[i].localizedName);
+    hapticInfo.actionType = XR_ACTION_TYPE_VIBRATION_OUTPUT;
+    result = m_api.CreateAction(m_actionSet, &hapticInfo, &m_hapticActions[i]);
+    if (XR_FAILED(result))
+    {
+      CLog::Log(LOGERROR, "OpenXR input: unable to create action {} ({})", HAPTIC_ACTIONS[i].name,
+                static_cast<int>(result));
+      m_hapticActions[i] = XR_NULL_HANDLE;
+      return false;
+    }
+    m_actions.emplace_back(HAPTIC_ACTIONS[i].name, m_hapticActions[i]);
+  }
+
   const auto findAction = [this](const std::string& name) -> XrAction
   {
     const auto it = std::ranges::find(m_actions, name, &std::pair<std::string, XrAction>::first);
@@ -150,6 +174,14 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
       pose.action = poseActions[i];
       if (XR_SUCCEEDED(m_api.StringToPath(m_instance, POSE_ACTIONS[i].path, &pose.binding)))
         bindings.push_back(pose);
+    }
+
+    for (size_t i = 0; i < HAPTIC_ACTIONS.size(); ++i)
+    {
+      XrActionSuggestedBinding haptic{};
+      haptic.action = m_hapticActions[i];
+      if (XR_SUCCEEDED(m_api.StringToPath(m_instance, HAPTIC_ACTIONS[i].path, &haptic.binding)))
+        bindings.push_back(haptic);
     }
 
     XrInteractionProfileSuggestedBinding suggestion = XrStruct<XrInteractionProfileSuggestedBinding>(XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING);
@@ -247,6 +279,23 @@ XrGamepadState CXrInput::ReadState() const
     }
   }
   return state;
+}
+
+bool CXrInput::Pulse(XrHand hand, const XrHapticPulse& pulse)
+{
+  const XrAction action = m_hapticActions[static_cast<size_t>(hand)];
+  if (!m_attached || action == XR_NULL_HANDLE)
+    return false;
+
+  XrHapticActionInfo info = XrStruct<XrHapticActionInfo>(XR_TYPE_HAPTIC_ACTION_INFO);
+  info.action = action;
+
+  XrHapticVibration vibration = XrStruct<XrHapticVibration>(XR_TYPE_HAPTIC_VIBRATION);
+  vibration.amplitude = std::clamp(pulse.amplitude, 0.0f, 1.0f);
+  vibration.duration = pulse.durationNs;
+  vibration.frequency = XR_FREQUENCY_UNSPECIFIED;
+  return XR_SUCCEEDED(m_api.ApplyHapticFeedback(
+      m_session, &info, reinterpret_cast<const XrHapticBaseHeader*>(&vibration)));
 }
 
 std::string CXrInput::PathToString(XrPath path) const

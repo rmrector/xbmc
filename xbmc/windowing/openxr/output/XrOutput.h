@@ -72,6 +72,8 @@ public:
    */
   using InputCallback = std::function<void(const XrGamepadState&, const std::optional<XrPosef>&)>;
   void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
+  //! Vibrates a controller. Meant for the input callback, while the session is focused.
+  void Pulse(XrHand hand, const XrHapticPulse& pulse);
 
   //! Receives the timing of every submitted frame.
   using FrameCallback = std::function<void(const XrFrameSample&)>;

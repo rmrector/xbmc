@@ -19,9 +19,11 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrQuadLayout.cpp
               output/XrSpaceMetrics.cpp
               overlays/XrOverlayManager.cpp
+              overlays/XrPanelInteraction.cpp
+              overlays/XrPanelPointer.cpp
+              overlays/XrPanelRay.cpp
               overlays/actions/XrActionPanelGeometry.cpp
               overlays/actions/XrActionPanelOverlay.cpp
-              overlays/actions/XrActionPanelPointer.cpp
               overlays/background/XrBackgroundOverlay.cpp
               overlays/stats/XrStatsOverlay.cpp
               overlays/stats/XrStatsPlacement.cpp
@@ -45,6 +47,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               graphics/gl/XrGraphicsBindingGL.h
               input/PeripheralBusOpenXR.h
               input/XrGamepadDriver.h
+              input/XrHaptics.h
               input/XrInput.h
               input/XrInputBindings.h
               output/XrBackendCore.h
@@ -58,9 +61,11 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrSpaceMetrics.h
               overlays/XrOverlay.h
               overlays/XrOverlayManager.h
+              overlays/XrPanelInteraction.h
+              overlays/XrPanelPointer.h
+              overlays/XrPanelRay.h
               overlays/actions/XrActionPanelGeometry.h
               overlays/actions/XrActionPanelOverlay.h
-              overlays/actions/XrActionPanelPointer.h
               overlays/background/XrBackgroundOverlay.h
               overlays/stats/XrStatsOverlay.h
               overlays/stats/XrStatsPlacement.h

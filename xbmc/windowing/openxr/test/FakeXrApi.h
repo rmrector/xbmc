@@ -283,6 +283,16 @@ public:
     calls.emplace_back("SyncActions");
     return XR_SUCCESS;
   }
+  XrResult ApplyHapticFeedback(XrSession,
+                               const XrHapticActionInfo* hapticActionInfo,
+                               const XrHapticBaseHeader* hapticFeedback) override
+  {
+    calls.emplace_back("ApplyHapticFeedback");
+    const auto* vibration = reinterpret_cast<const XrHapticVibration*>(hapticFeedback);
+    haptics.push_back({ActionName(hapticActionInfo->action), vibration->amplitude,
+                       static_cast<int64_t>(vibration->duration)});
+    return hapticResult;
+  }
   XrResult GetActionStateBoolean(XrSession,
                                  const XrActionStateGetInfo* getInfo,
                                  XrActionStateBoolean* state) override
@@ -348,7 +358,17 @@ public:
     return CopyOut("Source", capacity, count, buffer);
   }
 
+  struct Haptic
+  {
+    std::string action;
+    float amplitude;
+    int64_t durationNs;
+  };
+
   XrSpaceLocationFlags spaceLocationFlags{0};
+  XrResult hapticResult{XR_SUCCESS};
+  //! Every pulse applied, in order.
+  std::vector<Haptic> haptics;
   XrResult suggestResult{XR_SUCCESS};
   XrResult attachResult{XR_SUCCESS};
   //! Profile path suggested for each call, in order.

@@ -133,6 +133,9 @@ public:
   XrResult GetActionStateVector2f(XrSession session,
                                   const XrActionStateGetInfo* getInfo,
                                   XrActionStateVector2f* state) override;
+  XrResult ApplyHapticFeedback(XrSession session,
+                               const XrHapticActionInfo* hapticActionInfo,
+                               const XrHapticBaseHeader* hapticFeedback) override;
   XrResult GetCurrentInteractionProfile(XrSession session,
                                         XrPath topLevelUserPath,
                                         XrInteractionProfileState* profile) override;
@@ -191,6 +194,7 @@ private:
     PFN_xrGetActionStateBoolean getActionStateBoolean{nullptr};
     PFN_xrGetActionStateFloat getActionStateFloat{nullptr};
     PFN_xrGetActionStateVector2f getActionStateVector2f{nullptr};
+    PFN_xrApplyHapticFeedback applyHapticFeedback{nullptr};
     PFN_xrGetCurrentInteractionProfile getCurrentInteractionProfile{nullptr};
     PFN_xrEnumerateBoundSourcesForAction enumerateBoundSourcesForAction{nullptr};
     PFN_xrGetInputSourceLocalizedName getInputSourceLocalizedName{nullptr};

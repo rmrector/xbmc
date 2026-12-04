@@ -27,6 +27,7 @@
 #include "windowing/WinSystem.h"
 
 #include <array>
+#include <chrono>
 #include <cmath>
 
 namespace KODI::WINDOWING::OPENXR
@@ -131,7 +132,8 @@ bool CXrActionPanelOverlay::IsEnabled() const
 bool CXrActionPanelOverlay::IsDue() const
 {
   Layout();
-  return !m_drawnWithFont || m_layoutChanged || m_drawnHover != m_hover || !SameSpot(m_drawnHit, m_hit);
+  return !m_drawnWithFont || m_layoutChanged || m_drawnHover != m_hover ||
+         m_drawnPressed != m_pressed || !SameSpot(m_drawnHit, m_hit);
 }
 
 void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
@@ -139,6 +141,7 @@ void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
   // The skin's fonts and colors are not loaded when the session starts; draw again until they are.
   m_drawnWithFont = g_fontManager.GetDefaultFont() != nullptr;
   m_drawnHover = m_hover;
+  m_drawnPressed = m_pressed;
   m_drawnHit = m_hit;
 
   CGraphicContext& gfx = CServiceBroker::GetWinSystem()->GetGfxContext();
@@ -167,6 +170,7 @@ void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
   {
     const XrRect2Di& rect = layout.buttons[i];
     const bool hovered = static_cast<int>(i) == m_hover;
+    const bool pressed = static_cast<int>(i) == m_pressed;
     const float x = static_cast<float>(rect.offset.x);
     const float y = static_cast<float>(rect.offset.y);
     const float w = static_cast<float>(rect.extent.width);
@@ -174,7 +178,7 @@ void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
 
     CGUITexture::DrawQuad(CRect(x, y, x + w, y + h), hovered ? focus : idle);
     if (hovered)
-      DrawFrame(rect, text, BORDER * k);
+      DrawFrame(rect, text, (pressed ? 2.0f * BORDER : BORDER) * k);
 
     if (font)
     {
@@ -199,18 +203,21 @@ void CXrActionPanelOverlay::Release()
 {
   m_drawnWithFont = false;
   m_hover = -1;
+  m_pressed = -1;
   m_hit.reset();
   m_drawnHit.reset();
 }
 
 XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
                                               const std::optional<XrPosef>& pointer,
-                                              const XrPlacement& placement)
+                                              const XrPlacement& placement,
+                                              const XrHapticSink& haptics)
 {
   if (!IsEnabled())
   {
-    m_pointer.Reset();
+    m_interaction.Reset();
     m_hover = -1;
+    m_pressed = -1;
     m_hit.reset();
     return state;
   }
@@ -221,20 +228,17 @@ XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
   context.imageRect = {{0, 0}, layout.size};
   const GuiQuad quad = PlaceActionPanel(context).quad;
 
-  const std::optional<XrVector2f> hit = pointer ? IntersectQuad(*pointer, quad) : std::nullopt;
-  if (hit)
-    m_hit = XrVector2f{hit->x * static_cast<float>(layout.size.width),
-                       hit->y * static_cast<float>(layout.size.height)};
-  else
-    m_hit.reset();
-  const int button = m_hit ? ButtonAt(layout, m_hit->x, m_hit->y) : -1;
+  const double now =
+      std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  const XrPanelInteractionResult result =
+      m_interaction.Update(state, pointer, quad, layout.size, layout.buttons, now, haptics);
 
-  const XrPanelPointerResult result =
-      m_pointer.Update(hit.has_value(), button, state.triggers[XR_GAMEPAD_LEFT]);
-  m_hover = result.hover;
-  if (result.press)
+  m_hover = result.pointer.hover;
+  m_pressed = result.pointer.pressed;
+  m_hit = result.pointer.cursor;
+  if (result.pointer.activated >= 0)
   {
-    const Item& item = ITEMS[static_cast<size_t>(result.hover)];
+    const Item& item = ITEMS[static_cast<size_t>(result.pointer.activated)];
     if (item.builtin)
       CServiceBroker::GetAppMessenger()->PostMsg(TMSG_EXECUTE_BUILT_IN, -1, -1, nullptr,
                                                  item.builtin);
@@ -242,11 +246,7 @@ XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
       CServiceBroker::GetAppMessenger()->PostMsg(TMSG_GUI_ACTION, WINDOW_INVALID, -1,
                                                  static_cast<void*>(new CAction(item.action)));
   }
-
-  XrGamepadState delivered = state;
-  if (result.suppressTrigger)
-    delivered.triggers[XR_GAMEPAD_LEFT] = 0.0f;
-  return delivered;
+  return result.state;
 }
 
 } // namespace KODI::WINDOWING::OPENXR

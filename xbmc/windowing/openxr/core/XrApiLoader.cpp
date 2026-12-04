@@ -195,6 +195,7 @@ bool CXrApiLoader::BindInstance(XrInstance instance)
          Resolve(get, instance, "xrGetActionStateBoolean", m_fn.getActionStateBoolean) &&
          Resolve(get, instance, "xrGetActionStateFloat", m_fn.getActionStateFloat) &&
          Resolve(get, instance, "xrGetActionStateVector2f", m_fn.getActionStateVector2f) &&
+         Resolve(get, instance, "xrApplyHapticFeedback", m_fn.applyHapticFeedback) &&
          Resolve(get, instance, "xrGetCurrentInteractionProfile",
                  m_fn.getCurrentInteractionProfile) &&
          Resolve(get, instance, "xrEnumerateBoundSourcesForAction",
@@ -431,6 +432,13 @@ XrResult CXrApiLoader::AttachSessionActionSets(XrSession session,
 XrResult CXrApiLoader::SyncActions(XrSession session, const XrActionsSyncInfo* syncInfo)
 {
   return m_fn.syncActions(session, syncInfo);
+}
+
+XrResult CXrApiLoader::ApplyHapticFeedback(XrSession session,
+                                           const XrHapticActionInfo* hapticActionInfo,
+                                           const XrHapticBaseHeader* hapticFeedback)
+{
+  return m_fn.applyHapticFeedback(session, hapticActionInfo, hapticFeedback);
 }
 
 XrResult CXrApiLoader::GetActionStateBoolean(XrSession session,

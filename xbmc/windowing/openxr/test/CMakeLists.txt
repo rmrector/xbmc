@@ -15,8 +15,9 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/TestXrQuadLayout.cpp
               output/TestXrSpaceMetrics.cpp
               overlays/TestXrOverlayManager.cpp
+              overlays/TestXrPanelInteraction.cpp
+              overlays/TestXrPanelPointer.cpp
               overlays/actions/TestXrActionPanelGeometry.cpp
-              overlays/actions/TestXrActionPanelPointer.cpp
               overlays/stats/TestXrStatsPlacement.cpp
               timing/TestXrFrameClock.cpp
               timing/TestXrGpuTimer.cpp

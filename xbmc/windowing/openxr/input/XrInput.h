@@ -9,6 +9,7 @@
 #pragma once
 
 #include "windowing/openxr/core/IXrApi.h"
+#include "windowing/openxr/input/XrHaptics.h"
 #include "windowing/openxr/input/XrInputBindings.h"
 
 #include <array>
@@ -67,6 +68,13 @@ public:
   XrSpace GetPoseSpace(XrPose pose) const { return m_poseSpaces[static_cast<size_t>(pose)]; }
 
   /*!
+   * \brief Vibrates a controller.
+   * \return False when the set is not attached, the controller has no vibration bound, or the
+   *         runtime refused (it does while the session is not focused).
+   */
+  bool Pulse(XrHand hand, const XrHapticPulse& pulse);
+
+  /*!
    * \brief Logs the active profile of each user path and what every action is bound to.
    *
    * The runtime reports profile changes in bursts, so nothing is logged when the result is the
@@ -85,6 +93,8 @@ private:
   XrSession m_session;
   XrActionSet m_actionSet{XR_NULL_HANDLE};
   std::array<XrSpace, static_cast<size_t>(XrPose::Count)> m_poseSpaces{};
+  //! Indexed by XrHand.
+  std::array<XrAction, 2> m_hapticActions{};
   std::vector<std::pair<std::string, XrAction>> m_actions;
   bool m_attached{false};
   std::string m_lastLogged;

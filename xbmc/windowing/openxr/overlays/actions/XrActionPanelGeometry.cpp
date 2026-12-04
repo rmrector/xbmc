@@ -26,21 +26,6 @@ constexpr float TILT_RADIANS = 0.7854f;
 // How far the panel's center is from the grip along its normal, and up or down along +z.
 constexpr float OFFSET_ALONG_NORMAL = 0.06f;
 constexpr float OFFSET_UPDOWN = 0.03f;
-
-XrVector3f Rotate(const XrQuaternionf& q, const XrVector3f& v)
-{
-  // v' = v + 2w(u x v) + 2u x (u x v), u = (x, y, z)
-  const XrVector3f cross{q.y * v.z - q.z * v.y, q.z * v.x - q.x * v.z, q.x * v.y - q.y * v.x};
-  const XrVector3f cross2{q.y * cross.z - q.z * cross.y, q.z * cross.x - q.x * cross.z,
-                          q.x * cross.y - q.y * cross.x};
-  return {v.x + 2.0f * (q.w * cross.x + cross2.x), v.y + 2.0f * (q.w * cross.y + cross2.y),
-          v.z + 2.0f * (q.w * cross.z + cross2.z)};
-}
-
-float Dot(const XrVector3f& a, const XrVector3f& b)
-{
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
 } // namespace
 
 XrPanelLayout ComputePanelLayout(size_t buttonCount, float scale)
@@ -102,36 +87,6 @@ XrOverlayPlacement PlaceActionPanel(const XrOverlayContext& context)
                             static_cast<float>(image.width)
                       : 0.0f;
   return result;
-}
-
-std::optional<XrVector2f> IntersectQuad(const XrPosef& ray, const GuiQuad& quad)
-{
-  const XrVector3f direction = Rotate(ray.orientation, {0.0f, 0.0f, -1.0f});
-  const XrVector3f normal = Rotate(quad.pose.orientation, {0.0f, 0.0f, 1.0f});
-
-  const float facing = Dot(direction, normal);
-  if (facing >= -1e-6f)
-    return std::nullopt;
-
-  const XrVector3f toPlane{quad.pose.position.x - ray.position.x,
-                           quad.pose.position.y - ray.position.y,
-                           quad.pose.position.z - ray.position.z};
-  const float distance = Dot(toPlane, normal) / facing;
-  if (distance <= 0.0f)
-    return std::nullopt;
-
-  const XrVector3f hit{ray.position.x + distance * direction.x - quad.pose.position.x,
-                       ray.position.y + distance * direction.y - quad.pose.position.y,
-                       ray.position.z + distance * direction.z - quad.pose.position.z};
-  const XrQuaternionf inverse{-quad.pose.orientation.x, -quad.pose.orientation.y,
-                              -quad.pose.orientation.z, quad.pose.orientation.w};
-  const XrVector3f local = Rotate(inverse, hit);
-
-  if (quad.size.width <= 0.0f || quad.size.height <= 0.0f ||
-      std::fabs(local.x) > quad.size.width * 0.5f || std::fabs(local.y) > quad.size.height * 0.5f)
-    return std::nullopt;
-
-  return XrVector2f{local.x / quad.size.width + 0.5f, 0.5f - local.y / quad.size.height};
 }
 
 } // namespace KODI::WINDOWING::OPENXR

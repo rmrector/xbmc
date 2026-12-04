@@ -69,10 +69,12 @@ void CXrBackendCore::Attach(CXrOutput& output)
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
-      [this](const XrGamepadState& state, const std::optional<XrPosef>& pointer)
+      [this, &output](const XrGamepadState& state, const std::optional<XrPosef>& pointer)
       {
+        const XrHapticSink haptics = [&output](XrHand hand, const XrHapticPulse& pulse)
+        { output.Pulse(hand, pulse); };
         if (const auto bus = GetGamepadBus())
-          bus->Update(m_actionPanel->Process(state, pointer, m_placement));
+          bus->Update(m_actionPanel->Process(state, pointer, m_placement, haptics));
       });
 }
 

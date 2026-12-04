@@ -9,9 +9,9 @@
 #pragma once
 
 #include "windowing/openxr/overlays/XrOverlay.h"
+#include "windowing/openxr/overlays/XrPanelRay.h"
 
 #include <cstddef>
-#include <optional>
 #include <vector>
 
 namespace KODI::WINDOWING::OPENXR
@@ -33,13 +33,5 @@ int ButtonAt(const XrPanelLayout& layout, float x, float y);
 
 //! The panel hangs under the right controller's grip, tilted from -y towards -x.
 XrOverlayPlacement PlaceActionPanel(const XrOverlayContext& context);
-
-/*!
- * \brief Where a ray hits the front of a quad.
- * \param ray Pose of the ray origin; the ray runs along its -z axis. In the quad's space.
- * \return The point as fractions of the quad's width and height from its top left, or nothing when
- *         the ray misses or comes from behind.
- */
-std::optional<XrVector2f> IntersectQuad(const XrPosef& ray, const GuiQuad& quad);
 
 } // namespace KODI::WINDOWING::OPENXR

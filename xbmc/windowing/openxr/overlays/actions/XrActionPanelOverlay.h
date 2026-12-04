@@ -8,11 +8,12 @@
 
 #pragma once
 
+#include "windowing/openxr/input/XrHaptics.h"
 #include "windowing/openxr/input/XrInputBindings.h"
 #include "windowing/openxr/output/XrPlacement.h"
 #include "windowing/openxr/overlays/XrOverlay.h"
+#include "windowing/openxr/overlays/XrPanelInteraction.h"
 #include "windowing/openxr/overlays/actions/XrActionPanelGeometry.h"
-#include "windowing/openxr/overlays/actions/XrActionPanelPointer.h"
 
 #include <optional>
 
@@ -39,11 +40,13 @@ public:
    * \param state The gamepad state of the frame.
    * \param pointer The left controller's aim in the right controller's grip space, when both are
    *        tracked.
+   * \param haptics Where the left controller's pulses go.
    * \return The state to deliver: the left trigger is taken while the ray is on the panel.
    */
   XrGamepadState Process(const XrGamepadState& state,
                          const std::optional<XrPosef>& pointer,
-                         const XrPlacement& placement);
+                         const XrPlacement& placement,
+                         const XrHapticSink& haptics);
 
 private:
   //! The layout for the current GUI height. Skin fonts are rasterized in proportion to it, so
@@ -53,9 +56,11 @@ private:
   mutable XrPanelLayout m_layout;
   mutable float m_scale{0.0f};
   mutable bool m_layoutChanged{false};
-  CXrActionPanelPointer m_pointer;
+  CXrPanelInteraction m_interaction{XrHand::LEFT};
   int m_hover{-1};
   int m_drawnHover{-1};
+  int m_pressed{-1};
+  int m_drawnPressed{-1};
   //! Where the ray lands, in panel pixels.
   std::optional<XrVector2f> m_hit;
   std::optional<XrVector2f> m_drawnHit;

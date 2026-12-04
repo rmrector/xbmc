@@ -120,6 +120,9 @@ public:
   virtual XrResult GetActionStateVector2f(XrSession session,
                                           const XrActionStateGetInfo* getInfo,
                                           XrActionStateVector2f* state) = 0;
+  virtual XrResult ApplyHapticFeedback(XrSession session,
+                                       const XrHapticActionInfo* hapticActionInfo,
+                                       const XrHapticBaseHeader* hapticFeedback) = 0;
   virtual XrResult GetCurrentInteractionProfile(XrSession session,
                                                 XrPath topLevelUserPath,
                                                 XrInteractionProfileState* profile) = 0;

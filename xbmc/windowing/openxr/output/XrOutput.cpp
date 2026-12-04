@@ -348,6 +348,12 @@ void CXrOutput::ProcessEvents()
   }
 }
 
+void CXrOutput::Pulse(XrHand hand, const XrHapticPulse& pulse)
+{
+  if (m_input)
+    m_input->Pulse(hand, pulse);
+}
+
 void CXrOutput::KeepAlive()
 {
   if (!m_session)
