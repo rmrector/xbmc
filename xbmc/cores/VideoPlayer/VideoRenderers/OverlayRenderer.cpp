@@ -48,7 +48,9 @@ COverlay::~COverlay() = default;
 
 void OVERLAY::MarkDirty()
 {
-  CServiceBroker::GetGUI()->GetWindowManager().MarkDirty();
+  // The GUI is already gone when a window system owned renderer is destroyed on exit
+  if (auto* gui = CServiceBroker::GetGUI())
+    gui->GetWindowManager().MarkDirty();
 }
 
 unsigned int CRenderer::m_textureid = 1;
