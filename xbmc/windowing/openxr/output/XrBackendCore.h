@@ -14,6 +14,7 @@
 #include "windowing/openxr/output/XrOutput.h"
 #include "windowing/openxr/overlays/XrOverlayManager.h"
 #include "windowing/openxr/overlays/actions/XrActionPanelOverlay.h"
+#include "windowing/openxr/overlays/controls/XrControlsPanelOverlay.h"
 #include "windowing/openxr/timing/XrFrameClock.h"
 #include "windowing/openxr/timing/XrRateMeter.h"
 #include "windowing/openxr/timing/XrRefreshRate.h"
@@ -141,6 +142,7 @@ private:
   CXrOverlayManager m_overlays;
   //! Owned by m_overlays.
   CXrActionPanelOverlay* m_actionPanel{nullptr};
+  CXrControlsPanelOverlay* m_controlsPanel{nullptr};
   //! Render thread only.
   XrPlacement m_placement;
   std::thread m_keepAlive;

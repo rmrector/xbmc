@@ -67,10 +67,9 @@ public:
 
   /*!
    * Receives the gamepad state after every sync while focused, and a neutral one on losing focus.
-   * The pose is that of the left controller's aim in the right controller's grip space, when both
-   * are tracked.
+   * The pointers say where each controller's aim is in the other's grip space.
    */
-  using InputCallback = std::function<void(const XrGamepadState&, const std::optional<XrPosef>&)>;
+  using InputCallback = std::function<void(const XrGamepadState&, const XrControllerPointers&)>;
   void SetInputCallback(InputCallback callback) { m_inputCallback = std::move(callback); }
   //! Vibrates a controller. Meant for the input callback, while the session is focused.
   void Pulse(XrHand hand, const XrHapticPulse& pulse);
@@ -88,6 +87,13 @@ public:
   {
     m_placers[static_cast<size_t>(kind)] = placer;
     m_overlaySizes[static_cast<size_t>(kind)] = std::move(size);
+  }
+
+  //! How visible the panel on the layer is from where the headset looks, 0 to 1; 1 for the layers
+  //! that are not attached to a controller.
+  float GetOverlayOpacity(XrLayerKind kind) const
+  {
+    return m_overlayOpacity[static_cast<size_t>(kind)].value;
   }
 
   //! Drains runtime events, which begin and end the session.
@@ -203,8 +209,10 @@ private:
   void UpdateStageBounds();
   //! True when the space has a valid position and orientation in m_space at \p time.
   bool IsTracked(XrSpace space, XrTime time);
-  //! The left controller's aim in the right controller's grip space at the last frame's time.
-  std::optional<XrPosef> LocatePointer();
+  //! How visible a panel is, from its pose \p quadPose in \p space and the head's position.
+  float ComputeOpacityInHead(XrSpace space, const XrPosef& quadPose, XrTime time);
+  //! The aim of \p pointing in the grip space of the other controller at the last frame's time.
+  std::optional<XrPosef> LocatePointer(XrHand pointing);
   void AddBackgroundLayer(Layer& layer, std::vector<const XrCompositionLayerBaseHeader*>& layers);
   void PublishFrame(const XrFrameTiming& timing);
   void QueryRefreshRates();
@@ -246,6 +254,11 @@ private:
   std::atomic<XrStageInfo> m_stageInfo{XrStageInfo{}};
   std::atomic<XrPlacement> m_placement{XrPlacement{}};
   std::atomic<int> m_visibleLayers{0};
+  struct AtomicOpacity
+  {
+    std::atomic<float> value{1.0f};
+  };
+  std::array<AtomicOpacity, XR_LAYER_COUNT> m_overlayOpacity;
   //! Predicted display time of the last submitted frame; 0 before the first.
   std::atomic<XrTime> m_lastDisplayTime{0};
 };

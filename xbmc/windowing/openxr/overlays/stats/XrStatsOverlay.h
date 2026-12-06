@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include "cores/VideoPlayer/VideoRenderers/DebugRenderer.h"
 #include "windowing/openxr/overlays/XrOverlay.h"
 
 #include <chrono>
@@ -30,8 +29,7 @@ public:
   void Release() override;
 
 private:
-  CDebugRenderer m_text;
-  bool m_initialized{false};
+  bool m_drawnWithFont{false};
   std::chrono::steady_clock::time_point m_lastDraw{};
 };
 

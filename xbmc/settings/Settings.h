@@ -398,6 +398,10 @@ public:
   static constexpr auto SETTING_VIDEOSCREEN_XRSTATSWIDTH = "videoscreen.xrstatswidth";
   static constexpr auto SETTING_VIDEOSCREEN_XRACTIONS = "videoscreen.xractions";
   static constexpr auto SETTING_VIDEOSCREEN_XRACTIONSWIDTH = "videoscreen.xractionswidth";
+  static constexpr auto SETTING_VIDEOSCREEN_XRSTATSPOSE = "videoscreen.xrstatspose";
+  static constexpr auto SETTING_VIDEOSCREEN_XRACTIONSPOSE = "videoscreen.xractionspose";
+  static constexpr auto SETTING_VIDEOSCREEN_XRCONTROLS = "videoscreen.xrcontrols";
+  static constexpr auto SETTING_VIDEOSCREEN_XRCONTROLSPOSE = "videoscreen.xrcontrolspose";
   static constexpr auto SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH = "videoscreen.xrdepthstrength";
   static constexpr auto SETTING_VIDEOSCREEN_XRPASSTHROUGH = "videoscreen.xrpassthrough";
   static constexpr auto SETTING_VIDEOSCREEN_XRDIMMING = "videoscreen.xrdimming";

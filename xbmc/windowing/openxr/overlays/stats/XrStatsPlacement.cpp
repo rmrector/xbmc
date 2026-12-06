@@ -8,25 +8,15 @@
 
 #include "windowing/openxr/overlays/stats/XrStatsPlacement.h"
 
+#include "windowing/openxr/overlays/XrPanelPose.h"
+
 namespace KODI::WINDOWING::OPENXR
 {
 
 XrOverlayPlacement PlaceStatsPanel(const XrOverlayContext& context)
 {
-  // Grip space: the quad is not rotated, so it faces +z and is seen when looking along -z, with
-  // the top of the text towards +y.
-  constexpr XrPosef POSE{{0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.05f}};
-
-  XrOverlayPlacement result;
-  result.space = XrOverlaySpace::LEFT_CONTROLLER;
-  result.quad.pose = POSE;
-  result.quad.size.width = context.placement.statsWidth;
-  const XrExtent2Di& image = context.imageRect.extent;
-  result.quad.size.height =
-      image.width > 0 ? context.placement.statsWidth * static_cast<float>(image.height) /
-                            static_cast<float>(image.width)
-                      : 0.0f;
-  return result;
+  return PlacePanelOnController(context.placement.statsMount, context.placement.statsWidth,
+                                context.imageRect.extent);
 }
 
 } // namespace KODI::WINDOWING::OPENXR

@@ -46,9 +46,16 @@ TEST(TestXrStatsPlacement, FacesPlusZWithTheTextTopTowardsPlusY)
   EXPECT_NEAR(top.y, 1.0f, 1e-5f);
 }
 
-TEST(TestXrStatsPlacement, SitsAboveTheGrip)
+TEST(TestXrStatsPlacement, SitsBehindTheGrip)
 {
-  EXPECT_GT(PlaceStatsPanel(MakeContext()).quad.pose.position.y, 0.0f);
+  EXPECT_GT(PlaceStatsPanel(MakeContext()).quad.pose.position.z, 0.0f);
+}
+
+TEST(TestXrStatsPlacement, IsAttachedWhereThePlacementSays)
+{
+  XrOverlayContext context = MakeContext();
+  context.placement.statsMount = {XrHand::RIGHT, XrPanelPose::BOOK};
+  EXPECT_EQ(PlaceStatsPanel(context).space, XrOverlaySpace::RIGHT_CONTROLLER);
 }
 
 TEST(TestXrStatsPlacement, WidthSettingSizesTheQuadAndHeightFollowsTheImageRect)

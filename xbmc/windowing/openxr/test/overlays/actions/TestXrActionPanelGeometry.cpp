@@ -122,11 +122,11 @@ TEST(TestXrActionPanelPlacement, TextTopPointsAlongTheControllerAndTheOrientatio
   EXPECT_NEAR(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w, 1.0f, 1e-5f);
 }
 
-TEST(TestXrActionPanelPlacement, SitsOnTheSideItFaces)
+TEST(TestXrActionPanelPlacement, IsAttachedWhereThePlacementSays)
 {
-  const XrPosef pose = PlaceActionPanel(MakeContext()).quad.pose;
-  EXPECT_LT(pose.position.y, 0.0f);
-  EXPECT_LT(pose.position.x, 0.0f);
+  XrOverlayContext context = MakeContext();
+  context.placement.actionsMount = {XrHand::LEFT, XrPanelPose::UNDERSIDE};
+  EXPECT_EQ(PlaceActionPanel(context).space, XrOverlaySpace::LEFT_CONTROLLER);
 }
 
 TEST(TestXrActionPanelPlacement, WidthSettingSizesTheQuadAndHeightFollowsTheImage)

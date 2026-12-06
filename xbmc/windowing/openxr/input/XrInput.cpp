@@ -34,6 +34,7 @@ constexpr std::array POSE_ACTIONS{
     PoseAction{"left_grip_pose", "Left controller grip", "/user/hand/left/input/grip/pose"},
     PoseAction{"right_grip_pose", "Right controller grip", "/user/hand/right/input/grip/pose"},
     PoseAction{"left_aim_pose", "Left controller aim", "/user/hand/left/input/aim/pose"},
+    PoseAction{"right_aim_pose", "Right controller aim", "/user/hand/right/input/aim/pose"},
 };
 static_assert(POSE_ACTIONS.size() == static_cast<size_t>(XrPose::Count));
 

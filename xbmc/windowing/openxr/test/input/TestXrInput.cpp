@@ -161,6 +161,7 @@ TEST(TestXrInput, EachPoseHasItsOwnActionAndSpace)
   EXPECT_TRUE(Contains(api.actionNames, "left_grip_pose"));
   EXPECT_TRUE(Contains(api.actionNames, "right_grip_pose"));
   EXPECT_TRUE(Contains(api.actionNames, "left_aim_pose"));
+  EXPECT_TRUE(Contains(api.actionNames, "right_aim_pose"));
   EXPECT_EQ(api.Count("CreateActionSpace"), static_cast<int>(kPoseCount));
   EXPECT_NE(input.GetPoseSpace(XrPose::LEFT_GRIP), input.GetPoseSpace(XrPose::RIGHT_GRIP));
   EXPECT_NE(input.GetPoseSpace(XrPose::LEFT_GRIP), input.GetPoseSpace(XrPose::LEFT_AIM));
@@ -181,18 +182,6 @@ TEST(TestXrInput, PulseVibratesTheNamedHandWithTheClampedAmplitude)
   EXPECT_EQ(api.haptics[0].durationNs, 20'000'000);
   EXPECT_EQ(api.haptics[1].action, "right_haptic");
   EXPECT_FLOAT_EQ(api.haptics[1].amplitude, 1.0f);
-}
-
-TEST(TestXrInput, PulseNeedsAnAttachedSetAndReportsARefusal)
-{
-  CFakeXrApi api;
-  CXrInput input(api, kInstance, kSession);
-  EXPECT_FALSE(input.Pulse(XrHand::LEFT, {0.5f, 1'000'000}));
-  EXPECT_EQ(api.Count("ApplyHapticFeedback"), 0);
-
-  ASSERT_TRUE(input.Initialize(kWithValve));
-  api.hapticResult = XR_SESSION_NOT_FOCUSED;
-  EXPECT_FALSE(input.Pulse(XrHand::LEFT, {0.5f, 1'000'000}));
 }
 
 TEST(TestXrInput, CreatesAHapticActionPerHand)

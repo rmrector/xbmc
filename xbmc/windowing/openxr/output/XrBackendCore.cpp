@@ -28,6 +28,7 @@
 #include "windowing/openxr/output/XrDebugText.h"
 #include "windowing/openxr/overlays/actions/XrActionPanelOverlay.h"
 #include "windowing/openxr/overlays/background/XrBackgroundOverlay.h"
+#include "windowing/openxr/overlays/controls/XrControlsPanelOverlay.h"
 #include "windowing/openxr/overlays/stats/XrStatsOverlay.h"
 #include "windowing/openxr/timing/VideoSyncOpenXR.h"
 
@@ -53,6 +54,9 @@ CXrBackendCore::CXrBackendCore()
   auto actionPanel = std::make_unique<CXrActionPanelOverlay>();
   m_actionPanel = actionPanel.get();
   m_overlays.Add(std::move(actionPanel));
+  auto controlsPanel = std::make_unique<CXrControlsPanelOverlay>();
+  m_controlsPanel = controlsPanel.get();
+  m_overlays.Add(std::move(controlsPanel));
 }
 
 CXrBackendCore::~CXrBackendCore()
@@ -69,12 +73,14 @@ void CXrBackendCore::Attach(CXrOutput& output)
   output.SetFrameCallback([timer = m_frameTimer](const XrFrameSample& sample)
                           { timer->Publish(sample); });
   output.SetInputCallback(
-      [this, &output](const XrGamepadState& state, const std::optional<XrPosef>& pointer)
+      [this, &output](const XrGamepadState& state, const XrControllerPointers& pointers)
       {
         const XrHapticSink haptics = [&output](XrHand hand, const XrHapticPulse& pulse)
         { output.Pulse(hand, pulse); };
         if (const auto bus = GetGamepadBus())
-          bus->Update(m_actionPanel->Process(state, pointer, m_placement, haptics));
+          bus->Update(m_controlsPanel->Process(
+              m_actionPanel->Process(state, pointers, m_placement, haptics), pointers, m_placement,
+              haptics));
       });
 }
 
@@ -222,6 +228,13 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
                             lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};
   placement.statsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSTATSWIDTH);
   placement.actionsWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRACTIONSWIDTH);
+  placement.controlsWidth = placement.actionsWidth;
+  placement.statsMount =
+      MountFromSetting(settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRSTATSPOSE), placement.statsMount);
+  placement.actionsMount = MountFromSetting(
+      settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRACTIONSPOSE), placement.actionsMount);
+  placement.controlsMount = MountFromSetting(
+      settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRCONTROLSPOSE), placement.controlsMount);
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
   if (output.SupportsAlphaBlend())
   {
@@ -383,6 +396,8 @@ void CXrBackendCore::RenderOverlays(const CXrOutput& output, const XrBeginOverla
 {
   XrOverlayFrame frame;
   frame.stats = [this, &output] { return CollectDebugStats(output); };
+  m_overlays.ForEach([&output](IXrOverlay& overlay)
+                     { overlay.SetOpacity(output.GetOverlayOpacity(overlay.Layer())); });
   m_overlays.Render(begin, frame);
 }
 

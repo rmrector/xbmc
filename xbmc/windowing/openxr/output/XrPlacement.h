@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "windowing/openxr/output/XrPanelMount.h"
 #include "windowing/openxr/output/XrQuadLayout.h"
 
 namespace KODI::WINDOWING::OPENXR
@@ -21,8 +22,15 @@ struct XrPlacement
   LayerOffsets layerOffsets{0.1f, 0.2f};
   //! Width of the statistics layer on the controller.
   float statsWidth{0.3f};
-  //! Width of the action panel on the right controller.
+  //! Width of the action panel on its controller.
   float actionsWidth{0.2f};
+  //! Width of the playback controls panel. Both panels are the same number of pixels wide, so
+  //! one width gives their text the same size.
+  float controlsWidth{0.2f};
+  //! Where each panel is attached to a controller.
+  XrPanelMount statsMount{XrHand::LEFT, XrPanelPose::UNDERSIDE};
+  XrPanelMount actionsMount{XrHand::RIGHT, XrPanelPose::BOOK};
+  XrPanelMount controlsMount{XrHand::LEFT, XrPanelPose::BOOK};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
   //! The headset shows its surroundings behind the layers (alpha blend mode).

@@ -31,7 +31,7 @@ XrPanelLayout ComputePanelLayout(size_t buttonCount, float scale = 1.0f);
 //! The button that contains the point, or -1 for none (padding and gaps included).
 int ButtonAt(const XrPanelLayout& layout, float x, float y);
 
-//! The panel hangs under the right controller's grip, tilted from -y towards -x.
+//! The panel is attached to a controller as the placement says (default: the right one, as a book).
 XrOverlayPlacement PlaceActionPanel(const XrOverlayContext& context);
 
 } // namespace KODI::WINDOWING::OPENXR

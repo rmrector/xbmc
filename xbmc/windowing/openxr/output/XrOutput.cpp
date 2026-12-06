@@ -13,6 +13,7 @@
 #include "utils/log.h"
 #include "windowing/openxr/core/XrAndroid.h"
 #include "windowing/openxr/input/XrInputBindings.h"
+#include "windowing/openxr/overlays/XrPanelVisibility.h"
 
 #if defined(TARGET_ANDROID)
 #include <openxr/openxr_platform.h>
@@ -337,13 +338,14 @@ void CXrOutput::ProcessEvents()
   {
     m_input->Sync();
     if (m_inputCallback)
-      m_inputCallback(m_input->ReadState(), LocatePointer());
+      m_inputCallback(m_input->ReadState(),
+                      {LocatePointer(XrHand::RIGHT), LocatePointer(XrHand::LEFT)});
     m_inputDelivered = true;
   }
   else if (m_inputDelivered)
   {
     if (m_inputCallback)
-      m_inputCallback({}, std::nullopt);
+      m_inputCallback({}, {});
     m_inputDelivered = false;
   }
 }
@@ -543,10 +545,25 @@ bool CXrOutput::IsTracked(XrSpace space, XrTime time)
          (location.locationFlags & VALID) == VALID;
 }
 
-std::optional<XrPosef> CXrOutput::LocatePointer()
+float CXrOutput::ComputeOpacityInHead(XrSpace space, const XrPosef& quadPose, XrTime time)
 {
-  const XrSpace aim = m_input->GetPoseSpace(XrPose::LEFT_AIM);
-  const XrSpace grip = m_input->GetPoseSpace(XrPose::RIGHT_GRIP);
+  if (m_viewSpace == XR_NULL_HANDLE)
+    return 1.0f;
+
+  XrSpaceLocation location = XrStruct<XrSpaceLocation>(XR_TYPE_SPACE_LOCATION);
+  constexpr XrSpaceLocationFlags VALID =
+      XR_SPACE_LOCATION_POSITION_VALID_BIT | XR_SPACE_LOCATION_ORIENTATION_VALID_BIT;
+  if (XR_FAILED(m_loader.LocateSpace(space, m_viewSpace, time, &location)) ||
+      (location.locationFlags & VALID) != VALID)
+    return 1.0f;
+  return ComputePanelOpacity(ComposePoses(location.pose, quadPose));
+}
+
+std::optional<XrPosef> CXrOutput::LocatePointer(XrHand pointing)
+{
+  const bool left = pointing == XrHand::LEFT;
+  const XrSpace aim = m_input->GetPoseSpace(left ? XrPose::LEFT_AIM : XrPose::RIGHT_AIM);
+  const XrSpace grip = m_input->GetPoseSpace(left ? XrPose::RIGHT_GRIP : XrPose::LEFT_GRIP);
   const XrTime time = m_lastDisplayTime;
   if (aim == XR_NULL_HANDLE || grip == XR_NULL_HANDLE || time == 0)
     return std::nullopt;
@@ -631,6 +648,11 @@ void CXrOutput::SubmitFrame()
                                       : XrPose::RIGHT_GRIP;
               space = m_input ? m_input->GetPoseSpace(pose) : XR_NULL_HANDLE;
               if (!IsTracked(space, frameState.predictedDisplayTime))
+                continue;
+              const float opacity = ComputeOpacityInHead(space, placed.quad.pose,
+                                                         frameState.predictedDisplayTime);
+              m_overlayOpacity[i].value = opacity;
+              if (opacity <= 0.0f)
                 continue;
             }
 

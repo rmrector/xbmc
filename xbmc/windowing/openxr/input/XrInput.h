@@ -26,6 +26,7 @@ enum class XrPose : size_t
   LEFT_GRIP,
   RIGHT_GRIP,
   LEFT_AIM,
+  RIGHT_AIM,
   Count,
 };
 

@@ -41,6 +41,13 @@ public:
   bool IsActive(XrLayerKind kind) const;
 
   template<typename Fn>
+  void ForEach(Fn&& fn)
+  {
+    for (Entry& entry : m_entries)
+      fn(*entry.overlay);
+  }
+
+  template<typename Fn>
   void ForEach(Fn&& fn) const
   {
     for (const Entry& entry : m_entries)

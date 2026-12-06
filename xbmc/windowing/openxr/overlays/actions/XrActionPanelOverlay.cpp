@@ -25,6 +25,7 @@
 #include "settings/SettingsComponent.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WinSystem.h"
+#include "windowing/openxr/overlays/XrPanelDraw.h"
 
 #include <array>
 #include <chrono>
@@ -54,60 +55,14 @@ constexpr std::array ITEMS{
     Item{20183, ACTION_NONE, "ReloadSkin()"},
     Item{10111, ACTION_NONE, "ActivateWindow(ShutdownMenu)"},
 };
-
-// The pixel sizes below are for a GUI this high.
-constexpr float REFERENCE_GUI_HEIGHT = 2160.0f;
-constexpr float BORDER = 4.0f;
-constexpr float PANEL_BORDER = 2.0f;
-constexpr float TEXT_INDENT = 28.0f;
-constexpr float DOT_SIZE = 14.0f;
-constexpr float DOT_OUTLINE = 3.0f;
-// Same look as the statistics panel.
-constexpr KODI::UTILS::COLOR::Color PANEL_BACKGROUND = 0x99000000;
-constexpr KODI::UTILS::COLOR::Color PANEL_EDGE = 0x66FFFFFF;
-
-//! Whether two hit points would be drawn at visibly different places.
-bool SameSpot(const std::optional<XrVector2f>& a, const std::optional<XrVector2f>& b)
-{
-  if (a.has_value() != b.has_value())
-    return false;
-  return !a || (std::fabs(a->x - b->x) < 1.0f && std::fabs(a->y - b->y) < 1.0f);
-}
-
-//! A color of the current skin. A name the skin does not define is read as a hex number, which
-//! has no alpha, so a color without alpha counts as missing and the fallback applies.
-KODI::UTILS::COLOR::Color SkinColor(const char* name, KODI::UTILS::COLOR::Color fallback)
-{
-  const auto gui = CServiceBroker::GetGUI();
-  const KODI::UTILS::COLOR::Color color = gui ? gui->GetColorManager().GetColor(name) : 0;
-  return (color >> 24) != 0 ? color : fallback;
-}
-
-void DrawFrame(const XrRect2Di& rect, KODI::UTILS::COLOR::Color color, float t)
-{
-  const float x0 = static_cast<float>(rect.offset.x);
-  const float y0 = static_cast<float>(rect.offset.y);
-  const float x1 = x0 + static_cast<float>(rect.extent.width);
-  const float y1 = y0 + static_cast<float>(rect.extent.height);
-
-  CGUITexture::DrawQuad(CRect(x0, y0, x1, y0 + t), color);
-  CGUITexture::DrawQuad(CRect(x0, y1 - t, x1, y1), color);
-  CGUITexture::DrawQuad(CRect(x0, y0, x0 + t, y1), color);
-  CGUITexture::DrawQuad(CRect(x1 - t, y0, x1, y1), color);
-}
 } // namespace
 
 CXrActionPanelOverlay::CXrActionPanelOverlay() = default;
 
 const XrPanelLayout& CXrActionPanelOverlay::Layout() const
 {
-  float scale = 1.0f;
-  if (const auto winSystem = CServiceBroker::GetWinSystem())
-  {
-    const int height = winSystem->GetGfxContext().GetResInfo().iHeight;
-    if (height > 0)
-      scale = static_cast<float>(height) / REFERENCE_GUI_HEIGHT;
-  }
+  // Skin fonts are rasterized in proportion to the GUI height, so everything else is too.
+  const float scale = PanelScale();
   if (scale != m_scale)
   {
     m_scale = scale;
@@ -132,8 +87,8 @@ bool CXrActionPanelOverlay::IsEnabled() const
 bool CXrActionPanelOverlay::IsDue() const
 {
   Layout();
-  return !m_drawnWithFont || m_layoutChanged || m_drawnHover != m_hover ||
-         m_drawnPressed != m_pressed || !SameSpot(m_drawnHit, m_hit);
+  return !m_drawnWithFont || m_layoutChanged || OpacityChanged() || m_drawnHover != m_hover ||
+         m_drawnPressed != m_pressed || !SameCursorSpot(m_drawnHit, m_hit);
 }
 
 void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
@@ -143,24 +98,19 @@ void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
   m_drawnHover = m_hover;
   m_drawnPressed = m_pressed;
   m_drawnHit = m_hit;
+  MarkOpacityDrawn();
 
   CGraphicContext& gfx = CServiceBroker::GetWinSystem()->GetGfxContext();
   gfx.SetRenderingResolution(gfx.GetResInfo(), false);
 
-  // Estuary's palette: the fallbacks apply to skins that name their colors differently.
-  const auto idle = SkinColor("bg_overlay", 0x30FFFFFF);
-  const auto focus = SkinColor("button_focus", 0xFF12A0C7);
-  const auto text = SkinColor("white", 0xFFF0F0F0);
+  const CXrPanelFade fade(Opacity());
+  const XrPanelPalette palette = GetPanelPalette();
 
   const XrPanelLayout& layout = Layout();
   m_layoutChanged = false;
   const float k = m_scale;
 
-  const XrRect2Di whole{{0, 0}, layout.size};
-  CGUITexture::DrawQuad(CRect(0.0f, 0.0f, static_cast<float>(layout.size.width),
-                              static_cast<float>(layout.size.height)),
-                        PANEL_BACKGROUND);
-  DrawFrame(whole, PANEL_EDGE, PANEL_BORDER * k);
+  DrawPanelBackground(layout.size, k);
 
   CGUIFont* font = g_fontManager.GetDefaultFont();
   CGUITextLayout textLayout(font, false);
@@ -169,34 +119,23 @@ void CXrActionPanelOverlay::Draw(const XrOverlayFrame&)
   for (size_t i = 0; i < layout.buttons.size(); ++i)
   {
     const XrRect2Di& rect = layout.buttons[i];
-    const bool hovered = static_cast<int>(i) == m_hover;
-    const bool pressed = static_cast<int>(i) == m_pressed;
-    const float x = static_cast<float>(rect.offset.x);
-    const float y = static_cast<float>(rect.offset.y);
-    const float w = static_cast<float>(rect.extent.width);
-    const float h = static_cast<float>(rect.extent.height);
-
-    CGUITexture::DrawQuad(CRect(x, y, x + w, y + h), hovered ? focus : idle);
-    if (hovered)
-      DrawFrame(rect, text, (pressed ? 2.0f * BORDER : BORDER) * k);
+    DrawPanelButton(rect, static_cast<int>(i) == m_hover, static_cast<int>(i) == m_pressed,
+                    palette, k);
 
     if (font)
     {
+      const float x = static_cast<float>(rect.offset.x);
+      const float y = static_cast<float>(rect.offset.y);
+      const float w = static_cast<float>(rect.extent.width);
+      const float h = static_cast<float>(rect.extent.height);
       textLayout.Update(strings.Get(ITEMS[i].label));
-      textLayout.Render(x + TEXT_INDENT * k, y + h * 0.5f, 0.0f, text, 0,
-                        XBFONT_CENTER_Y | XBFONT_TRUNCATED, w - 2.0f * TEXT_INDENT * k);
+      textLayout.Render(x + PANEL_TEXT_INDENT * k, y + h * 0.5f, 0.0f, palette.text, 0,
+                        XBFONT_CENTER_Y | XBFONT_TRUNCATED, w - 2.0f * PANEL_TEXT_INDENT * k);
     }
   }
 
   if (m_hit)
-  {
-    const float half = DOT_SIZE * k * 0.5f;
-    const float outer = half + DOT_OUTLINE * k;
-    CGUITexture::DrawQuad(
-        CRect(m_hit->x - outer, m_hit->y - outer, m_hit->x + outer, m_hit->y + outer), 0xFF000000);
-    CGUITexture::DrawQuad(CRect(m_hit->x - half, m_hit->y - half, m_hit->x + half, m_hit->y + half),
-                          0xFFFFFFFF);
-  }
+    DrawPanelCursor(*m_hit, k);
 }
 
 void CXrActionPanelOverlay::Release()
@@ -209,7 +148,7 @@ void CXrActionPanelOverlay::Release()
 }
 
 XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
-                                              const std::optional<XrPosef>& pointer,
+                                              const XrControllerPointers& pointers,
                                               const XrPlacement& placement,
                                               const XrHapticSink& haptics)
 {
@@ -228,10 +167,17 @@ XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
   context.imageRect = {{0, 0}, layout.size};
   const GuiQuad quad = PlaceActionPanel(context).quad;
 
+  const XrPanelMount& mount = placement.actionsMount;
+  if (PointingHand(mount.hand) != m_pointingHand)
+  {
+    m_pointingHand = PointingHand(mount.hand);
+    m_interaction = CXrPanelInteraction(m_pointingHand);
+  }
+
   const double now =
       std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
   const XrPanelInteractionResult result =
-      m_interaction.Update(state, pointer, quad, layout.size, layout.buttons, now, haptics);
+      m_interaction.Update(state, Opacity() > 0.0f ? pointers[static_cast<size_t>(mount.hand)] : std::nullopt, quad, layout.size, layout.buttons, now, haptics);
 
   m_hover = result.pointer.hover;
   m_pressed = result.pointer.pressed;

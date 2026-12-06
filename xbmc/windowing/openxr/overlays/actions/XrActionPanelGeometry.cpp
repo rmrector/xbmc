@@ -8,6 +8,8 @@
 
 #include "windowing/openxr/overlays/actions/XrActionPanelGeometry.h"
 
+#include "windowing/openxr/overlays/XrPanelPose.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -20,12 +22,6 @@ constexpr int PADDING = 32;
 constexpr int BUTTON_WIDTH = 680;
 constexpr int BUTTON_HEIGHT = 88;
 constexpr int BUTTON_SPACING = 12;
-
-// Angle of the panel's normal from -y towards -x, in the grip's x-y plane.
-constexpr float TILT_RADIANS = 0.7854f;
-// How far the panel's center is from the grip along its normal, and up or down along +z.
-constexpr float OFFSET_ALONG_NORMAL = 0.06f;
-constexpr float OFFSET_UPDOWN = 0.03f;
 } // namespace
 
 XrPanelLayout ComputePanelLayout(size_t buttonCount, float scale)
@@ -64,29 +60,8 @@ int ButtonAt(const XrPanelLayout& layout, float x, float y)
 
 XrOverlayPlacement PlaceActionPanel(const XrOverlayContext& context)
 {
-  const float s = std::sin(TILT_RADIANS);
-  const float c = std::cos(TILT_RADIANS);
-
-  // Upright, the quad faces -y with the text's top along -z, the direction the controller points
-  // (a half turn about (0, 1, -1) / sqrt(2)). It is then turned about z by -TILT_RADIANS, which
-  // takes the normal to (-s, -c, 0) and leaves the top on -z.
-  const float k = 0.70710678f;
-  const float half = TILT_RADIANS * 0.5f;
-  const float sh = std::sin(half);
-  const float ch = std::cos(half);
-  const XrQuaternionf orientation{k * sh, k * ch, -k * ch, -k * sh};
-
-  XrOverlayPlacement result;
-  result.space = XrOverlaySpace::RIGHT_CONTROLLER;
-  result.quad.pose.orientation = orientation;
-  result.quad.pose.position = {-s * OFFSET_ALONG_NORMAL, -c * OFFSET_ALONG_NORMAL, -1 * OFFSET_UPDOWN};
-  result.quad.size.width = context.placement.actionsWidth;
-  const XrExtent2Di& image = context.imageRect.extent;
-  result.quad.size.height =
-      image.width > 0 ? context.placement.actionsWidth * static_cast<float>(image.height) /
-                            static_cast<float>(image.width)
-                      : 0.0f;
-  return result;
+  return PlacePanelOnController(context.placement.actionsMount, context.placement.actionsWidth,
+                                context.imageRect.extent);
 }
 
 } // namespace KODI::WINDOWING::OPENXR

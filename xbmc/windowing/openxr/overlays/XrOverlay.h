@@ -79,6 +79,27 @@ public:
   virtual void Draw(const XrOverlayFrame& frame) = 0;
   //! Frees what the overlay holds while it is not shown.
   virtual void Release() = 0;
+
+  //! How visible the overlay should be, 0 to 1. Kept in a few steps, so a fade is a few redraws.
+  void SetOpacity(float opacity);
+  float Opacity() const { return m_opacity; }
+
+protected:
+  //! True when the opacity is not the one drawn last; an overlay that fades adds it to IsDue().
+  bool OpacityChanged() const { return m_opacity != m_drawnOpacity; }
+  //! Called by Draw() of an overlay that fades, which draws with Opacity().
+  void MarkOpacityDrawn() { m_drawnOpacity = m_opacity; }
+
+private:
+  float m_opacity{1.0f};
+  float m_drawnOpacity{1.0f};
 };
+
+inline void IXrOverlay::SetOpacity(float opacity)
+{
+  constexpr float STEPS = 8.0f;
+  const float clamped = opacity < 0.0f ? 0.0f : (opacity > 1.0f ? 1.0f : opacity);
+  m_opacity = static_cast<float>(static_cast<int>(clamped * STEPS + 0.5f)) / STEPS;
+}
 
 } // namespace KODI::WINDOWING::OPENXR

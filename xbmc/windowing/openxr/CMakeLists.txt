@@ -19,12 +19,17 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrQuadLayout.cpp
               output/XrSpaceMetrics.cpp
               overlays/XrOverlayManager.cpp
+              overlays/XrPanelDraw.cpp
               overlays/XrPanelInteraction.cpp
               overlays/XrPanelPointer.cpp
+              overlays/XrPanelPose.cpp
               overlays/XrPanelRay.cpp
+              overlays/XrPanelVisibility.cpp
               overlays/actions/XrActionPanelGeometry.cpp
               overlays/actions/XrActionPanelOverlay.cpp
               overlays/background/XrBackgroundOverlay.cpp
+              overlays/controls/XrControlsPanelGeometry.cpp
+              overlays/controls/XrControlsPanelOverlay.cpp
               overlays/stats/XrStatsOverlay.cpp
               overlays/stats/XrStatsPlacement.cpp
               timing/VideoSyncOpenXR.cpp
@@ -64,6 +69,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               overlays/XrPanelInteraction.h
               overlays/XrPanelPointer.h
               overlays/XrPanelRay.h
+              overlays/XrPanelVisibility.h
               overlays/actions/XrActionPanelGeometry.h
               overlays/actions/XrActionPanelOverlay.h
               overlays/background/XrBackgroundOverlay.h

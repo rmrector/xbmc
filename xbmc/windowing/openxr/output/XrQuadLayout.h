@@ -38,13 +38,15 @@ enum class XrLayerKind
   VIDEO,
   SUBTITLES,
   GUI,
-  //! Statistics on the left controller; not a step of the others.
+  //! Statistics on a controller; not a step of the others.
   STATS_PANEL,
-  //! Kodi actions on the right controller, pointed at with the left.
+  //! Kodi actions on a controller, pointed at with the other.
   ACTION_PANEL,
+  //! Playback controls on a controller, pointed at with the other.
+  CONTROLS_PANEL,
 };
 
-constexpr int XR_LAYER_COUNT = 6;
+constexpr int XR_LAYER_COUNT = 7;
 
 //! How much nearer than the video each layer is, in meters.
 struct LayerOffsets

@@ -20,7 +20,7 @@
 namespace KODI::WINDOWING::OPENXR
 {
 
-//! Kodi actions as buttons on the right controller, on while videoscreen.xractions is set.
+//! Kodi actions as buttons on a controller, on while videoscreen.xractions is set.
 class CXrActionPanelOverlay : public IXrOverlay
 {
 public:
@@ -38,13 +38,13 @@ public:
   /*!
    * \brief Points at the buttons and presses them. Render thread only.
    * \param state The gamepad state of the frame.
-   * \param pointer The left controller's aim in the right controller's grip space, when both are
-   *        tracked.
-   * \param haptics Where the left controller's pulses go.
-   * \return The state to deliver: the left trigger is taken while the ray is on the panel.
+   * \param pointers The aim of each controller in the other's grip space.
+   * \param haptics Where the pointing controller's pulses go.
+   * \return The state to deliver: the pointing controller's trigger is taken while the ray is on
+   *         the panel.
    */
   XrGamepadState Process(const XrGamepadState& state,
-                         const std::optional<XrPosef>& pointer,
+                         const XrControllerPointers& pointers,
                          const XrPlacement& placement,
                          const XrHapticSink& haptics);
 
@@ -56,7 +56,8 @@ private:
   mutable XrPanelLayout m_layout;
   mutable float m_scale{0.0f};
   mutable bool m_layoutChanged{false};
-  CXrPanelInteraction m_interaction{XrHand::LEFT};
+  CXrPanelInteraction m_interaction{PointingHand(XrPlacement{}.actionsMount.hand)};
+  XrHand m_pointingHand{PointingHand(XrPlacement{}.actionsMount.hand)};
   int m_hover{-1};
   int m_drawnHover{-1};
   int m_pressed{-1};
