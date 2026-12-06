@@ -8,6 +8,7 @@
 
 #include "windowing/openxr/backends/win32/WinSystemOpenXR.h"
 
+#include "application/Application.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "guilib/GUITextureD3D.h"
 #include "utils/log.h"
@@ -253,6 +254,13 @@ void CWinSystemOpenXR::PresentRenderImpl(bool rendered)
   if (focused && !m_wasFocused && GetForegroundWindow() != m_hWnd)
     SetForegroundWindowInternal(m_hWnd);
   m_wasFocused = focused;
+
+  // Windows may refuse the foreground request; the gamepad drops presses while the app is unfocused.
+  if (focused && !g_application.m_AppFocused)
+  {
+    g_application.m_AppFocused = true;
+    NotifyAppFocusChange(true);
+  }
 
   if (m_xr.IsRunning())
   {
