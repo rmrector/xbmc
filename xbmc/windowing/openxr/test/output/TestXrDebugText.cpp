@@ -23,30 +23,10 @@ TEST(TestXrDebugText, HeadsetLineShowsRealtimeValues)
             "Headset: 90.000 Hz, latency 12.3 ms, IPD 63.5 mm, session focused");
 }
 
-TEST(TestXrDebugText, HeadsetLineShowsLatencyOfDrawnAndIdleFrames)
-{
-  XrDebugStats stats;
-  stats.latencyMs = 12.0f;
-  stats.drawnLatencyMs = 14.26f;
-
-  EXPECT_EQ(FormatHeadsetDebugLine(stats),
-            "Headset: ? Hz, latency 12.0 ms (drawn 14.3, idle ?), session unknown");
-}
-
 TEST(TestXrDebugText, HeadsetLineMarksUnknownValues)
 {
   const XrDebugStats stats;
   EXPECT_EQ(FormatHeadsetDebugLine(stats), "Headset: ? Hz, latency ?, session unknown");
-}
-
-TEST(TestXrDebugText, LayerLine)
-{
-  XrDebugStats stats;
-  stats.guiWidth = 1920;
-  stats.guiHeight = 1080;
-  stats.layers = 3;
-
-  EXPECT_EQ(FormatLayerDebugLine(stats), "OpenXR: 1920x1080 per eye, 3 layers");
 }
 
 TEST(TestXrDebugText, StatsPanelShowsAllGroups)

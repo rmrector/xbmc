@@ -50,7 +50,6 @@ public:
   std::unique_ptr<CVideoSync> GetVideoSync(CVideoReferenceClock* clock) override;
   float GetDisplayLatency() override;
   float GetDisplayRefreshRate() override;
-  std::vector<std::string> GetPlayerDebugInfo() override;
 
 private:
   struct Target

@@ -131,7 +131,6 @@ void CXrBackendCore::KeepAliveLoop(CXrOutput& output)
     if (m_frameInProgress || std::chrono::steady_clock::now() - m_lastPresent < IDLE_THRESHOLD)
       continue;
 
-    m_frameTimer->SetFrameDrawn(false);
     output.KeepAlive();
     UpdateDashboard(output);
   }
@@ -149,7 +148,6 @@ std::unique_lock<std::mutex> CXrBackendCore::OnPresent(bool drawn)
   std::unique_lock lock(m_mutex);
   m_frameInProgress = false;
   m_lastPresent = std::chrono::steady_clock::now();
-  m_frameTimer->SetFrameDrawn(drawn);
 
   if (drawn)
   {
@@ -388,8 +386,6 @@ XrDebugStats CXrBackendCore::CollectDebugStats(const CXrOutput& output) const
   XrDebugStats stats = output.GetDebugStats();
   stats.refreshRate = m_frameTimer->GetFps();
   stats.latencyMs = m_frameTimer->GetLatencyMs();
-  stats.drawnLatencyMs = m_frameTimer->GetDrawnLatencyMs();
-  stats.idleLatencyMs = m_frameTimer->GetIdleLatencyMs();
   stats.compositor = m_frameTimer->GetFrameStats();
   stats.missedFrames = m_frameTimer->GetMissedFrames();
 
@@ -415,12 +411,6 @@ void CXrBackendCore::RenderOverlays(const CXrOutput& output, const XrBeginOverla
   m_overlays.ForEach([&output](IXrOverlay& overlay)
                      { overlay.SetOpacity(output.GetOverlayOpacity(overlay.Layer())); });
   m_overlays.Render(begin, frame);
-}
-
-std::vector<std::string> CXrBackendCore::GetPlayerDebugInfo(const CXrOutput& output)
-{
-  const XrDebugStats stats = GetDebugStats(output);
-  return {FormatLayerDebugLine(stats), FormatHeadsetDebugLine(stats)};
 }
 
 } // namespace KODI::WINDOWING::OPENXR

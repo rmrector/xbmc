@@ -101,7 +101,6 @@ public:
   float GetRefreshRate() const { return m_frameTimer->GetFps(); }
 
   XrDebugStats GetDebugStats(const CXrOutput& output);
-  std::vector<std::string> GetPlayerDebugInfo(const CXrOutput& output);
 
   /*!
    * \brief Redraws the overlays that are due. Call while holding the lock OnPresent() returned.

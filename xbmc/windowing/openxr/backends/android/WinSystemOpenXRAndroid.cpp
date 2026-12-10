@@ -331,9 +331,4 @@ float CWinSystemOpenXRAndroid::GetDisplayRefreshRate()
   return m_core.IsAvailable() ? m_core.GetRefreshRate() : 0.0f;
 }
 
-std::vector<std::string> CWinSystemOpenXRAndroid::GetPlayerDebugInfo()
-{
-  return m_core.IsAvailable() ? m_core.GetPlayerDebugInfo(m_xr) : std::vector<std::string>{};
-}
-
 } // namespace KODI::WINDOWING::OPENXR

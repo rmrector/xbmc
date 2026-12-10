@@ -47,25 +47,10 @@ std::string FormatHeadsetDebugLine(const XrDebugStats& stats)
                                    : std::string("? Hz");
   line += stats.latencyMs >= 0.0f ? StringUtils::Format(", latency {:.1f} ms", stats.latencyMs)
                                   : std::string(", latency ?");
-  if (stats.drawnLatencyMs >= 0.0f || stats.idleLatencyMs >= 0.0f)
-  {
-    line += StringUtils::Format(
-        " (drawn {}, idle {})",
-        stats.drawnLatencyMs >= 0.0f ? StringUtils::Format("{:.1f}", stats.drawnLatencyMs)
-                                     : std::string("?"),
-        stats.idleLatencyMs >= 0.0f ? StringUtils::Format("{:.1f}", stats.idleLatencyMs)
-                                    : std::string("?"));
-  }
   if (stats.ipdMm > 0.0f)
     line += StringUtils::Format(", IPD {:.1f} mm", stats.ipdMm);
   line += StringUtils::Format(", session {}", GetSessionStateName(stats.sessionState));
   return line;
-}
-
-std::string FormatLayerDebugLine(const XrDebugStats& stats)
-{
-  return StringUtils::Format("OpenXR: {}x{} per eye, {} layers", stats.guiWidth, stats.guiHeight,
-                             stats.layers);
 }
 
 namespace
