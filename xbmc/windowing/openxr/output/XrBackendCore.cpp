@@ -131,6 +131,7 @@ void CXrBackendCore::KeepAliveLoop(CXrOutput& output)
     if (m_frameInProgress || std::chrono::steady_clock::now() - m_lastPresent < IDLE_THRESHOLD)
       continue;
 
+    m_frameTimer->SetFrameDrawn(false);
     output.KeepAlive();
     UpdateDashboard(output);
   }
@@ -148,10 +149,12 @@ std::unique_lock<std::mutex> CXrBackendCore::OnPresent(bool drawn)
   std::unique_lock lock(m_mutex);
   m_frameInProgress = false;
   m_lastPresent = std::chrono::steady_clock::now();
+  m_frameTimer->SetFrameDrawn(drawn);
 
   if (drawn)
   {
     m_idleGate.OnDrawn(m_lastPresent);
+
 
     using FloatMs = std::chrono::duration<float, std::milli>;
     m_render.Add(
@@ -174,6 +177,17 @@ bool CXrBackendCore::CanPresentUnchanged(const CXrOutput& output)
     m_idleGate.Invalidate();
     return false;
   }
+
+  const auto settingsComponent = CServiceBroker::GetSettingsComponent();
+  if (settingsComponent &&
+      !settingsComponent->GetSettings()->GetBool(CSettings::SETTING_VIDEOSCREEN_XRSKIPIDLE))
+    return false;
+
+  // Skipped frames let the GPU clock down between pictures, and a picture drawn after that can
+  // reach the compositor late.
+  const auto appPlayer = CServiceBroker::GetAppComponents().GetComponent<CApplicationPlayer>();
+  if (appPlayer && appPlayer->IsPlayingVideo() && !appPlayer->IsPausedPlayback())
+    return false;
 
   const auto gui = CServiceBroker::GetGUI();
   if (!gui)
@@ -374,6 +388,8 @@ XrDebugStats CXrBackendCore::CollectDebugStats(const CXrOutput& output) const
   XrDebugStats stats = output.GetDebugStats();
   stats.refreshRate = m_frameTimer->GetFps();
   stats.latencyMs = m_frameTimer->GetLatencyMs();
+  stats.drawnLatencyMs = m_frameTimer->GetDrawnLatencyMs();
+  stats.idleLatencyMs = m_frameTimer->GetIdleLatencyMs();
   stats.compositor = m_frameTimer->GetFrameStats();
   stats.missedFrames = m_frameTimer->GetMissedFrames();
 

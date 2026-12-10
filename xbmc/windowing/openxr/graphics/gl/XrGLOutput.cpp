@@ -8,7 +8,10 @@
 
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
 
+#include "utils/TimeUtils.h"
 #include "utils/log.h"
+
+#include <ctime>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -61,12 +64,21 @@ void CXrGLOutput::OnInstanceCreated()
 bool CXrGLOutput::ConvertToHostCounter(XrTime time, int64_t& counter) const
 {
 #if defined(XR_USE_TIMESPEC)
-  // The extension's clock is CLOCK_MONOTONIC and CurrentHostCounter() counts nanoseconds of it.
+  // The extension's clock is CLOCK_MONOTONIC. CurrentHostCounter() counts nanoseconds of
+  // CLOCK_MONOTONIC_RAW on Linux, which has drifted from it by seconds since boot, so the two
+  // clocks are compared now.
   timespec display{};
   if (!m_convertTime || XR_FAILED(m_convertTime(m_instance, time, &display)))
     return false;
 
-  counter = static_cast<int64_t>(display.tv_sec) * 1000000000LL + display.tv_nsec;
+  timespec monotonic{};
+  clock_gettime(CLOCK_MONOTONIC, &monotonic);
+  const int64_t hostNow = CurrentHostCounter();
+
+  const int64_t displayNs = static_cast<int64_t>(display.tv_sec) * 1000000000LL + display.tv_nsec;
+  const int64_t monotonicNs =
+      static_cast<int64_t>(monotonic.tv_sec) * 1000000000LL + monotonic.tv_nsec;
+  counter = displayNs - (monotonicNs - hostNow);
   return true;
 #else
   return false;

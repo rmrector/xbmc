@@ -59,12 +59,17 @@ void CXrFrameTimer::Publish(const XrFrameSample& sample)
 
     // Smooth jitter; the first value is taken as is.
     constexpr float WEIGHT = 0.1f;
-    if (sample.latencyMs < 0.0f)
-      m_latencyMs = -1.0f;
-    else if (m_latencyMs < 0.0f)
-      m_latencyMs = sample.latencyMs;
-    else
-      m_latencyMs += (sample.latencyMs - m_latencyMs) * WEIGHT;
+    const auto smooth = [&sample](float& value)
+    {
+      if (sample.latencyMs < 0.0f)
+        value = -1.0f;
+      else if (value < 0.0f)
+        value = sample.latencyMs;
+      else
+        value += (sample.latencyMs - value) * WEIGHT;
+    };
+    smooth(m_latencyMs);
+    smooth(m_frameDrawn ? m_drawnLatencyMs : m_idleLatencyMs);
   }
   m_event.Set();
 }
@@ -91,6 +96,24 @@ float CXrFrameTimer::GetLatencyMs() const
 {
   std::lock_guard lock(m_mutex);
   return m_latencyMs;
+}
+
+void CXrFrameTimer::SetFrameDrawn(bool drawn)
+{
+  std::lock_guard lock(m_mutex);
+  m_frameDrawn = drawn;
+}
+
+float CXrFrameTimer::GetDrawnLatencyMs() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_drawnLatencyMs;
+}
+
+float CXrFrameTimer::GetIdleLatencyMs() const
+{
+  std::lock_guard lock(m_mutex);
+  return m_idleLatencyMs;
 }
 
 XrRateStats CXrFrameTimer::GetFrameStats() const

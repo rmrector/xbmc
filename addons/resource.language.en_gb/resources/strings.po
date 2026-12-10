@@ -26303,3 +26303,15 @@ msgstr ""
 msgctxt "#40806"
 msgid "Stop"
 msgstr ""
+
+# Label of the setting that skips drawing unchanged frames in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#40807"
+msgid "Skip unchanged frames"
+msgstr ""
+
+# Description of the setting that skips drawing unchanged frames in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#40808"
+msgid "Show the previous image again when nothing on screen has changed, instead of drawing every headset frame. Saves power."
+msgstr ""

@@ -142,3 +142,18 @@ TEST(TestXrFrameTimer, LatencyBecomesUnknownAgainWhenNotMeasured)
   timer.Publish({START + PERIOD, PERIOD, 200, -1.0f});
   EXPECT_LT(timer.GetLatencyMs(), 0.0f);
 }
+
+TEST(TestXrFrameTimer, LatencyIsSmoothedSeparatelyForDrawnAndIdleFrames)
+{
+  CXrFrameTimer timer;
+  EXPECT_LT(timer.GetDrawnLatencyMs(), 0.0f);
+  EXPECT_LT(timer.GetIdleLatencyMs(), 0.0f);
+
+  timer.SetFrameDrawn(true);
+  timer.Publish({START, PERIOD, 100, 10.0f});
+  timer.SetFrameDrawn(false);
+  timer.Publish({START + PERIOD, PERIOD, 200, 20.0f});
+
+  EXPECT_FLOAT_EQ(timer.GetDrawnLatencyMs(), 10.0f);
+  EXPECT_FLOAT_EQ(timer.GetIdleLatencyMs(), 20.0f);
+}

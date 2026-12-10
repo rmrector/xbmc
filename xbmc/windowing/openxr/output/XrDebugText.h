@@ -45,6 +45,9 @@ struct XrDebugStats
   float refreshRate{0.0f};
   //! Negative when unknown.
   float latencyMs{-1.0f};
+  //! Latency over frames Kodi drew and over frames it resubmitted; negative when unknown.
+  float drawnLatencyMs{-1.0f};
+  float idleLatencyMs{-1.0f};
   float ipdMm{0.0f};
   XrSessionState sessionState{XR_SESSION_STATE_UNKNOWN};
   int guiWidth{0};

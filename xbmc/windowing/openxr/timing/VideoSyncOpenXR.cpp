@@ -42,9 +42,11 @@ void CVideoSyncOpenXR::Run(CEvent& stopEvent)
 {
   XbmcThreads::CEventGroup group{&stopEvent, &m_timer->GetEvent()};
 
-  while (!stopEvent.Signaled())
+  while (true)
   {
-    group.wait(EVENT_WAIT);
+    // Waiting consumes the auto-reset stop event, so Signaled() cannot be asked afterwards.
+    if (group.wait(EVENT_WAIT) == &stopEvent)
+      return;
 
     int vblanks = 0;
     int64_t hostTime = 0;

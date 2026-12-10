@@ -144,8 +144,7 @@ private:
   CXrActionPanelOverlay* m_actionPanel{nullptr};
   CXrControlsPanelOverlay* m_controlsPanel{nullptr};
   //! Render thread only.
-  XrPlacement m_placement;
-  std::thread m_keepAlive;
+  XrPlacement m_placement;  std::thread m_keepAlive;
   std::atomic<bool> m_stopKeepAlive{false};
   //! Read by the video reference clock thread.
   std::atomic<bool> m_available{false};

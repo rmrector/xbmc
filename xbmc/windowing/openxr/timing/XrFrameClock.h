@@ -82,6 +82,12 @@ public:
   float GetFps() const;
   //! Smoothed display latency in milliseconds, or a negative value when unknown.
   float GetLatencyMs() const;
+  //! Tells whether the frames published from now on were drawn by Kodi or resubmitted.
+  void SetFrameDrawn(bool drawn);
+  //! Latency smoothed over drawn frames only, or a negative value when unknown.
+  float GetDrawnLatencyMs() const;
+  //! Latency smoothed over resubmitted frames only, or a negative value when unknown.
+  float GetIdleLatencyMs() const;
   //! Frames handed over per second and the time between their display times.
   XrRateStats GetFrameStats() const;
   //! Display periods without a frame since the first one.
@@ -96,6 +102,9 @@ private:
   int m_vblanks{0};
   int64_t m_hostTime{0};
   float m_latencyMs{-1.0f};
+  float m_drawnLatencyMs{-1.0f};
+  float m_idleLatencyMs{-1.0f};
+  bool m_frameDrawn{false};
 };
 
 } // namespace KODI::WINDOWING::OPENXR
