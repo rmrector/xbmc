@@ -8,7 +8,10 @@
 
 #include "windowing/openxr/backends/android/WinSystemOpenXRAndroid.h"
 
+#include "ServiceBroker.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -73,10 +76,54 @@ bool CWinSystemOpenXRAndroid::CreateNewWindow(const std::string& name,
   m_core.SetAvailable(available);
   m_core.Attach(m_xr);
 
+  // The headset's GUI is its own size, so the display's mode is not used for it.
+  m_guiSize = {};
+  if (available)
+  {
+    m_guiSize = ComputeGuiSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+        CSettings::SETTING_VIDEOSCREEN_XRGUIASPECT));
+    if (m_guiSize.width > 0)
+      CLog::Log(LOGINFO, "OpenXR: interface {}x{}", m_guiSize.width, m_guiSize.height);
+  }
+
   // No keep-alive thread: it would submit frames from a thread the GL context is not current on.
   if (available)
     m_core.WaitForSessionRunning(m_xr);
 
+  return true;
+}
+
+bool CWinSystemOpenXRAndroid::ResizeWindow(int newWidth, int newHeight, int newLeft, int newTop)
+{
+  const bool result =
+      CWinSystemAndroidGLESContext::ResizeWindow(newWidth, newHeight, newLeft, newTop);
+  ApplyGuiSize();
+  return result;
+}
+
+bool CWinSystemOpenXRAndroid::SetFullScreen(bool fullScreen,
+                                            RESOLUTION_INFO& res,
+                                            bool blankOtherDisplays)
+{
+  const bool result =
+      CWinSystemAndroidGLESContext::SetFullScreen(fullScreen, res, blankOtherDisplays);
+  ApplyGuiSize();
+  return result;
+}
+
+void CWinSystemOpenXRAndroid::ApplyGuiSize()
+{
+  if (m_guiSize.width > 0)
+    CRenderSystemGLES::ResetRenderSystem(m_guiSize.width, m_guiSize.height);
+}
+
+bool CWinSystemOpenXRAndroid::GetGuiSize(int& width, int& height)
+{
+  if (m_guiSize.width <= 0)
+    return false;
+
+  width = m_guiSize.width;
+  height = m_guiSize.height;
   return true;
 }
 
@@ -127,7 +174,9 @@ bool CWinSystemOpenXRAndroid::AttachLayer(XrLayerKind kind)
   unsigned int& framebuffer = m_acquired[index][m_eye];
   if (framebuffer == 0)
   {
-    if (!m_xr.AcquireFramebuffer(kind, m_eye, m_nWidth, m_nHeight, framebuffer))
+    const int width = m_guiSize.width > 0 ? m_guiSize.width : m_nWidth;
+    const int height = m_guiSize.width > 0 ? m_guiSize.height : m_nHeight;
+    if (!m_xr.AcquireFramebuffer(kind, m_eye, width, height, framebuffer))
     {
       framebuffer = 0;
       return false;
@@ -157,7 +206,7 @@ void CWinSystemOpenXRAndroid::SetStereoMode(RenderStereoMode mode, RenderStereoV
 
 float CWinSystemOpenXRAndroid::GetSeparateEyesShift(float factor)
 {
-  return m_xr.GetGuiShiftPixels(factor, m_nWidth);
+  return m_xr.GetGuiShiftPixels(factor, m_guiSize.width > 0 ? m_guiSize.width : m_nWidth);
 }
 
 int CWinSystemOpenXRAndroid::GetBufferAge()

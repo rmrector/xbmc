@@ -652,6 +652,22 @@ const RESOLUTION_INFO CGraphicContext::GetResInfo(RESOLUTION res) const
     info.Overscan.right   = (info.Overscan.right - info.iBlanking) / 2;
   }
 
+  int guiWidth = 0;
+  int guiHeight = 0;
+  CWinSystemBase* winSystem = CServiceBroker::GetWinSystem();
+  if (winSystem && winSystem->GetGuiSize(guiWidth, guiHeight))
+  {
+    info.iWidth = guiWidth;
+    info.iHeight = guiHeight;
+    info.fPixelRatio = 1.0f;
+    info.iBlanking = 0;
+    info.iSubtitles = guiHeight;
+    info.Overscan.left = 0;
+    info.Overscan.top = 0;
+    info.Overscan.right = guiWidth;
+    info.Overscan.bottom = guiHeight;
+  }
+
   if (res == m_Resolution && m_fFPSOverride != 0)
   {
     info.fRefreshRate = m_fFPSOverride;

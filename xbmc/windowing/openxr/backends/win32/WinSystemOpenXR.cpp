@@ -10,7 +10,10 @@
 
 #include "application/Application.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
+#include "ServiceBroker.h"
 #include "guilib/GUITextureD3D.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -46,11 +49,31 @@ bool CWinSystemOpenXR::CreateNewWindow(const std::string& name,
     CLog::Log(LOGWARNING, "OpenXR: unavailable, using the desktop window");
   m_core.SetAvailable(available);
 
+  // The headset's GUI is its own size, so the display's mode is never changed for it.
+  m_guiSize = {};
+  if (available)
+  {
+    m_guiSize = ComputeGuiSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+        CSettings::SETTING_VIDEOSCREEN_XRGUIASPECT));
+    if (m_guiSize.width > 0)
+    {
+      CLog::Log(LOGINFO, "OpenXR: interface {}x{}", m_guiSize.width, m_guiSize.height);
+      m_deviceResources->SetOutputSizeOverride(static_cast<float>(m_guiSize.width),
+                                               static_cast<float>(m_guiSize.height));
+    }
+  }
+
   if (!CWinSystemWin32DX::CreateNewWindow(name, fullScreen, res))
     return false;
 
   if (m_core.IsAvailable() && !m_xr.CreateSession(m_deviceResources->GetD3DDevice()))
     m_core.SetAvailable(false);
+
+  if (!m_core.IsAvailable() && m_guiSize.width > 0)
+  {
+    m_guiSize = {};
+    m_deviceResources->SetOutputSizeOverride(0.0f, 0.0f);
+  }
 
   m_core.Attach(m_xr);
 
@@ -144,6 +167,16 @@ float CWinSystemOpenXR::GetSeparateEyesShift(float factor)
 {
   return m_xr.GetGuiShiftPixels(factor,
                                 static_cast<int>(std::lround(m_deviceResources->GetOutputSize().Width)));
+}
+
+bool CWinSystemOpenXR::GetGuiSize(int& width, int& height)
+{
+  if (m_guiSize.width <= 0)
+    return false;
+
+  width = m_guiSize.width;
+  height = m_guiSize.height;
+  return true;
 }
 
 int CWinSystemOpenXR::GetBufferAge()

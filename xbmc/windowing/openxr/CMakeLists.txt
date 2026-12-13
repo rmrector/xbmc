@@ -14,6 +14,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDebugText.cpp
               output/XrDiagnostics.cpp
               output/XrDisparity.cpp
+              output/XrGuiSize.cpp
               output/XrIdleFrameGate.cpp
               output/XrOutput.cpp
               output/XrQuadLayout.cpp
@@ -59,6 +60,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               output/XrDebugText.h
               output/XrDiagnostics.h
               output/XrDisparity.h
+              output/XrGuiSize.h
               output/XrIdleFrameGate.h
               output/XrOutput.h
               output/XrPlacement.h

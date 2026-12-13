@@ -393,6 +393,7 @@ public:
   static constexpr auto SETTING_VIDEOSCREEN_XRSCREENWIDTH = "videoscreen.xrscreenwidth";
   static constexpr auto SETTING_VIDEOSCREEN_XRSCREENDISTANCE = "videoscreen.xrscreendistance";
   static constexpr auto SETTING_VIDEOSCREEN_XRCURVATURE = "videoscreen.xrcurvature";
+  static constexpr auto SETTING_VIDEOSCREEN_XRGUIASPECT = "videoscreen.xrguiaspect";
   static constexpr auto SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET = "videoscreen.xrsubtitleoffset";
   static constexpr auto SETTING_VIDEOSCREEN_XRGUIOFFSET = "videoscreen.xrguioffset";
   static constexpr auto SETTING_VIDEOSCREEN_XRSTATS = "videoscreen.xrstats";

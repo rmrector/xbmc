@@ -12,6 +12,7 @@
 #include "windowing/openxr/graphics/d3d11/XrD3D11GpuTimer.h"
 #include "windowing/openxr/graphics/d3d11/XrD3D11Output.h"
 #include "windowing/openxr/output/XrBackendCore.h"
+#include "windowing/openxr/output/XrGuiSize.h"
 #include "windowing/windows/WinSystemWin32DX.h"
 
 #include <array>
@@ -50,6 +51,7 @@ public:
   std::unique_ptr<CVideoSync> GetVideoSync(CVideoReferenceClock* clock) override;
   float GetDisplayLatency() override;
   float GetDisplayRefreshRate() override;
+  bool GetGuiSize(int& width, int& height) override;
 
 private:
   struct Target
@@ -71,6 +73,8 @@ private:
   CXrBackendCore m_core;
   CXrD3D11GpuTimer m_gpuTimer;
   LUID m_adapterLuid{};
+  //! Size of the GUI chosen at start up; 0 follows the display.
+  XrGuiSize m_guiSize;
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   bool m_wasFocused{false};

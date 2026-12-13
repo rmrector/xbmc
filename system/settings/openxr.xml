@@ -31,6 +31,23 @@
             <formatlabel>41003</formatlabel>
           </control>
         </setting>
+        <setting id="videoscreen.xrguiaspect" type="integer" label="41056" help="41057">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>0</default>
+          <constraints>
+            <options>
+              <option label="41058">0</option>
+              <option label="41063">5</option>
+              <option label="41064">6</option>
+              <option label="41059">1</option>
+              <option label="41061">3</option>
+              <option label="41060">2</option>
+              <option label="41062">4</option>
+            </options>
+          </constraints>
+          <control type="list" format="string" />
+        </setting>
         <setting id="videoscreen.xrcurvature" type="integer" label="41054" help="41055">
           <requirement>HAVE_OPENXR</requirement>
           <level>2</level>

@@ -108,6 +108,7 @@ DX::DeviceResources::DeviceResources()
   : m_screenViewport()
   , m_d3dFeatureLevel(D3D_FEATURE_LEVEL_9_1)
   , m_outputSize()
+  , m_outputSizeOverride()
   , m_logicalSize()
   , m_dpi(DisplayMetrics::Dpi100)
   , m_effectiveDpi(DisplayMetrics::Dpi100)
@@ -327,7 +328,7 @@ bool DX::DeviceResources::SetFullScreen(bool fullscreen, RESOLUTION_INFO& res)
           m_swapChain->GetFullscreenState(&bFullScreen, nullptr);
         }
         bool resized = SUCCEEDED(m_swapChain->ResizeTarget(&currentMode));
-        if (resized) 
+        if (resized && m_outputSizeOverride.Width <= 0.f)
         {
           // some system doesn't inform windowing about desktop size changes
           // so we have to change output size before resizing buffers
@@ -883,6 +884,9 @@ void DX::DeviceResources::UpdateRenderTargetSize()
   // Prevent zero size DirectX content from being created.
   m_outputSize.Width = std::max(m_outputSize.Width, 1.f);
   m_outputSize.Height = std::max(m_outputSize.Height, 1.f);
+
+  if (m_outputSizeOverride.Width > 0.f && m_outputSizeOverride.Height > 0.f)
+    m_outputSize = m_outputSizeOverride;
 }
 
 void DX::DeviceResources::Register(ID3DResource* resource)
@@ -943,6 +947,22 @@ void DX::DeviceResources::SetLogicalSize(float width, float height)
     UpdateRenderTargetSize();
     ResizeBuffers();
   }
+}
+
+void DX::DeviceResources::SetOutputSizeOverride(float width, float height)
+{
+  m_outputSizeOverride = winrt::Size(width, height);
+
+  UpdateRenderTargetSize();
+  if (!m_swapChain)
+    return;
+
+  const bool backBufferExists = m_backBufferTex.Get() != nullptr;
+  if (backBufferExists)
+    ReleaseBackBuffer();
+  ResizeBuffers();
+  if (backBufferExists)
+    CreateBackBuffer();
 }
 
 // This method is called in the event handler for the DpiChanged event.

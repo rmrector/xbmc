@@ -8,7 +8,10 @@
 
 #include "windowing/openxr/backends/x11/WinSystemOpenXRX11.h"
 
+#include "ServiceBroker.h"
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
+#include "settings/Settings.h"
+#include "settings/SettingsComponent.h"
 #include "utils/log.h"
 #include "windowing/GraphicContext.h"
 #include "windowing/WindowSystemFactory.h"
@@ -76,10 +79,58 @@ bool CWinSystemOpenXRX11::CreateNewWindow(const std::string& name,
   m_core.SetAvailable(available);
   m_core.Attach(m_xr);
 
+  // The headset's GUI is its own size, so the window's and the display's mode are not used for it.
+  m_guiSize = {};
+  if (available)
+  {
+    m_guiSize = ComputeGuiSize(CServiceBroker::GetSettingsComponent()->GetSettings()->GetInt(
+        CSettings::SETTING_VIDEOSCREEN_XRGUIASPECT));
+    if (m_guiSize.width > 0)
+      CLog::Log(LOGINFO, "OpenXR: interface {}x{}", m_guiSize.width, m_guiSize.height);
+  }
+
   // No keep-alive thread: it would submit frames from a thread the GL context is not current on.
   if (available)
     m_core.WaitForSessionRunning(m_xr);
 
+  return true;
+}
+
+bool CWinSystemOpenXRX11::ResizeWindow(int newWidth, int newHeight, int newLeft, int newTop)
+{
+  const bool result = CWinSystemX11GLContext::ResizeWindow(newWidth, newHeight, newLeft, newTop);
+  ApplyGuiSize();
+  return result;
+}
+
+void CWinSystemOpenXRX11::FinishWindowResize(int newWidth, int newHeight)
+{
+  CWinSystemX11GLContext::FinishWindowResize(newWidth, newHeight);
+  ApplyGuiSize();
+}
+
+bool CWinSystemOpenXRX11::SetFullScreen(bool fullScreen,
+                                        RESOLUTION_INFO& res,
+                                        bool blankOtherDisplays)
+{
+  const bool result = CWinSystemX11GLContext::SetFullScreen(fullScreen, res, blankOtherDisplays);
+  ApplyGuiSize();
+  return result;
+}
+
+void CWinSystemOpenXRX11::ApplyGuiSize()
+{
+  if (m_guiSize.width > 0)
+    CRenderSystemGL::ResetRenderSystem(m_guiSize.width, m_guiSize.height);
+}
+
+bool CWinSystemOpenXRX11::GetGuiSize(int& width, int& height)
+{
+  if (m_guiSize.width <= 0)
+    return false;
+
+  width = m_guiSize.width;
+  height = m_guiSize.height;
   return true;
 }
 

@@ -26327,3 +26327,57 @@ msgstr ""
 msgctxt "#41055"
 msgid "How much the video, subtitles and interface are curved around the viewer in a VR headset. 0% is flat; 100% puts the viewer at the center of the curve, so every part of the screen is the same distance away. Needs a headset runtime that supports curved layers."
 msgstr ""
+
+# Label of the setting that chooses the aspect ratio of the interface in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41056"
+msgid "Interface aspect ratio"
+msgstr ""
+
+# Description of the setting that chooses the aspect ratio of the interface in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41057"
+msgid "Shape of the screen in a VR headset. A wider shape is drawn at a fixed size that does not depend on the connected display. Takes effect the next time VR starts. The skin needs a layout for the chosen aspect ratio."
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset: the shape of the display
+#: system/settings/openxr.xml
+msgctxt "#41058"
+msgid "Same as display"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41059"
+msgid "Ultrawide 21:9 (4480x1920)"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41060"
+msgid "Super ultrawide 32:9 (5120x1440)"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset, the 1080 line size
+#: system/settings/openxr.xml
+msgctxt "#41061"
+msgid "Ultrawide 21:9 (2560x1080)"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset, the 1080 line size
+#: system/settings/openxr.xml
+msgctxt "#41062"
+msgid "Super ultrawide 32:9 (3840x1080)"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41063"
+msgid "Standard 16:9 (3840x2160)"
+msgstr ""
+
+# Option of the interface aspect ratio in a VR headset, the 1080 line size
+#: system/settings/openxr.xml
+msgctxt "#41064"
+msgid "Standard 16:9 (1920x1080)"
+msgstr ""

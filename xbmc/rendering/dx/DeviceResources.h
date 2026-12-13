@@ -60,6 +60,8 @@ namespace DX
     // The size of the render target, in dips.
     winrt::Windows::Foundation::Size GetLogicalSize() const { return m_logicalSize; }
     void SetLogicalSize(float width, float height);
+    //! Renders at this size whatever the window's; 0 by 0 goes back to the window's size.
+    void SetOutputSizeOverride(float width, float height);
     float GetDpi() const { return m_effectiveDpi; }
     void SetDpi(float dpi);
 
@@ -205,6 +207,7 @@ namespace DX
     // Cached device properties.
     D3D_FEATURE_LEVEL m_d3dFeatureLevel;
     winrt::Windows::Foundation::Size m_outputSize;
+    winrt::Windows::Foundation::Size m_outputSizeOverride;
     winrt::Windows::Foundation::Size m_logicalSize;
     float m_dpi;
 

@@ -11,6 +11,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               input/TestXrInputBindings.cpp
               output/TestXrDebugText.cpp
               output/TestXrDisparity.cpp
+              output/TestXrGuiSize.cpp
               output/TestXrIdleFrameGate.cpp
               output/TestXrQuadLayout.cpp
               output/TestXrSpaceMetrics.cpp

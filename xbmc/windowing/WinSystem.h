@@ -320,6 +320,12 @@ public:
   virtual float GetDisplayRefreshRate() { return 0.0f; }
 
   /*!
+   * \brief Size of the GUI when it is not the one of the resolution, e.g. in a headset.
+   * \return False to use the size of the resolution.
+   */
+  virtual bool GetGuiSize(int& width, int& height) { return false; }
+
+  /*!
    * \brief True when the targets keep the last picture from one frame to the next, so video
    *        drawn in the GUI pass only needs a redraw when a new picture is due.
    */

@@ -20,6 +20,7 @@
 #include "windowing/openxr/graphics/gl/XrGLGpuTimer.h"
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
 #include "windowing/openxr/output/XrBackendCore.h"
+#include "windowing/openxr/output/XrGuiSize.h"
 
 #include <array>
 #include <memory>
@@ -42,6 +43,10 @@ public:
   static std::unique_ptr<CWinSystemBase> CreateWinSystem();
 
   bool CreateNewWindow(const std::string& name, bool fullScreen, RESOLUTION_INFO& res) override;
+  bool ResizeWindow(int newWidth, int newHeight, int newLeft, int newTop) override;
+  void FinishWindowResize(int newWidth, int newHeight) override;
+  bool SetFullScreen(bool fullScreen, RESOLUTION_INFO& res, bool blankOtherDisplays) override;
+  bool GetGuiSize(int& width, int& height) override;
   bool DestroyRenderSystem() override;
   bool DestroyWindowSystem() override;
 
@@ -77,6 +82,12 @@ private:
   //! Creates the session again after it was lost, at the pace the recovery policy allows.
   void TryRecover();
 
+  //! Sets the render system to the GUI size chosen for the headset, after the base class set it to
+  //! the window's.
+  void ApplyGuiSize();
+
+  //! Size of the GUI chosen at start up; 0 follows the display.
+  XrGuiSize m_guiSize;
   CXrGLOutput m_xr{CXrGraphicsBindingGL::Api::GL};
   CXrGLXSessionBinding m_sessionBinding;
   CXrEGLMNDXSessionBinding m_eglSessionBinding;
