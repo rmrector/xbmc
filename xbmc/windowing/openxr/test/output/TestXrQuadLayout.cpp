@@ -131,3 +131,48 @@ TEST(TestXrQuadLayout, OverlayImageRectIsAtTheHighRowsWhenRowsCountFromTheBottom
   EXPECT_EQ(rect.extent.width, 960);
   EXPECT_EQ(rect.extent.height, 324);
 }
+
+TEST(TestXrQuadLayout, FlatScreenHasNoCylinder)
+{
+  EXPECT_FALSE(ComputeLayerCylinder(XrLayerKind::VIDEO, 2.5f, 3.2f, {0.1f, 0.2f}, 1920, 1080, 0.0f));
+}
+
+TEST(TestXrQuadLayout, FullCurvatureCentersTheCylinderOnTheViewer)
+{
+  const auto cylinder =
+      ComputeLayerCylinder(XrLayerKind::VIDEO, 2.5f, 3.2f, {0.1f, 0.2f}, 1920, 1080, 1.0f);
+  ASSERT_TRUE(cylinder);
+  EXPECT_FLOAT_EQ(cylinder->pose.position.z, 0.0f);
+  EXPECT_FLOAT_EQ(cylinder->radius, 2.5f);
+  EXPECT_NEAR(cylinder->centralAngle * cylinder->radius, 3.2f, 1e-5f);
+  EXPECT_NEAR(cylinder->aspectRatio, 16.0f / 9.0f, 1e-5f);
+}
+
+TEST(TestXrQuadLayout, PartialCurvatureMovesTheCenterBehindTheViewer)
+{
+  const auto cylinder =
+      ComputeLayerCylinder(XrLayerKind::VIDEO, 2.0f, 3.2f, {0.1f, 0.2f}, 1920, 1080, 0.5f);
+  ASSERT_TRUE(cylinder);
+  EXPECT_FLOAT_EQ(cylinder->radius, 4.0f);
+  EXPECT_FLOAT_EQ(cylinder->pose.position.z, 2.0f);
+}
+
+TEST(TestXrQuadLayout, NearerLayersShareTheCenterAndShrinkTheRadius)
+{
+  const LayerOffsets offsets{0.1f, 0.2f};
+  const auto video = ComputeLayerCylinder(XrLayerKind::VIDEO, 2.5f, 3.2f, offsets, 1920, 1080, 0.5f);
+  const auto gui = ComputeLayerCylinder(XrLayerKind::GUI, 2.5f, 3.2f, offsets, 1920, 1080, 0.5f);
+  ASSERT_TRUE(video);
+  ASSERT_TRUE(gui);
+  EXPECT_FLOAT_EQ(gui->pose.position.z, video->pose.position.z);
+  EXPECT_FLOAT_EQ(gui->radius, video->radius - 0.2f);
+  EXPECT_NEAR(gui->centralAngle * gui->radius, 3.2f, 1e-5f);
+}
+
+TEST(TestXrQuadLayout, CentralAngleStaysBelowAFullTurn)
+{
+  const auto cylinder =
+      ComputeLayerCylinder(XrLayerKind::VIDEO, 1.0f, 20.0f, {0.1f, 0.2f}, 1920, 1080, 1.0f);
+  ASSERT_TRUE(cylinder);
+  EXPECT_LT(cylinder->centralAngle, 6.2831853f);
+}

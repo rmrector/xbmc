@@ -20,6 +20,8 @@ struct XrPlacement
   float screenWidth{3.2f};
   float screenDistance{2.5f};
   LayerOffsets layerOffsets{0.1f, 0.2f};
+  //! Curvature of the video, subtitle and GUI layers, 0 (flat) to 1; see ComputeLayerCylinder.
+  float curvature{0.0f};
   //! Width of the statistics layer on the controller.
   float statsWidth{0.3f};
   //! Width of the action panel on its controller.

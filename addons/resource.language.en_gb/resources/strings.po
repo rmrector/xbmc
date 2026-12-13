@@ -26315,3 +26315,15 @@ msgstr ""
 msgctxt "#40808"
 msgid "Show the previous image again when nothing on screen has changed, instead of drawing every headset frame. Saves power."
 msgstr ""
+
+# Label of the setting that curves the screen in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#40809"
+msgid "Screen curvature"
+msgstr ""
+
+# Description of the setting that curves the screen in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#40810"
+msgid "How much the video, subtitles and interface are curved around the viewer in a VR headset. 0% is flat; 100% puts the viewer at the center of the curve, so every part of the screen is the same distance away. Needs a headset runtime that supports curved layers."
+msgstr ""

@@ -197,6 +197,8 @@ private:
     bool visible{false};
     bool perEye{false};
     std::array<XrCompositionLayerQuad, 2> quads{};
+    //! Used instead of the quads while the layer is curved.
+    std::array<XrCompositionLayerCylinderKHR, 2> cylinders{};
     //! Used by XrLayerKind::BACKGROUND instead of the quads.
     XrCompositionLayerProjection projection{};
     std::array<XrCompositionLayerProjectionView, 2> projectionViews{};

@@ -9,6 +9,7 @@
 #pragma once
 
 #include <array>
+#include <optional>
 
 #include <openxr/openxr.h>
 
@@ -67,6 +68,31 @@ GuiQuad ComputeLayerQuad(XrLayerKind kind,
                          const LayerOffsets& offsets,
                          int guiWidth,
                          int guiHeight);
+
+//! A layer on a vertical cylinder; the visible arc is centered on -z of \p pose.
+struct GuiCylinder
+{
+  XrPosef pose;
+  float radius;
+  float centralAngle;
+  float aspectRatio;
+};
+
+/*!
+ * \brief Places one layer of the picture on a cylinder, or returns nothing when it stays flat.
+ * \param curvature 0 is flat; 1 puts the cylinder's axis at the viewer, so the screen is the same
+ *        distance from the viewer everywhere. In between, the axis is behind the viewer.
+ *
+ * The arc length equals the quad's width, so the layer has the same size as its flat version, and
+ * every layer shares the axis of the video's cylinder.
+ */
+std::optional<GuiCylinder> ComputeLayerCylinder(XrLayerKind kind,
+                                                float distance,
+                                                float width,
+                                                const LayerOffsets& offsets,
+                                                int guiWidth,
+                                                int guiHeight,
+                                                float curvature);
 
 /*!
  * \brief The part of an overlay's target image that the overlay draws in and that is submitted.

@@ -40,6 +40,7 @@ bool CXrOutput::Initialize()
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
   optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   optional.emplace_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME);
+  optional.emplace_back(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
   for (const std::string& name : optional)
   {
     if (std::ranges::find(supported, name) != supported.end())
@@ -591,6 +592,7 @@ void CXrOutput::SubmitFrame()
   }
 
   const XrPlacement placement = m_placement;
+  const bool cylinderSupported = IsExtensionEnabled(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
   const bool alphaBlend = m_alphaBlendSupported && placement.passthrough;
   if (alphaBlend != m_loggedAlphaBlend)
   {
@@ -629,6 +631,7 @@ void CXrOutput::SubmitFrame()
             const EyeImages& eye = layer.eyes[choice.quads[q].image];
             const auto kind = static_cast<XrLayerKind>(i);
             XrOverlayPlacement placed;
+            std::optional<GuiCylinder> cylinder;
             if (m_placers[i])
             {
               const XrRect2Di rect = ComputeOverlayImageRect(m_overlaySizes[i](), eye.height,
@@ -641,6 +644,10 @@ void CXrOutput::SubmitFrame()
               placed.quad = ComputeLayerQuad(kind, placement.screenDistance, placement.screenWidth,
                                              placement.layerOffsets, eye.width, eye.height);
               placed.imageRect = XrRect2Di{{0, 0}, {eye.width, eye.height}};
+              if (cylinderSupported)
+                cylinder = ComputeLayerCylinder(kind, placement.screenDistance,
+                                                placement.screenWidth, placement.layerOffsets,
+                                                eye.width, eye.height, placement.curvature);
             }
             XrSpace space = m_space;
             if (placed.space != XrOverlaySpace::LOCAL)
@@ -658,11 +665,30 @@ void CXrOutput::SubmitFrame()
                 continue;
             }
 
+            // The GUI blend state writes premultiplied alpha.
+            const XrCompositionLayerFlags flags =
+                kind != XrLayerKind::VIDEO ? XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT : 0;
+            if (cylinder)
+            {
+              XrCompositionLayerCylinderKHR& curved = layer.cylinders[q];
+              curved = XrStruct<XrCompositionLayerCylinderKHR>(
+                  XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR);
+              curved.layerFlags = flags;
+              curved.space = space;
+              curved.eyeVisibility = choice.quads[q].visibility;
+              curved.subImage.swapchain = eye.swapchain->Get();
+              curved.subImage.imageRect = placed.imageRect;
+              curved.pose = cylinder->pose;
+              curved.radius = cylinder->radius;
+              curved.centralAngle = cylinder->centralAngle;
+              curved.aspectRatio = cylinder->aspectRatio;
+              layers.push_back(reinterpret_cast<const XrCompositionLayerBaseHeader*>(&curved));
+              continue;
+            }
+
             XrCompositionLayerQuad& out = layer.quads[q];
             out = XrStruct<XrCompositionLayerQuad>(XR_TYPE_COMPOSITION_LAYER_QUAD);
-            // The GUI blend state writes premultiplied alpha.
-            if (kind != XrLayerKind::VIDEO)
-              out.layerFlags = XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT;
+            out.layerFlags = flags;
             out.space = space;
             out.eyeVisibility = choice.quads[q].visibility;
             out.subImage.swapchain = eye.swapchain->Get();
