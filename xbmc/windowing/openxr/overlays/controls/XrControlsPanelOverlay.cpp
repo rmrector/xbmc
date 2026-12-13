@@ -36,8 +36,8 @@ namespace KODI::WINDOWING::OPENXR
 namespace
 {
 constexpr uint32_t STRING_PLAY = 208;
-constexpr uint32_t STRING_PAUSE = 40805;
-constexpr uint32_t STRING_STOP = 40806;
+constexpr uint32_t STRING_PAUSE = 41050;
+constexpr uint32_t STRING_STOP = 41051;
 
 struct Item
 {

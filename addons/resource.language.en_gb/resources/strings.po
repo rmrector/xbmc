@@ -25339,306 +25339,6 @@ msgstr ""
 
 # 39912 to 39949 are reserved for language formatting
 
-#. Settings category for showing Kodi in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39950"
-msgid "Virtual reality"
-msgstr ""
-
-#. Setting label: width of the virtual screen in a VR headset
-#: system/settings/settings.xml
-msgctxt "#39951"
-msgid "Screen width"
-msgstr ""
-
-#. Setting description: width of the virtual screen in a VR headset
-#: system/settings/settings.xml
-msgctxt "#39952"
-msgid "Width of the virtual screen when Kodi is shown in a VR headset. The screen height follows the aspect ratio of the interface."
-msgstr ""
-
-#. Centimeter value format, e.g. "320 cm"
-#: system/settings/settings.xml
-msgctxt "#39953"
-msgid "{0:d} cm"
-msgstr ""
-
-#. Setting label: distance of the virtual screen from the viewer in a VR headset
-#: system/settings/settings.xml
-msgctxt "#39954"
-msgid "Screen distance"
-msgstr ""
-
-#. Setting description: distance of the virtual screen from the viewer in a VR headset
-#: system/settings/settings.xml
-msgctxt "#39955"
-msgid "Distance between the viewer and the virtual screen when Kodi is shown in a VR headset. Applies from the next frame; use the system's recenter to move the screen in front of you."
-msgstr ""
-
-#. Setting label: how much nearer to the viewer the subtitles are than the video in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39956"
-msgid "Subtitle offset"
-msgstr ""
-
-#. Setting description: how much nearer to the viewer the subtitles are than the video in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39957"
-msgid "How much nearer to the viewer than the video the subtitles are drawn when Kodi is shown in a VR headset."
-msgstr ""
-
-#. Setting label: how much nearer to the viewer the interface is than the video in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39958"
-msgid "Interface offset"
-msgstr ""
-
-#. Setting description: how much nearer to the viewer the interface is than the video in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39959"
-msgid "How much nearer to the viewer than the video the interface and its on-screen displays are drawn when Kodi is shown in a VR headset."
-msgstr ""
-
-#. Setting label: width of the statistics shown on the controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39960"
-msgid "Statistics width"
-msgstr ""
-
-#. Setting description: width of the statistics shown on the controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39961"
-msgid "Width of the statistics on the controller. The text grows with the width."
-msgstr ""
-
-#. Percentage value format, e.g. "50 %"
-#: system/settings/openxr.xml
-msgctxt "#39962"
-msgid "{0:d} %"
-msgstr ""
-
-#. Setting label: show Kodi actions on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39963"
-msgid "Show actions"
-msgstr ""
-
-#. Setting description: show Kodi actions on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39964"
-msgid "Show buttons for debug information, reloading the skin and the shutdown menu on a controller. Point at a button with the other controller and release its trigger. That trigger does not seek while pointing at the buttons."
-msgstr ""
-
-#. Setting label: show statistics on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39965"
-msgid "Show statistics"
-msgstr ""
-
-#. Setting description: show statistics on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39966"
-msgid "Show frame rate, display timing, resolution and CPU use of Kodi and the VR headset's compositor on a controller."
-msgstr ""
-
-#. Setting label: strength of the depth of interface controls in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39967"
-msgid "Interface depth strength"
-msgstr ""
-
-#. Setting description: strength of the depth of interface controls in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39968"
-msgid "How far towards the viewer skin controls that have depth are moved when Kodi is shown in a VR headset. Higher values separate them more."
-msgstr ""
-
-#. Setting label: width of the actions and playback controls on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39969"
-msgid "Actions width"
-msgstr ""
-
-#. Setting description: width of the actions and playback controls on a controller in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39970"
-msgid "Width of the actions and playback controls on the controller. The text grows with the width."
-msgstr ""
-
-#. Settings group for the virtual screen shown in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39971"
-msgid "Screen"
-msgstr ""
-
-#. Settings group for the statistics shown in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39972"
-msgid "Statistics"
-msgstr ""
-
-#. Settings group for the actions shown in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39973"
-msgid "Actions"
-msgstr ""
-
-#. Action panel button in a VR headset: show or hide the player's debug information
-#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
-msgctxt "#39974"
-msgid "Player debug info"
-msgstr ""
-
-#. Action panel button in a VR headset: show or hide the video renderer's debug information
-#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
-msgctxt "#39975"
-msgid "Video debug info"
-msgstr ""
-
-#. Action panel button in a VR headset: show the codec and process information of the player
-#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
-msgctxt "#39976"
-msgid "Codec info"
-msgstr ""
-
-#. Setting label: how dark the background is in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39977"
-msgid "Background dimming"
-msgstr ""
-
-#. Setting description: how dark the background is in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39978"
-msgid "How dark the surroundings behind the screen are. At 100% they are black."
-msgstr ""
-
-#. Setting label: show the real surroundings in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39979"
-msgid "Show surroundings"
-msgstr ""
-
-#. Setting description: show the real surroundings in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39980"
-msgid "Show the headset's view of the room behind the screen instead of a black background. Only available when the headset supports it."
-msgstr ""
-
-#. Setting label: display refresh rate of a VR headset outside video playback
-#: system/settings/openxr.xml
-msgctxt "#39981"
-msgid "Interface refresh rate"
-msgstr ""
-
-#. Setting description: display refresh rate of a VR headset outside video playback
-#: system/settings/openxr.xml
-msgctxt "#39982"
-msgid "Refresh rate of the headset at start up, in menus and when a video ends. Videos can switch it to match their frame rate. Only rates the headset supports are used."
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39983"
-msgid "72 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39984"
-msgid "80 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39985"
-msgid "90 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39986"
-msgid "96 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39987"
-msgid "108 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39988"
-msgid "120 Hz"
-msgstr ""
-
-#. Refresh rate option of a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39989"
-msgid "144 Hz"
-msgstr ""
-
-#. Setting label: keep a VR headset showing frames while Kodi is busy
-#: system/settings/openxr.xml
-msgctxt "#39990"
-msgid "Keep headset alive"
-msgstr ""
-
-#. Setting description: keep a VR headset showing frames while Kodi is busy
-#: system/settings/openxr.xml
-msgctxt "#39991"
-msgid "Keep submitting frames to the headset from a background thread while Kodi is busy, such as when loading. Takes effect the next time VR starts."
-msgstr ""
-
-#. Where a VR panel is attached: left controller, held like a book
-#: system/settings/openxr.xml
-msgctxt "#39992"
-msgid "Left controller, book"
-msgstr ""
-
-#. Where a VR panel is attached: left controller, on its underside
-#: system/settings/openxr.xml
-msgctxt "#39993"
-msgid "Left controller, underside"
-msgstr ""
-
-#. Where a VR panel is attached: right controller, held like a book
-#: system/settings/openxr.xml
-msgctxt "#39994"
-msgid "Right controller, book"
-msgstr ""
-
-#. Where a VR panel is attached: right controller, on its underside
-#: system/settings/openxr.xml
-msgctxt "#39995"
-msgid "Right controller, underside"
-msgstr ""
-
-#. Setting label: which VR controller a panel is attached to and how
-#: system/settings/openxr.xml
-msgctxt "#39996"
-msgid "Attach to"
-msgstr ""
-
-#. Setting description: which VR controller a panel is attached to and how
-#: system/settings/openxr.xml
-msgctxt "#39997"
-msgid "The controller the panel is attached to. Book holds it in your hand like an open book, its edge at the your fingers. Underside puts it underneath the grip of the controller."
-msgstr ""
-
-#. Setting label: playback buttons shown in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39998"
-msgid "Show playback controls"
-msgstr ""
-
-#. Setting description: playback buttons shown in a VR headset
-#: system/settings/openxr.xml
-msgctxt "#39999"
-msgid "While something plays, show buttons for previous, skip back, play or pause, stop, skip forward and next, with the time and progress, on a controller. Point at a button with the other controller and release its trigger. The pointing trigger does not seek while pointing at the buttons. The width is that of the actions."
-msgstr ""
-
 # 40000 to 40800 are reserved for Video Versions feature
 
 #. Generic video versions label (plural)
@@ -26292,38 +25992,338 @@ msgctxt "#40804"
 msgid "{0:.1f} dB"
 msgstr ""
 
+#. Settings category for showing Kodi in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41000"
+msgid "Virtual reality"
+msgstr ""
+
+#. Setting label: width of the virtual screen in a VR headset
+#: system/settings/settings.xml
+msgctxt "#41001"
+msgid "Screen width"
+msgstr ""
+
+#. Setting description: width of the virtual screen in a VR headset
+#: system/settings/settings.xml
+msgctxt "#41002"
+msgid "Width of the virtual screen when Kodi is shown in a VR headset. The screen height follows the aspect ratio of the interface."
+msgstr ""
+
+#. Centimeter value format, e.g. "320 cm"
+#: system/settings/settings.xml
+msgctxt "#41003"
+msgid "{0:d} cm"
+msgstr ""
+
+#. Setting label: distance of the virtual screen from the viewer in a VR headset
+#: system/settings/settings.xml
+msgctxt "#41004"
+msgid "Screen distance"
+msgstr ""
+
+#. Setting description: distance of the virtual screen from the viewer in a VR headset
+#: system/settings/settings.xml
+msgctxt "#41005"
+msgid "Distance between the viewer and the virtual screen when Kodi is shown in a VR headset. Applies from the next frame; use the system's recenter to move the screen in front of you."
+msgstr ""
+
+#. Setting label: how much nearer to the viewer the subtitles are than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41006"
+msgid "Subtitle offset"
+msgstr ""
+
+#. Setting description: how much nearer to the viewer the subtitles are than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41007"
+msgid "How much nearer to the viewer than the video the subtitles are drawn when Kodi is shown in a VR headset."
+msgstr ""
+
+#. Setting label: how much nearer to the viewer the interface is than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41008"
+msgid "Interface offset"
+msgstr ""
+
+#. Setting description: how much nearer to the viewer the interface is than the video in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41009"
+msgid "How much nearer to the viewer than the video the interface and its on-screen displays are drawn when Kodi is shown in a VR headset."
+msgstr ""
+
+#. Setting label: width of the statistics shown on the controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41010"
+msgid "Statistics width"
+msgstr ""
+
+#. Setting description: width of the statistics shown on the controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41011"
+msgid "Width of the statistics on the controller. The text grows with the width."
+msgstr ""
+
+#. Percentage value format, e.g. "50 %"
+#: system/settings/openxr.xml
+msgctxt "#41012"
+msgid "{0:d} %"
+msgstr ""
+
+#. Setting label: show Kodi actions on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41013"
+msgid "Show actions"
+msgstr ""
+
+#. Setting description: show Kodi actions on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41014"
+msgid "Show buttons for debug information, reloading the skin and the shutdown menu on a controller. Point at a button with the other controller and release its trigger. That trigger does not seek while pointing at the buttons."
+msgstr ""
+
+#. Setting label: show statistics on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41015"
+msgid "Show statistics"
+msgstr ""
+
+#. Setting description: show statistics on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41016"
+msgid "Show frame rate, display timing, resolution and CPU use of Kodi and the VR headset's compositor on a controller."
+msgstr ""
+
+#. Setting label: strength of the depth of interface controls in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41017"
+msgid "Interface depth strength"
+msgstr ""
+
+#. Setting description: strength of the depth of interface controls in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41018"
+msgid "How far towards the viewer skin controls that have depth are moved when Kodi is shown in a VR headset. Higher values separate them more."
+msgstr ""
+
+#. Setting label: width of the actions and playback controls on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41019"
+msgid "Actions width"
+msgstr ""
+
+#. Setting description: width of the actions and playback controls on a controller in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41020"
+msgid "Width of the actions and playback controls on the controller. The text grows with the width."
+msgstr ""
+
+#. Settings group for the virtual screen shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41021"
+msgid "Screen"
+msgstr ""
+
+#. Settings group for the statistics shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41022"
+msgid "Statistics"
+msgstr ""
+
+#. Settings group for the actions shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41023"
+msgid "Actions"
+msgstr ""
+
+#. Action panel button in a VR headset: show or hide the player's debug information
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#41024"
+msgid "Player debug info"
+msgstr ""
+
+#. Action panel button in a VR headset: show or hide the video renderer's debug information
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#41025"
+msgid "Video debug info"
+msgstr ""
+
+#. Action panel button in a VR headset: show the codec and process information of the player
+#: xbmc/windowing/openxr/overlays/actions/XrActionPanelOverlay.cpp
+msgctxt "#41026"
+msgid "Codec info"
+msgstr ""
+
+#. Setting label: how dark the background is in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41027"
+msgid "Background dimming"
+msgstr ""
+
+#. Setting description: how dark the background is in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41028"
+msgid "How dark the surroundings behind the screen are. At 100% they are black."
+msgstr ""
+
+#. Setting label: show the real surroundings in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41029"
+msgid "Show surroundings"
+msgstr ""
+
+#. Setting description: show the real surroundings in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41030"
+msgid "Show the headset's view of the room behind the screen instead of a black background. Only available when the headset supports it."
+msgstr ""
+
+#. Setting label: display refresh rate of a VR headset outside video playback
+#: system/settings/openxr.xml
+msgctxt "#41031"
+msgid "Interface refresh rate"
+msgstr ""
+
+#. Setting description: display refresh rate of a VR headset outside video playback
+#: system/settings/openxr.xml
+msgctxt "#41032"
+msgid "Refresh rate of the headset at start up, in menus and when a video ends. Videos can switch it to match their frame rate. Only rates the headset supports are used."
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41033"
+msgid "72 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41034"
+msgid "80 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41035"
+msgid "90 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41036"
+msgid "96 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41037"
+msgid "108 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41038"
+msgid "120 Hz"
+msgstr ""
+
+#. Refresh rate option of a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41039"
+msgid "144 Hz"
+msgstr ""
+
+#. Setting label: keep a VR headset showing frames while Kodi is busy
+#: system/settings/openxr.xml
+msgctxt "#41040"
+msgid "Keep headset alive"
+msgstr ""
+
+#. Setting description: keep a VR headset showing frames while Kodi is busy
+#: system/settings/openxr.xml
+msgctxt "#41041"
+msgid "Keep submitting frames to the headset from a background thread while Kodi is busy, such as when loading. Takes effect the next time VR starts."
+msgstr ""
+
+#. Where a VR panel is attached: left controller, held like a book
+#: system/settings/openxr.xml
+msgctxt "#41042"
+msgid "Left controller, book"
+msgstr ""
+
+#. Where a VR panel is attached: left controller, on its underside
+#: system/settings/openxr.xml
+msgctxt "#41043"
+msgid "Left controller, underside"
+msgstr ""
+
+#. Where a VR panel is attached: right controller, held like a book
+#: system/settings/openxr.xml
+msgctxt "#41044"
+msgid "Right controller, book"
+msgstr ""
+
+#. Where a VR panel is attached: right controller, on its underside
+#: system/settings/openxr.xml
+msgctxt "#41045"
+msgid "Right controller, underside"
+msgstr ""
+
+#. Setting label: which VR controller a panel is attached to and how
+#: system/settings/openxr.xml
+msgctxt "#41046"
+msgid "Attach to"
+msgstr ""
+
+#. Setting description: which VR controller a panel is attached to and how
+#: system/settings/openxr.xml
+msgctxt "#41047"
+msgid "The controller the panel is attached to. Book holds it in your hand like an open book, its edge at the your fingers. Underside puts it underneath the grip of the controller."
+msgstr ""
+
+#. Setting label: playback buttons shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41048"
+msgid "Show playback controls"
+msgstr ""
+
+#. Setting description: playback buttons shown in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41049"
+msgid "While something plays, show buttons for previous, skip back, play or pause, stop, skip forward and next, with the time and progress, on a controller. Point at a button with the other controller and release its trigger. The pointing trigger does not seek while pointing at the buttons. The width is that of the actions."
+msgstr ""
+
 # Label of the pause button of the playback controls in a VR headset
 #: xbmc/windowing/openxr/overlays/controls/XrControlsPanelOverlay.cpp
-msgctxt "#40805"
+msgctxt "#41050"
 msgid "Pause"
 msgstr ""
 
 # Label of the stop button of the playback controls in a VR headset
 #: xbmc/windowing/openxr/overlays/controls/XrControlsPanelOverlay.cpp
-msgctxt "#40806"
+msgctxt "#41051"
 msgid "Stop"
 msgstr ""
 
 # Label of the setting that skips drawing unchanged frames in a VR headset
 #: system/settings/openxr.xml
-msgctxt "#40807"
+msgctxt "#41052"
 msgid "Skip unchanged frames"
 msgstr ""
 
 # Description of the setting that skips drawing unchanged frames in a VR headset
 #: system/settings/openxr.xml
-msgctxt "#40808"
+msgctxt "#41053"
 msgid "Show the previous image again when nothing on screen has changed, instead of drawing every headset frame. Saves power."
 msgstr ""
 
 # Label of the setting that curves the screen in a VR headset
 #: system/settings/openxr.xml
-msgctxt "#40809"
+msgctxt "#41054"
 msgid "Screen curvature"
 msgstr ""
 
 # Description of the setting that curves the screen in a VR headset
 #: system/settings/openxr.xml
-msgctxt "#40810"
+msgctxt "#41055"
 msgid "How much the video, subtitles and interface are curved around the viewer in a VR headset. 0% is flat; 100% puts the viewer at the center of the curve, so every part of the screen is the same distance away. Needs a headset runtime that supports curved layers."
 msgstr ""

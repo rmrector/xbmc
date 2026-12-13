@@ -50,10 +50,10 @@ struct Item
 // What is useful at hand but not on the screen: the player debug overlays that the keyboard
 // toggles with Ctrl+Shift+O and Alt+O, the codec info, the surroundings toggle, and maintenance.
 constexpr std::array ITEMS{
-    Item{39974, ACTION_PLAYER_DEBUG, nullptr, nullptr},
-    Item{39975, ACTION_PLAYER_DEBUG_VIDEO, nullptr, nullptr},
-    Item{39976, ACTION_PLAYER_PROCESS_INFO, nullptr, nullptr},
-    Item{39979, ACTION_NONE, nullptr, CSettings::SETTING_VIDEOSCREEN_XRPASSTHROUGH},
+    Item{41024, ACTION_PLAYER_DEBUG, nullptr, nullptr},
+    Item{41025, ACTION_PLAYER_DEBUG_VIDEO, nullptr, nullptr},
+    Item{41026, ACTION_PLAYER_PROCESS_INFO, nullptr, nullptr},
+    Item{41029, ACTION_NONE, nullptr, CSettings::SETTING_VIDEOSCREEN_XRPASSTHROUGH},
     Item{20191, ACTION_NONE, "ToggleDebug", nullptr},
     Item{20183, ACTION_NONE, "ReloadSkin()", nullptr},
     Item{10111, ACTION_NONE, "ActivateWindow(ShutdownMenu)", nullptr},
