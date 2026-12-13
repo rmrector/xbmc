@@ -188,6 +188,7 @@ bool CLinuxRendererGLES::Configure(const VideoPicture &picture, float fps, unsig
   m_sourceWidth = picture.iWidth;
   m_sourceHeight = picture.iHeight;
   m_renderOrientation = orientation;
+  m_iFlags = GetFlagsStereoMode(picture.stereoMode);
 
   m_srcPrimaries = picture.color_primaries;
   m_srcColorBits = picture.colorBits;
