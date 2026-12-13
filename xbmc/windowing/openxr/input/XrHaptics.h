@@ -31,6 +31,17 @@ struct XrHapticPulse
   int64_t durationNs{0};
 };
 
+//! The user's scaling of the pulses of pointing at panels.
+struct XrHapticTuning
+{
+  //! Multiplies amplitudes; 0 turns haptics off.
+  float intensity{1.0f};
+  //! Multiplies durations.
+  float duration{1.0f};
+  //! Whether moving onto a target pulses.
+  bool hover{true};
+};
+
 //! Plays a pulse on a controller. May be called from the render thread.
 using XrHapticSink = std::function<void(XrHand, const XrHapticPulse&)>;
 

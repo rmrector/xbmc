@@ -26381,3 +26381,57 @@ msgstr ""
 msgctxt "#41064"
 msgid "Standard 16:9 (1920x1080)"
 msgstr ""
+
+# Label of the settings group of VR controller panels and feedback
+#: system/settings/openxr.xml
+msgctxt "#41065"
+msgid "Controller panels and feedback"
+msgstr ""
+
+# Label of the setting that scales the haptic strength in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41066"
+msgid "Haptic strength"
+msgstr ""
+
+# Description of the setting that scales the haptic strength in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41067"
+msgid "How strongly the controller vibrates when pointing at the buttons on a controller panel. 0% turns it off."
+msgstr ""
+
+# Label of the setting that scales the haptic duration in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41068"
+msgid "Haptic length"
+msgstr ""
+
+# Description of the setting that scales the haptic duration in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41069"
+msgid "How long each vibration lasts. Raise it if the controller does not seem to vibrate."
+msgstr ""
+
+# Label of the setting that turns hover haptics on or off in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41070"
+msgid "Vibrate when moving onto a button"
+msgstr ""
+
+# Description of the setting that turns hover haptics on or off in a VR headset
+#: system/settings/openxr.xml
+msgctxt "#41071"
+msgid "Give a small vibration when the pointing controller moves onto a button. Pressing and releasing a button always vibrates."
+msgstr ""
+
+# Label of the setting that sets how far a VR controller panel may be turned away from the viewer
+#: system/settings/openxr.xml
+msgctxt "#41072"
+msgid "Panel visibility angle"
+msgstr ""
+
+# Description of the setting that sets how far a VR controller panel may be turned away from the viewer
+#: system/settings/openxr.xml
+msgctxt "#41073"
+msgid "How far a panel on a controller may be turned away from you before it fades out. Lower it if panels show when you do not want them, raise it if they disappear too soon."
+msgstr ""

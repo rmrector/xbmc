@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "windowing/openxr/input/XrHaptics.h"
 #include "windowing/openxr/output/XrPanelMount.h"
 #include "windowing/openxr/output/XrQuadLayout.h"
 
@@ -33,6 +34,11 @@ struct XrPlacement
   XrPanelMount statsMount{XrHand::LEFT, XrPanelPose::UNDERSIDE};
   XrPanelMount actionsMount{XrHand::RIGHT, XrPanelPose::BOOK};
   XrPanelMount controlsMount{XrHand::LEFT, XrPanelPose::BOOK};
+  //! Scaling of the pulses of pointing at panels.
+  XrHapticTuning haptics;
+  //! Multiplies the angle a panel may be turned away from the viewer and still show; 1 is
+  //! the default of ComputePanelOpacity.
+  float visibilityTurn{1.0f};
   //! How strongly a skin depth moves a control towards the viewer.
   float depthComfort{0.3f};
   //! The headset shows its surroundings behind the layers (alpha blend mode).

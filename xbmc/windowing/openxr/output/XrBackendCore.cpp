@@ -248,6 +248,10 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
       settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRACTIONSPOSE), placement.actionsMount);
   placement.controlsMount = MountFromSetting(
       settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRCONTROLSPOSE), placement.controlsMount);
+  placement.haptics = {fraction(CSettings::SETTING_VIDEOSCREEN_XRHAPTICS),
+                       fraction(CSettings::SETTING_VIDEOSCREEN_XRHAPTICDURATION),
+                       settings->GetBool(CSettings::SETTING_VIDEOSCREEN_XRHAPTICHOVER)};
+  placement.visibilityTurn = fraction(CSettings::SETTING_VIDEOSCREEN_XRPANELVISIBILITY);
   placement.depthComfort = fraction(CSettings::SETTING_VIDEOSCREEN_XRDEPTHSTRENGTH);
   if (output.SupportsAlphaBlend())
   {

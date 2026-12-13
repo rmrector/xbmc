@@ -298,3 +298,30 @@ TEST(TestXrPanelPointerHaptics, HoverIsTheLightestAndActivateTheStrongest)
   EXPECT_LT(hover, press);
   EXPECT_LT(press, activate);
 }
+
+TEST(TestXrPanelPointerHaptics, IntensityScalesAmplitudeAndClampsAtOne)
+{
+  const float base = HapticForEvent(XrPointerEvent::PRESS)->amplitude;
+  EXPECT_FLOAT_EQ(HapticForEvent(XrPointerEvent::PRESS, {0.5f, 1.0f, true})->amplitude,
+                  base * 0.5f);
+  EXPECT_FLOAT_EQ(HapticForEvent(XrPointerEvent::ACTIVATE, {2.0f, 1.0f, true})->amplitude, 1.0f);
+}
+
+TEST(TestXrPanelPointerHaptics, DurationScalesLength)
+{
+  const int64_t base = HapticForEvent(XrPointerEvent::ACTIVATE)->durationNs;
+  EXPECT_EQ(HapticForEvent(XrPointerEvent::ACTIVATE, {1.0f, 2.0f, true})->durationNs, base * 2);
+}
+
+TEST(TestXrPanelPointerHaptics, ZeroIntensityIsSilent)
+{
+  for (const auto event : {XrPointerEvent::HOVER_ENTER, XrPointerEvent::PRESS,
+                           XrPointerEvent::ACTIVATE, XrPointerEvent::CANCEL})
+    EXPECT_FALSE(HapticForEvent(event, {0.0f, 1.0f, true}));
+}
+
+TEST(TestXrPanelPointerHaptics, HoverCanBeTurnedOffAlone)
+{
+  EXPECT_FALSE(HapticForEvent(XrPointerEvent::HOVER_ENTER, {1.0f, 1.0f, false}));
+  EXPECT_TRUE(HapticForEvent(XrPointerEvent::PRESS, {1.0f, 1.0f, false}));
+}

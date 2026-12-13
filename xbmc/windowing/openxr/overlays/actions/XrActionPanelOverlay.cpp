@@ -180,7 +180,7 @@ XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
   const double now =
       std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
   const XrPanelInteractionResult result =
-      m_interaction.Update(state, Opacity() > 0.0f ? pointers[static_cast<size_t>(mount.hand)] : std::nullopt, quad, layout.size, layout.buttons, now, haptics);
+      m_interaction.Update(state, Opacity() > 0.0f ? pointers[static_cast<size_t>(mount.hand)] : std::nullopt, quad, layout.size, layout.buttons, now, haptics, placement.haptics);
 
   m_hover = result.pointer.hover;
   m_pressed = result.pointer.pressed;

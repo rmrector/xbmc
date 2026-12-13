@@ -212,7 +212,10 @@ private:
   //! True when the space has a valid position and orientation in m_space at \p time.
   bool IsTracked(XrSpace space, XrTime time);
   //! How visible a panel is, from its pose \p quadPose in \p space and the head's position.
-  float ComputeOpacityInHead(XrSpace space, const XrPosef& quadPose, XrTime time);
+  float ComputeOpacityInHead(XrSpace space,
+                             const XrPosef& quadPose,
+                             XrTime time,
+                             float turnScale);
   //! The aim of \p pointing in the grip space of the other controller at the last frame's time.
   std::optional<XrPosef> LocatePointer(XrHand pointing);
   void AddBackgroundLayer(Layer& layer, std::vector<const XrCompositionLayerBaseHeader*>& layers);

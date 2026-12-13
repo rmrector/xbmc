@@ -57,6 +57,13 @@ TEST(TestXrPanelVisibility, FadesBetweenVisibleAndHidden)
   EXPECT_GT(ComputePanelOpacity(Panel(0.0f, 62.0f)), ComputePanelOpacity(Panel(0.0f, 72.0f)));
 }
 
+TEST(TestXrPanelVisibility, TurnScaleWidensOrNarrowsTheAllowedAngle)
+{
+  EXPECT_FLOAT_EQ(ComputePanelOpacity(Panel(0.0f, 80.0f), 1.0f), 0.0f);
+  EXPECT_FLOAT_EQ(ComputePanelOpacity(Panel(0.0f, 80.0f), 1.3f), 1.0f);
+  EXPECT_FLOAT_EQ(ComputePanelOpacity(Panel(0.0f, 55.0f), 0.5f), 0.0f);
+}
+
 TEST(TestXrPanelVisibility, BehindTheViewerIsHiddenWhateverItsTurn)
 {
   XrPosef pose;

@@ -59,7 +59,7 @@ XrPosef ComposePoses(const XrPosef& parent, const XrPosef& local)
   return result;
 }
 
-float ComputePanelOpacity(const XrPosef& panelInHead)
+float ComputePanelOpacity(const XrPosef& panelInHead, float turnScale)
 {
   const XrVector3f& p = panelInHead.position;
   const float distance = std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
@@ -68,7 +68,8 @@ float ComputePanelOpacity(const XrPosef& panelInHead)
 
   const float gaze = std::acos(std::clamp(-p.z / distance, -1.0f, 1.0f));
   const float centrality = 1.0f - SmoothStep(CENTER_GAZE, EDGE_GAZE, gaze);
-  const float allowedTurn = TURN_AT_EDGE + (TURN_AT_CENTER - TURN_AT_EDGE) * centrality;
+  const float allowedTurn =
+      (TURN_AT_EDGE + (TURN_AT_CENTER - TURN_AT_EDGE) * centrality) * turnScale;
 
   const XrVector3f normal = Rotate(panelInHead.orientation, {0.0f, 0.0f, 1.0f});
   const float facing = std::clamp(-(normal.x * p.x + normal.y * p.y + normal.z * p.z) / distance,

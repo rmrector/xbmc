@@ -548,7 +548,10 @@ bool CXrOutput::IsTracked(XrSpace space, XrTime time)
          (location.locationFlags & VALID) == VALID;
 }
 
-float CXrOutput::ComputeOpacityInHead(XrSpace space, const XrPosef& quadPose, XrTime time)
+float CXrOutput::ComputeOpacityInHead(XrSpace space,
+                                      const XrPosef& quadPose,
+                                      XrTime time,
+                                      float turnScale)
 {
   if (m_viewSpace == XR_NULL_HANDLE)
     return 1.0f;
@@ -559,7 +562,7 @@ float CXrOutput::ComputeOpacityInHead(XrSpace space, const XrPosef& quadPose, Xr
   if (XR_FAILED(m_loader.LocateSpace(space, m_viewSpace, time, &location)) ||
       (location.locationFlags & VALID) != VALID)
     return 1.0f;
-  return ComputePanelOpacity(ComposePoses(location.pose, quadPose));
+  return ComputePanelOpacity(ComposePoses(location.pose, quadPose), turnScale);
 }
 
 std::optional<XrPosef> CXrOutput::LocatePointer(XrHand pointing)
@@ -658,8 +661,9 @@ void CXrOutput::SubmitFrame()
               space = m_input ? m_input->GetPoseSpace(pose) : XR_NULL_HANDLE;
               if (!IsTracked(space, frameState.predictedDisplayTime))
                 continue;
-              const float opacity = ComputeOpacityInHead(space, placed.quad.pose,
-                                                         frameState.predictedDisplayTime);
+              const float opacity =
+                  ComputeOpacityInHead(space, placed.quad.pose, frameState.predictedDisplayTime,
+                                       placement.visibilityTurn);
               m_overlayOpacity[i].value = opacity;
               if (opacity <= 0.0f)
                 continue;

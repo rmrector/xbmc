@@ -264,6 +264,62 @@
           <control type="list" format="string" />
         </setting>
       </group>
+      <group id="4" label="41065">
+        <setting id="videoscreen.xrhaptics" type="integer" label="41066" help="41067">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>100</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>25</step>
+            <maximum>200</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>41012</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrhapticduration" type="integer" label="41068" help="41069">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>100</default>
+          <constraints>
+            <minimum>50</minimum>
+            <step>25</step>
+            <maximum>200</maximum>
+          </constraints>
+          <dependencies>
+            <dependency type="enable" setting="videoscreen.xrhaptics" operator="!is">0</dependency>
+          </dependencies>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>41012</formatlabel>
+          </control>
+        </setting>
+        <setting id="videoscreen.xrhaptichover" type="boolean" label="41070" help="41071">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>true</default>
+          <dependencies>
+            <dependency type="enable" setting="videoscreen.xrhaptics" operator="!is">0</dependency>
+          </dependencies>
+          <control type="toggle" />
+        </setting>
+        <setting id="videoscreen.xrpanelvisibility" type="integer" label="41072" help="41073">
+          <requirement>HAVE_OPENXR</requirement>
+          <level>2</level>
+          <default>100</default>
+          <constraints>
+            <minimum>50</minimum>
+            <step>10</step>
+            <maximum>130</maximum>
+          </constraints>
+          <control type="slider" format="integer">
+            <popup>true</popup>
+            <formatlabel>41012</formatlabel>
+          </control>
+        </setting>
+      </group>
     </category>
   </section>
 </settings>

@@ -27,7 +27,7 @@ constexpr float LOCK_SLOP = 0.75f;
 constexpr double REWIND_SECONDS = 0.05;
 constexpr double SAMPLE_SECONDS = 0.25;
 // Between two hover pulses, so crossing a column of targets feels like a texture, not a buzz.
-constexpr double MIN_HOVER_EVENT_SECONDS = 0.036;
+constexpr double MIN_HOVER_EVENT_SECONDS = 0.05;
 
 constexpr int64_t MS = 1'000'000;
 
@@ -76,22 +76,35 @@ XrVector2f Clamp(const XrVector2f& point, const XrRect2Di& rect)
 }
 } // namespace
 
-std::optional<XrHapticPulse> HapticForEvent(XrPointerEvent event)
+std::optional<XrHapticPulse> HapticForEvent(XrPointerEvent event, const XrHapticTuning& tuning)
 {
+  XrHapticPulse pulse;
   switch (event)
   {
     case XrPointerEvent::HOVER_ENTER:
-      return XrHapticPulse{0.2f, 12 * MS};
-    case XrPointerEvent::PRESS:
-      return XrHapticPulse{0.25f, 20 * MS};
-    case XrPointerEvent::ACTIVATE:
-      return XrHapticPulse{0.5f, 30 * MS};
-    case XrPointerEvent::CANCEL:
-      return XrHapticPulse{0.25f, 50 * MS};
-    case XrPointerEvent::NONE:
+      if (!tuning.hover)
+        return std::nullopt;
+      pulse = {0.1f, 12 * MS};
       break;
+    case XrPointerEvent::PRESS:
+      pulse = {0.25f, 20 * MS};
+      break;
+    case XrPointerEvent::ACTIVATE:
+      pulse = {0.5f, 30 * MS};
+      break;
+    case XrPointerEvent::CANCEL:
+      pulse = {0.25f, 50 * MS};
+      break;
+    case XrPointerEvent::NONE:
+      return std::nullopt;
   }
-  return std::nullopt;
+
+  if (tuning.intensity <= 0.0f || tuning.duration <= 0.0f)
+    return std::nullopt;
+  pulse.amplitude = std::min(pulse.amplitude * tuning.intensity, 1.0f);
+  pulse.durationNs = static_cast<int64_t>(static_cast<double>(pulse.durationNs) *
+                                    static_cast<double>(tuning.duration));
+  return pulse;
 }
 
 int CXrPanelPointer::ResolveHover(const XrPointerInput& input) const

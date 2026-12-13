@@ -49,6 +49,7 @@ public:
    * \param targets The targets in panel pixels.
    * \param time Seconds on a steady clock.
    * \param haptics Where pulses go; may be empty.
+   * \param tuning Scaling of the pulses.
    */
   XrPanelInteractionResult Update(const XrGamepadState& state,
                                   const std::optional<XrPosef>& pointer,
@@ -56,7 +57,8 @@ public:
                                   XrExtent2Di size,
                                   std::span<const XrRect2Di> targets,
                                   double time,
-                                  const XrHapticSink& haptics);
+                                  const XrHapticSink& haptics,
+                                  const XrHapticTuning& tuning = {});
   void Reset() { m_pointer.Reset(); }
 
 private:

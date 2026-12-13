@@ -19,7 +19,8 @@ XrPanelInteractionResult CXrPanelInteraction::Update(const XrGamepadState& state
                                                      XrExtent2Di size,
                                                      std::span<const XrRect2Di> targets,
                                                      double time,
-                                                     const XrHapticSink& haptics)
+                                                     const XrHapticSink& haptics,
+                                                     const XrHapticTuning& tuning)
 {
   const size_t hand = static_cast<size_t>(m_hand);
 
@@ -40,7 +41,7 @@ XrPanelInteractionResult CXrPanelInteraction::Update(const XrGamepadState& state
 
   if (haptics)
   {
-    if (const auto pulse = HapticForEvent(result.pointer.event))
+    if (const auto pulse = HapticForEvent(result.pointer.event, tuning))
       haptics(m_hand, *pulse);
   }
   return result;

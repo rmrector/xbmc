@@ -22,7 +22,9 @@ XrPosef ComposePoses(const XrPosef& parent, const XrPosef& local);
  * A panel is shown when it faces the viewer. The angle it may be turned away by is wide near the
  * center of the view, so it can be found, and narrow towards the edge. It fades out over the last
  * part of that angle, and towards the edge and behind the viewer.
+ *
+ * \param turnScale Multiplies the angle a panel may be turned away by.
  */
-float ComputePanelOpacity(const XrPosef& panelInHead);
+float ComputePanelOpacity(const XrPosef& panelInHead, float turnScale = 1.0f);
 
 } // namespace KODI::WINDOWING::OPENXR

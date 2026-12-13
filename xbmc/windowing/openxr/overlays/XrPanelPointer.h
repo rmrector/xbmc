@@ -63,8 +63,9 @@ struct XrPointerResult
   std::optional<XrVector2f> cursor;
 };
 
-//! The pulse for an event, or nothing when it is silent.
-std::optional<XrHapticPulse> HapticForEvent(XrPointerEvent event);
+//! The pulse for an event, or nothing when it is silent or \p tuning turns it off.
+std::optional<XrHapticPulse> HapticForEvent(XrPointerEvent event,
+                                            const XrHapticTuning& tuning = {});
 
 /*!
  * \brief Turns a ray's hit on a panel and a trigger value into hover, press and activation.
