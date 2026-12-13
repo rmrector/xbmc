@@ -33,6 +33,13 @@ CZeroconfBrowserAndroid::~CZeroconfBrowserAndroid()
 
 bool CZeroconfBrowserAndroid::doAddServiceType(const std::string& fcr_service_type)
 {
+  if (!m_manager)
+  {
+    CLog::Log(LOGWARNING, "CZeroconfBrowserAndroid: no NSD service available, not browsing {}",
+              fcr_service_type);
+    return false;
+  }
+
   CZeroconfBrowserAndroidDiscover* discover = new CZeroconfBrowserAndroidDiscover(this);
 
   // Remove trailing dot
@@ -100,6 +107,9 @@ std::vector<CZeroconfBrowser::ZeroconfService> CZeroconfBrowserAndroid::doGetFou
 
 bool CZeroconfBrowserAndroid::doResolveService(CZeroconfBrowser::ZeroconfService& fr_service, double f_timeout)
 {
+  if (!m_manager)
+    return false;
+
   jni::CJNINsdServiceInfo service;
   service.setServiceName(fr_service.GetName());
   service.setServiceType(fr_service.GetType());

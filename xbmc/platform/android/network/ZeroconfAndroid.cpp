@@ -30,6 +30,13 @@ bool CZeroconfAndroid::doPublishService(const std::string& fcr_identifier,
                                         unsigned int f_port,
                                         const std::vector<std::pair<std::string, std::string>>& txt)
 {
+  if (!m_manager)
+  {
+    CLog::Log(LOGWARNING, "ZeroconfAndroid: no NSD service available, not publishing {}",
+              fcr_name);
+    return false;
+  }
+
   CLog::Log(LOGDEBUG, "ZeroconfAndroid: identifier: {} type: {} name:{} port:{}", fcr_identifier,
             fcr_type, fcr_name, f_port);
 
@@ -44,6 +51,14 @@ bool CZeroconfAndroid::doPublishService(const std::string& fcr_identifier,
   {
     //    CLog::Log(LOGDEBUG, "ZeroconfAndroid: key:{}, value:{}", it.first,it.second);
     newService.serviceInfo.setAttribute(it.first, it.second);
+  }
+
+  if (!newService.serviceInfo || !newService.registrationListener)
+  {
+    CLog::Log(LOGERROR, "ZeroconfAndroid: null Java object, serviceInfo: {} listener: {}",
+              !newService.serviceInfo ? "null" : "ok",
+              !newService.registrationListener ? "null" : "ok");
+    return false;
   }
 
   m_manager.registerService(newService.serviceInfo, 1 /* PROTOCOL_DNS_SD */,
