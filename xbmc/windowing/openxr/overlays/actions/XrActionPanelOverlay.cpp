@@ -43,17 +43,20 @@ struct Item
   //! The action to run, or ACTION_NONE when the built-in function is run instead.
   int action;
   const char* builtin;
+  //! A boolean setting to invert instead of running an action, or nullptr.
+  const char* toggleSetting;
 };
 
 // What is useful at hand but not on the screen: the player debug overlays that the keyboard
-// toggles with Ctrl+Shift+O and Alt+O, the codec info, and maintenance.
+// toggles with Ctrl+Shift+O and Alt+O, the codec info, the surroundings toggle, and maintenance.
 constexpr std::array ITEMS{
-    Item{39974, ACTION_PLAYER_DEBUG, nullptr},
-    Item{39975, ACTION_PLAYER_DEBUG_VIDEO, nullptr},
-    Item{39976, ACTION_PLAYER_PROCESS_INFO, nullptr},
-    Item{20191, ACTION_NONE, "ToggleDebug"},
-    Item{20183, ACTION_NONE, "ReloadSkin()"},
-    Item{10111, ACTION_NONE, "ActivateWindow(ShutdownMenu)"},
+    Item{39974, ACTION_PLAYER_DEBUG, nullptr, nullptr},
+    Item{39975, ACTION_PLAYER_DEBUG_VIDEO, nullptr, nullptr},
+    Item{39976, ACTION_PLAYER_PROCESS_INFO, nullptr, nullptr},
+    Item{39979, ACTION_NONE, nullptr, CSettings::SETTING_VIDEOSCREEN_XRPASSTHROUGH},
+    Item{20191, ACTION_NONE, "ToggleDebug", nullptr},
+    Item{20183, ACTION_NONE, "ReloadSkin()", nullptr},
+    Item{10111, ACTION_NONE, "ActivateWindow(ShutdownMenu)", nullptr},
 };
 } // namespace
 
@@ -185,7 +188,12 @@ XrGamepadState CXrActionPanelOverlay::Process(const XrGamepadState& state,
   if (result.pointer.activated >= 0)
   {
     const Item& item = ITEMS[static_cast<size_t>(result.pointer.activated)];
-    if (item.builtin)
+    if (item.toggleSetting)
+    {
+      const auto settings = CServiceBroker::GetSettingsComponent()->GetSettings();
+      settings->SetBool(item.toggleSetting, !settings->GetBool(item.toggleSetting));
+    }
+    else if (item.builtin)
       CServiceBroker::GetAppMessenger()->PostMsg(TMSG_EXECUTE_BUILT_IN, -1, -1, nullptr,
                                                  item.builtin);
     else
