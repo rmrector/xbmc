@@ -16,6 +16,7 @@
 #include "platform/android/activity/XBMCApp.h"
 
 #include <android/native_activity.h>
+#include <vector>
 
 #include "system_gl.h"
 
@@ -84,7 +85,8 @@ bool CWinSystemOpenXRAndroid::DestroyRenderSystem()
   m_core.SetGamepadActive(false);
   m_core.SetAvailable(false);
   m_framebuffer = 0;
-  // The framebuffers belong to the context, which is still current here.
+  // The framebuffers and queries belong to the context, which is still current here.
+  m_gpuTimer.Release();
   m_xr.ClearFramebuffers();
   return CWinSystemAndroidGLESContext::DestroyRenderSystem();
 }
@@ -114,6 +116,8 @@ bool CWinSystemOpenXRAndroid::BeginRender()
     return true;
 
   m_xrAttached = AttachLayer(XrLayerKind::GUI);
+  if (m_xrAttached)
+    m_gpuTimer.BeginFrame();
   return true;
 }
 
@@ -224,8 +228,13 @@ void CWinSystemOpenXRAndroid::PresentRenderImpl(bool rendered)
     glFlush();
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     m_framebuffer = 0;
+    m_gpuTimer.EndFrame();
     m_xrAttached = false;
   }
+
+  std::vector<float> gpuFrames;
+  m_gpuTimer.TakeFinished(gpuFrames);
+  m_core.AddGpuTimes(gpuFrames);
 
   for (size_t i = 0; i < m_acquired.size(); ++i)
   {

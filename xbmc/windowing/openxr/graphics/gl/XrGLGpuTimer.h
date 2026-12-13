@@ -17,11 +17,13 @@ namespace KODI::WINDOWING::OPENXR
 {
 
 /*!
- * \brief Times a frame with one GL_TIME_ELAPSED query around all its commands (desktop GL only).
+ * \brief Times a frame with one time elapsed query around all its commands.
+ *
+ * Uses GL_TIME_ELAPSED on desktop GL and GL_EXT_disjoint_timer_query on OpenGL ES.
  *
  * The query spans from the start of the frame's rendering to the end of its commands, so time the
  * GPU waits for commands to be recorded counts too: with a CPU bound frame it reads high. All
- * calls need the GL context to be current. Does nothing on OpenGL ES or without timer queries.
+ * calls need the GL context to be current. Does nothing without timer queries.
  */
 class CXrGLGpuTimer : public IXrGpuTimer
 {

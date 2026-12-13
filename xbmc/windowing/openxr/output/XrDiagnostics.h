@@ -33,7 +33,13 @@ XrRuntimeInfo QueryRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSyst
 //! Whether the runtime offers the alpha blend mode, which lets the background show through.
 bool SupportsAlphaBlend(const CXrApiLoader& loader, XrInstance instance, XrSystemId systemId);
 
-//! Logs whether the OpenXR loader and an active runtime are available.
+//! Logs that OpenXR support is built in. The loader is not touched: it is loaded once, by the output.
 void LogOpenXRStatus();
+
+//! Logs the API layers and instance extensions the loader reports.
+void LogLoaderInfo(const CXrApiLoader& loader);
+
+//! Logs the runtime, the headset, its views and blend modes of a created instance.
+void LogRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSystemId systemId);
 
 } // namespace KODI::WINDOWING::OPENXR

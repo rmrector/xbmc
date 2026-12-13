@@ -11,7 +11,7 @@ is the CMake options below, so follow the guide for your platform and add them.
 |---|---|---|
 | Windows PC VR (SteamVR, streamed to a Steam Frame, others untested) | Works | D3D11 |
 | Steam Frame standalone (Arm64 Linux) | Works | OpenGL via EGL |
-| Quest 2/3 (Android APK) | **Untested.** Builds | OpenGL ES |
+| Quest 2/3 (Android APK) | Barely tested with Lepton | OpenGL ES |
 
 ## Windows
 
@@ -47,7 +47,7 @@ Kodi is built for Valve's **Steam Linux Runtime 4.0 - Arm64** and started by Ste
 3. Install the runtime on the Frame: `steam steam://install/4185400`.
 4. Add `kodi-frame.sh` to Steam, either with the SteamOS Devkit Client (runtime *Steam Linux
    Runtime 4.0 - Arm64*, start command `kodi-frame.sh`), or as a non-Steam shortcut and then set
-   the compatibility runtime in Steam.
+   the compatibility runtime in the shortcut properties. Change maximum resolution to 1080p while you are there.
 
 `tools/steamframe/kodi-frame.sh` sets the environment and runs `kodi-x11 --vr --gl-interface=egl -p`
 (EGL is needed for hardware decoding; remove the flag for GLX). Stderr logs go to `~/kodi-logs/`.
@@ -57,7 +57,9 @@ of the unpacked archive.
 The joystick add-on is needed for controller input: Kodi's VR gamepad is a virtual
 joystick that uses `peripheral.joystick`'s button map, as on Android.
 
-## Quest 2/3 (Android) - untested
+## Quest 2/3 (Android)
+
+_Barely tested with Lepton on Steam Frame._
 
 Follow [README.Android.md](./README.Android.md) and pass the OpenXR options to the Kodi
 configure step (section 7, "Build Kodi"):
@@ -66,8 +68,8 @@ configure step (section 7, "Build Kodi"):
 make -C tools/depends/target/cmakebuildsys CMAKE_EXTRA_ARGUMENTS="-DENABLE_OPENXR=ON -DENABLE_INTERNAL_OPENXR=ON"
 ```
 
-then build and `make apk` as in the guide. OpenXR builds add an immersive launcher entry
-(`.SplashXR`), the head-tracking feature (not required) and the runtime broker `<queries>`, and
+then build and `make apk` as in the guide. OpenXR builds make the launcher activity
+(`Splash`) immersive, add the head-tracking feature and the runtime broker `<queries>`, and
 bundle `libopenxr_loader.so`. Sideload with `adb install`, and read `adb logcat -s Kodi`.
 
 ## Notes

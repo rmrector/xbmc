@@ -41,6 +41,9 @@ unset(patch)
 set(XR_MANIFEST_FEATURES "")
 set(XR_MANIFEST_ACTIVITIES "")
 set(XR_MANIFEST_QUERIES "")
+set(XR_MANIFEST_PERMISSIONS "")
+set(XR_MAIN_CONFIG_CHANGES "")
+set(XR_MAIN_ATTRIBUTES "")
 set(SPLASH_LAUNCHER_FILTER [[            <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -53,24 +56,25 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
         android:name="android.hardware.vr.headtracking"
         android:required="false"
         android:version="1" />]])
-  # The immersive entry is the only launcher entry, a 2D panel entry is not offered
-  set(SPLASH_LAUNCHER_FILTER "")
-  set(XR_MANIFEST_ACTIVITIES [[
-        <meta-data
-            android:name="com.oculus.supportedDevices"
-            android:value="quest2|questpro|quest3|quest3s|vrglasses" />
-        <activity-alias
-            android:name=".SplashXR"
-            android:targetActivity=".Splash"
-            android:exported="true">
-            <intent-filter>
+  set(XR_MANIFEST_PERMISSIONS [[
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR" />
+    <uses-permission android:name="org.khronos.openxr.permission.OPENXR_SYSTEM" />]])
+  # Main hosts the session after Splash hands over, so it must be immersive too
+  set(XR_MAIN_CONFIG_CHANGES "|density|uiMode")
+  set(XR_MAIN_ATTRIBUTES "\n            android:resizeableActivity=\"false\"")
+  # Splash itself is the one launcher entry and is immersive. A plain launcher activity is
+  # what tools reading the APK (such as Lepton) look for to find the entry point.
+  set(SPLASH_LAUNCHER_FILTER [[            <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="org.khronos.openxr.intent.category.IMMERSIVE_HMD" />
                 <category android:name="com.oculus.intent.category.VR" />
-            </intent-filter>
-        </activity-alias>
+            </intent-filter>]])
+  set(XR_MANIFEST_ACTIVITIES [[
+        <meta-data
+            android:name="com.oculus.supportedDevices"
+            android:value="quest2|questpro|quest3|quest3s|vrglasses" />
 ]])
   set(XR_MANIFEST_QUERIES [[
       <provider android:authorities="org.khronos.openxr.runtime_broker;org.khronos.openxr.system_runtime_broker" />

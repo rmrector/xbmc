@@ -11,6 +11,7 @@
 #include "cores/VideoPlayer/VideoRenderers/DebugInfo.h"
 #include "windowing/android/WinSystemAndroidGLESContext.h"
 #include "windowing/openxr/graphics/gl/XrEGLBinding.h"
+#include "windowing/openxr/graphics/gl/XrGLGpuTimer.h"
 #include "windowing/openxr/graphics/gl/XrGLOutput.h"
 #include "windowing/openxr/output/XrBackendCore.h"
 
@@ -77,6 +78,7 @@ private:
   //! Layer that draws are going to; the render thread only.
   XrLayerKind m_currentLayer{XrLayerKind::GUI};
   //! True when this frame renders into the images of the headset session.
+  CXrGLGpuTimer m_gpuTimer;
   bool m_xrAttached{false};
   //! Eye being rendered: 0 for the left or both, 1 for the right.
   int m_eye{0};

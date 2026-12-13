@@ -12,6 +12,8 @@
 
 #include "system_gl.h"
 
+#include <cstring>
+
 namespace KODI::WINDOWING::OPENXR
 {
 
@@ -55,6 +57,16 @@ unsigned int CXrGLTargets::Bind(unsigned int texture, int width, int height)
   }
 
   glBindFramebuffer(GL_FRAMEBUFFER, it->second.framebuffer);
+#if defined(HAS_GLES)
+  // Kodi's output is already gamma encoded and the compositor decodes the sRGB image, so
+  // writes must not be encoded again (GLES does it by default for sRGB attachments).
+  static const bool hasSrgbWriteControl = [] {
+    const char* extensions = reinterpret_cast<const char*>(glGetString(GL_EXTENSIONS));
+    return extensions && std::strstr(extensions, "GL_EXT_sRGB_write_control") != nullptr;
+  }();
+  if (hasSrgbWriteControl)
+    glDisable(0x8DB9 /* GL_FRAMEBUFFER_SRGB_EXT */);
+#endif
   // The name is attached on every bind: the runtime may reuse one for a new texture.
   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
   glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,

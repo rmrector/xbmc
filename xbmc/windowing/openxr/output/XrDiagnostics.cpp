@@ -126,22 +126,11 @@ void LogBlendModes(const CXrApiLoader& loader, XrInstance instance, XrSystemId s
   CLog::Log(LOGINFO, "OpenXR: blend modes: {}", StringUtils::Join(names, ", "));
 }
 
-void LogSystem(const CXrApiLoader& loader, XrInstance instance)
+void LogSystem(const CXrApiLoader& loader, XrInstance instance, XrSystemId systemId)
 {
-  const auto getSystem = GetFn<PFN_xrGetSystem>(loader, instance, "xrGetSystem");
   const auto getProps = GetFn<PFN_xrGetSystemProperties>(loader, instance, "xrGetSystemProperties");
-  if (!getSystem || !getProps)
+  if (!getProps)
     return;
-
-  XrSystemGetInfo getInfo = XrStruct<XrSystemGetInfo>(XR_TYPE_SYSTEM_GET_INFO);
-  getInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
-  XrSystemId systemId{XR_NULL_SYSTEM_ID};
-  if (const XrResult result = getSystem(instance, &getInfo, &systemId); XR_FAILED(result))
-  {
-    CLog::Log(LOGINFO, "OpenXR: no head mounted display system (xrGetSystem result {})",
-              static_cast<int>(result));
-    return;
-  }
 
   XrSystemProperties props = XrStruct<XrSystemProperties>(XR_TYPE_SYSTEM_PROPERTIES);
   if (XR_SUCCEEDED(getProps(instance, systemId, &props)))
@@ -218,47 +207,26 @@ void LogOpenXRStatus()
   CLog::Log(LOGINFO, "OpenXR: support built in, headers {}.{}.{}",
             XR_VERSION_MAJOR(XR_CURRENT_API_VERSION), XR_VERSION_MINOR(XR_CURRENT_API_VERSION),
             XR_VERSION_PATCH(XR_CURRENT_API_VERSION));
+}
 
-  CXrApiLoader loader;
-  if (!loader.Load())
-  {
-    CLog::Log(LOGINFO, "OpenXR: loader not found");
-    return;
-  }
-
+void LogLoaderInfo(const CXrApiLoader& loader)
+{
   LogApiLayers(loader);
   LogExtensions(loader);
+}
 
-  XrInstanceCreateInfo createInfo = XrStruct<XrInstanceCreateInfo>(XR_TYPE_INSTANCE_CREATE_INFO);
-  std::strncpy(createInfo.applicationInfo.applicationName, "Kodi",
-               XR_MAX_APPLICATION_NAME_SIZE - 1);
-  createInfo.applicationInfo.apiVersion = XR_MAKE_VERSION(1, 0, 0);
-
-  XrInstance instance{XR_NULL_HANDLE};
-  const XrResult result = loader.CreateInstance(&createInfo, &instance);
-  if (XR_FAILED(result))
-  {
-    CLog::Log(LOGINFO, "OpenXR: loader found, no usable runtime (xrCreateInstance result {})",
-              static_cast<int>(result));
-    return;
-  }
-
+void LogRuntimeInfo(CXrApiLoader& loader, XrInstance instance, XrSystemId systemId)
+{
   XrInstanceProperties properties = XrStruct<XrInstanceProperties>(XR_TYPE_INSTANCE_PROPERTIES);
-  if (loader.BindInstance(instance) &&
-      XR_SUCCEEDED(loader.GetInstanceProperties(instance, &properties)))
+  if (XR_SUCCEEDED(loader.GetInstanceProperties(instance, &properties)))
   {
     CLog::Log(LOGINFO, "OpenXR: runtime {} {}.{}.{}", properties.runtimeName,
               XR_VERSION_MAJOR(properties.runtimeVersion),
               XR_VERSION_MINOR(properties.runtimeVersion),
               XR_VERSION_PATCH(properties.runtimeVersion));
   }
-  else
-  {
-    CLog::Log(LOGINFO, "OpenXR: runtime present, properties unavailable");
-  }
 
-  LogSystem(loader, instance);
-  loader.DestroyInstance(instance);
+  LogSystem(loader, instance, systemId);
 }
 
 } // namespace KODI::WINDOWING::OPENXR

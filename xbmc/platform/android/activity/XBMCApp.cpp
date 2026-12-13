@@ -246,12 +246,12 @@ void CXBMCApp::Announce(ANNOUNCEMENT::AnnouncementFlag flag,
 #ifdef HAVE_OPENXR
 namespace
 {
-// Boolean extra of the activity's intent, set by whatever launches Kodi for a headset.
+// Boolean extra of the activity's intent; builds with OpenXR start in the headset unless it is false.
 constexpr const char* XR_LAUNCH_EXTRA = "xbmc.xr";
 
 bool IsLaunchedForXr(JNIEnv* env, jobject activity)
 {
-  bool xr = false;
+  bool xr = true;
   jclass activityClass = env->GetObjectClass(activity);
   jmethodID getIntent = env->GetMethodID(activityClass, "getIntent", "()Landroid/content/Intent;");
   env->DeleteLocalRef(activityClass);
@@ -264,14 +264,13 @@ bool IsLaunchedForXr(JNIEnv* env, jobject activity)
     env->DeleteLocalRef(intentClass);
     jstring key = env->NewStringUTF(XR_LAUNCH_EXTRA);
     if (getBooleanExtra && key)
-      xr = env->CallBooleanMethod(intent, getBooleanExtra, key, JNI_FALSE) == JNI_TRUE;
+      xr = env->CallBooleanMethod(intent, getBooleanExtra, key, JNI_TRUE) == JNI_TRUE;
     env->DeleteLocalRef(key);
     env->DeleteLocalRef(intent);
   }
   if (env->ExceptionCheck())
   {
     env->ExceptionClear();
-    xr = false;
   }
   return xr;
 }
@@ -1814,11 +1813,16 @@ void CXBMCApp::surfaceCreated(CJNISurfaceHolder holder)
     return;
   }
 
-  if (!m_firstrun)
-    XBMC_SetupDisplay();
-
+  // In a headset the GUI does not use the surface, and it can arrive while Kodi is still
+  // starting, before the display can be set up.
   auto& components = CServiceBroker::GetAppComponents();
   const auto appPower = components.GetComponent<CApplicationPowerHandling>();
+  if (!appPower)
+    return;
+
+  if (!m_firstrun && !m_xr)
+    XBMC_SetupDisplay();
+
   appPower->SetRenderGUI(true);
 }
 
@@ -1828,8 +1832,9 @@ void CXBMCApp::surfaceDestroyed(CJNISurfaceHolder holder)
   // If we have exited XBMC, it no longer exists.
   auto& components = CServiceBroker::GetAppComponents();
   const auto appPower = components.GetComponent<CApplicationPowerHandling>();
-  appPower->SetRenderGUI(false);
-  if (!m_exiting)
+  if (appPower)
+    appPower->SetRenderGUI(false);
+  if (appPower && !m_exiting && !m_xr)
     XBMC_DestroyDisplay();
 
   m_window.reset();

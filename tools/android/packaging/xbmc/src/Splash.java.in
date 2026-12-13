@@ -722,14 +722,6 @@ public class Splash extends Activity
   {
     super.onCreate(savedInstanceState);
 
-    // Main shows the GUI in the headset when started through the immersive entry or on a
-    // headset, unless the intent says otherwise (--ez xbmc.xr false)
-    ComponentName launched = getIntent().getComponent();
-    boolean immersiveEntry = launched != null && launched.getClassName().endsWith(".SplashXR");
-    if (!getIntent().hasExtra("xbmc.xr") &&
-        (immersiveEntry || getPackageManager().hasSystemFeature("android.hardware.vr.headtracking")))
-      getIntent().putExtra("xbmc.xr", true);
-
     // Be sure properties are initialized for native
     XBMCProperties.initialize(getApplicationContext());
 

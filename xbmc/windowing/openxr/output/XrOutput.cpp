@@ -35,6 +35,7 @@ bool CXrOutput::Initialize()
 
   m_enabledExtensions = {GetBinding().RequiredExtension()};
   const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
+  LogLoaderInfo(m_loader);
   std::vector<std::string> optional = OptionalExtensions();
   optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
   optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
@@ -87,6 +88,7 @@ bool CXrOutput::Initialize()
     return false;
   }
 
+  LogRuntimeInfo(m_loader, m_instance, m_systemId);
   m_runtimeInfo = QueryRuntimeInfo(m_loader, m_instance, m_systemId);
   m_alphaBlendSupported =
       KODI::WINDOWING::OPENXR::SupportsAlphaBlend(m_loader, m_instance, m_systemId);
