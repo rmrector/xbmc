@@ -29,6 +29,21 @@ TEST(TestXrQuadLayout, PlacedAheadFacingOrigin)
   EXPECT_FLOAT_EQ(quad.pose.orientation.x, 0.0f);
 }
 
+TEST(TestXrQuadLayout, PitchOrbitsUpAndTurnsToFaceOrigin)
+{
+  const GuiQuad quad = ComputeGuiQuad(2.0f, 3.2f, 1920, 1080);
+  const XrPosef up = PitchAboutOrigin(quad.pose, 30.0f);
+
+  EXPECT_NEAR(up.position.x, 0.0f, 1e-5f);
+  EXPECT_NEAR(up.position.y, 2.0f * std::sin(M_PI / 6.0), 1e-5f);
+  EXPECT_NEAR(up.position.z, -2.0f * std::cos(M_PI / 6.0), 1e-5f);
+  EXPECT_NEAR(up.orientation.x, std::sin(M_PI / 12.0), 1e-5f);
+  EXPECT_NEAR(up.orientation.w, std::cos(M_PI / 12.0), 1e-5f);
+
+  const XrPosef down = PitchAboutOrigin(quad.pose, -30.0f);
+  EXPECT_NEAR(down.position.y, -up.position.y, 1e-5f);
+}
+
 TEST(TestXrQuadLayout, HeightFollowsGuiAspect)
 {
   const GuiQuad wide = ComputeGuiQuad(2.0f, 3.2f, 1920, 1080);

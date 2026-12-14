@@ -31,6 +31,13 @@ struct GuiQuad
  */
 GuiQuad ComputeGuiQuad(float distance, float width, int guiWidth, int guiHeight);
 
+/*!
+ * \brief Rotates a pose about the x axis through the LOCAL origin, moving it along a vertical
+ *        circle and turning it with it.
+ * \param degrees Positive raises the pose.
+ */
+XrPosef PitchAboutOrigin(const XrPosef& pose, float degrees);
+
 //! Layers of the picture, from the farthest to the nearest; also the order they are drawn in.
 enum class XrLayerKind
 {

@@ -26435,3 +26435,21 @@ msgstr ""
 msgctxt "#41073"
 msgid "How far a panel on a controller may be turned away from you before it fades out. Lower it if panels show when you do not want them, raise it if they disappear too soon."
 msgstr ""
+
+# Label of the setting that sets the up or down angle of the VR screen
+#: system/settings/openxr.xml
+msgctxt "#41074"
+msgid "Screen pitch"
+msgstr ""
+
+# Description of the setting that sets the up or down angle of the VR screen
+#: system/settings/openxr.xml
+msgctxt "#41075"
+msgid "Moves the video, subtitles and interface up (positive) or down (negative) on a circle around you and tilts them to keep facing you, for looking up while reclining or down while sitting."
+msgstr ""
+
+# Format of a value in degrees
+#: system/settings/openxr.xml
+msgctxt "#41076"
+msgid "{0:d} degrees"
+msgstr ""

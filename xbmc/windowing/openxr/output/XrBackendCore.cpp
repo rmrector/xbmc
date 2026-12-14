@@ -236,6 +236,7 @@ void CXrBackendCore::UpdatePlacement(CXrOutput& output)
   XrPlacement placement;
   placement.screenWidth = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSCREENWIDTH);
   placement.screenDistance = lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSCREENDISTANCE);
+  placement.screenPitch = static_cast<float>(settings->GetInt(CSettings::SETTING_VIDEOSCREEN_XRSCREENPITCH));
   placement.curvature = fraction(CSettings::SETTING_VIDEOSCREEN_XRCURVATURE);
   placement.layerOffsets = {lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRSUBTITLEOFFSET),
                             lengthMeters(CSettings::SETTING_VIDEOSCREEN_XRGUIOFFSET)};

@@ -24,6 +24,26 @@ GuiQuad ComputeGuiQuad(float distance, float width, int guiWidth, int guiHeight)
   return quad;
 }
 
+XrPosef PitchAboutOrigin(const XrPosef& pose, float degrees)
+{
+  const float half = degrees * 0.5f * 3.14159265358979f / 180.0f;
+  const float s = std::sin(half);
+  const float c = std::cos(half);
+  // Rotation about +x by the angle, applied to the position and, in front, to the orientation.
+  const float sin2 = 2.0f * s * c;
+  const float cos2 = c * c - s * s;
+
+  XrPosef out = pose;
+  out.position.y = pose.position.y * cos2 - pose.position.z * sin2;
+  out.position.z = pose.position.y * sin2 + pose.position.z * cos2;
+  const XrQuaternionf& q = pose.orientation;
+  out.orientation.x = c * q.x + s * q.w;
+  out.orientation.y = c * q.y - s * q.z;
+  out.orientation.z = c * q.z + s * q.y;
+  out.orientation.w = c * q.w - s * q.x;
+  return out;
+}
+
 namespace
 {
 float LayerOffset(XrLayerKind kind, const LayerOffsets& offsets)

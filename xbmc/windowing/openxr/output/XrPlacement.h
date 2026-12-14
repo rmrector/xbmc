@@ -20,6 +20,8 @@ struct XrPlacement
 {
   float screenWidth{3.2f};
   float screenDistance{2.5f};
+  //! Degrees the screen is orbited up (positive) or down about the LOCAL origin.
+  float screenPitch{0.0f};
   LayerOffsets layerOffsets{0.1f, 0.2f};
   //! Curvature of the video, subtitle and GUI layers, 0 (flat) to 1; see ComputeLayerCylinder.
   float curvature{0.0f};

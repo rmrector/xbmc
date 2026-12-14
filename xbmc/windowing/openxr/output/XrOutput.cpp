@@ -670,6 +670,12 @@ void CXrOutput::SubmitFrame()
                     cylinder = ApplyVideoCrop(*cylinder, *crop);
                 }
               }
+              if (placement.screenPitch != 0.0f)
+              {
+                placed.quad.pose = PitchAboutOrigin(placed.quad.pose, placement.screenPitch);
+                if (cylinder)
+                  cylinder->pose = PitchAboutOrigin(cylinder->pose, placement.screenPitch);
+              }
             }
             XrSpace space = m_space;
             if (placed.space != XrOverlaySpace::LOCAL)
