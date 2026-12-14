@@ -94,6 +94,35 @@ std::optional<GuiCylinder> ComputeLayerCylinder(XrLayerKind kind,
                                                 int guiHeight,
                                                 float curvature);
 
+//! The part of a layer's image that is submitted, and where it sits within the full layer.
+struct VideoCrop
+{
+  XrRect2Di imageRect;
+  //! Width and height of the part as shares of the full layer.
+  float scaleX;
+  float scaleY;
+  //! Offset of the part's center from the layer's center as shares of the full width (right is
+  //! positive) and height (up is positive).
+  float offsetX;
+  float offsetY;
+};
+
+/*!
+ * \brief The part of a video layer's image that holds the picture.
+ * \param rect The picture in image pixels counted from the top left; may exceed the image.
+ * \return Nothing when the picture fills the image or is empty, so the layer stays whole.
+ */
+std::optional<VideoCrop> ComputeVideoCrop(const XrRect2Di& rect,
+                                          int imageWidth,
+                                          int imageHeight,
+                                          bool originBottomLeft);
+
+//! Shrinks a flat layer to \p crop, keeping the pixel density. The quad must face -z.
+GuiQuad ApplyVideoCrop(const GuiQuad& quad, const VideoCrop& crop);
+
+//! Shrinks a curved layer to \p crop, keeping the pixel density.
+GuiCylinder ApplyVideoCrop(const GuiCylinder& cylinder, const VideoCrop& crop);
+
 /*!
  * \brief The part of an overlay's target image that the overlay draws in and that is submitted.
  *

@@ -219,6 +219,12 @@ void CWinSystemOpenXRAndroid::SetRenderLayer(RenderLayer layer, const CRect& vid
   if (!m_xrAttached)
     return;
 
+  if (layer == RenderLayer::GUI)
+  {
+    const CRect picture = GetGfxContext().IsFullScreenVideo() ? videoRect : CRect();
+    m_xr.SetVideoRect(picture.x1, picture.y1, picture.Width(), picture.Height());
+  }
+
   XrLayerKind kind{XrLayerKind::GUI};
   switch (layer)
   {

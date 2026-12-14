@@ -7,6 +7,8 @@
 
 #include "windowing/openxr/output/XrQuadLayout.h"
 
+#include <cmath>
+
 #include <gtest/gtest.h>
 
 using namespace KODI::WINDOWING::OPENXR;
@@ -175,4 +177,134 @@ TEST(TestXrQuadLayout, CentralAngleStaysBelowAFullTurn)
       ComputeLayerCylinder(XrLayerKind::VIDEO, 1.0f, 20.0f, {0.1f, 0.2f}, 1920, 1080, 1.0f);
   ASSERT_TRUE(cylinder);
   EXPECT_LT(cylinder->centralAngle, 6.2831853f);
+}
+
+TEST(TestXrQuadLayout, VideoFillingTheImageIsNotCropped)
+{
+  EXPECT_FALSE(ComputeVideoCrop({{0, 0}, {3840, 2160}}, 3840, 2160, false));
+  EXPECT_FALSE(ComputeVideoCrop({{-100, -50}, {4040, 2260}}, 3840, 2160, false));
+}
+
+TEST(TestXrQuadLayout, EmptyVideoRectIsNotCropped)
+{
+  EXPECT_FALSE(ComputeVideoCrop({{0, 0}, {0, 0}}, 3840, 2160, false));
+  EXPECT_FALSE(ComputeVideoCrop({{4000, 0}, {100, 100}}, 3840, 2160, false));
+  EXPECT_FALSE(ComputeVideoCrop({{0, 0}, {100, 100}}, 0, 0, false));
+}
+
+TEST(TestXrQuadLayout, LetterboxedVideoIsCroppedToItsRows)
+{
+  const auto crop = ComputeVideoCrop({{0, 276}, {3840, 1608}}, 3840, 2160, false);
+
+  ASSERT_TRUE(crop);
+  EXPECT_EQ(crop->imageRect.offset.x, 0);
+  EXPECT_EQ(crop->imageRect.offset.y, 276);
+  EXPECT_EQ(crop->imageRect.extent.width, 3840);
+  EXPECT_EQ(crop->imageRect.extent.height, 1608);
+  EXPECT_FLOAT_EQ(crop->scaleX, 1.0f);
+  EXPECT_FLOAT_EQ(crop->scaleY, 1608.0f / 2160.0f);
+  EXPECT_FLOAT_EQ(crop->offsetX, 0.0f);
+  EXPECT_FLOAT_EQ(crop->offsetY, 0.0f);
+}
+
+TEST(TestXrQuadLayout, PillarboxedVideoOnAnUltrawideLayerIsCroppedToItsColumns)
+{
+  const auto crop = ComputeVideoCrop({{960, 0}, {1920, 1080}}, 3840, 1080, false);
+
+  ASSERT_TRUE(crop);
+  EXPECT_EQ(crop->imageRect.offset.x, 960);
+  EXPECT_EQ(crop->imageRect.extent.width, 1920);
+  EXPECT_FLOAT_EQ(crop->scaleX, 0.5f);
+  EXPECT_FLOAT_EQ(crop->scaleY, 1.0f);
+  EXPECT_FLOAT_EQ(crop->offsetX, 0.0f);
+}
+
+TEST(TestXrQuadLayout, VideoRectIsClampedToTheImage)
+{
+  const auto crop = ComputeVideoCrop({{-100, 276}, {1100, 1608}}, 1000, 2160, false);
+
+  ASSERT_TRUE(crop);
+  EXPECT_EQ(crop->imageRect.offset.x, 0);
+  EXPECT_EQ(crop->imageRect.extent.width, 1000);
+  EXPECT_FLOAT_EQ(crop->scaleX, 1.0f);
+}
+
+TEST(TestXrQuadLayout, VideoCropRowsCountFromTheBottomWhenTheImageDoes)
+{
+  const auto crop = ComputeVideoCrop({{0, 0}, {3840, 1000}}, 3840, 2160, true);
+
+  ASSERT_TRUE(crop);
+  EXPECT_EQ(crop->imageRect.offset.y, 1160);
+  EXPECT_FLOAT_EQ(crop->offsetY, (2160.0f / 2.0f - 500.0f) / 2160.0f);
+}
+
+TEST(TestXrQuadLayout, OffCenterVideoMovesTheCropUpAndRight)
+{
+  const auto crop = ComputeVideoCrop({{1920, 0}, {1920, 1080}}, 3840, 2160, false);
+
+  ASSERT_TRUE(crop);
+  EXPECT_FLOAT_EQ(crop->offsetX, 0.25f);
+  EXPECT_FLOAT_EQ(crop->offsetY, 0.25f);
+}
+
+TEST(TestXrQuadLayout, CroppedQuadKeepsItsPixelDensity)
+{
+  const GuiQuad full = ComputeGuiQuad(2.0f, 3.2f, 3840, 2160);
+  const auto crop = ComputeVideoCrop({{0, 276}, {3840, 1608}}, 3840, 2160, false);
+  ASSERT_TRUE(crop);
+
+  const GuiQuad quad = ApplyVideoCrop(full, *crop);
+
+  EXPECT_FLOAT_EQ(quad.size.width, 3.2f);
+  EXPECT_FLOAT_EQ(quad.size.height, 1.8f * 1608.0f / 2160.0f);
+  EXPECT_NEAR(quad.size.width / crop->imageRect.extent.width,
+              full.size.width / 3840.0f, 1e-7f);
+  EXPECT_NEAR(quad.size.height / crop->imageRect.extent.height,
+              full.size.height / 2160.0f, 1e-7f);
+  EXPECT_FLOAT_EQ(quad.pose.position.z, full.pose.position.z);
+}
+
+TEST(TestXrQuadLayout, CroppedQuadIsPlacedWhereThePictureWas)
+{
+  const GuiQuad full = ComputeGuiQuad(2.0f, 3.2f, 3840, 2160);
+  const auto crop = ComputeVideoCrop({{1920, 0}, {1920, 1080}}, 3840, 2160, false);
+  ASSERT_TRUE(crop);
+
+  const GuiQuad quad = ApplyVideoCrop(full, *crop);
+
+  EXPECT_FLOAT_EQ(quad.pose.position.x, 0.8f);
+  EXPECT_FLOAT_EQ(quad.pose.position.y, 0.45f);
+  EXPECT_FLOAT_EQ(quad.size.width, 1.6f);
+  EXPECT_FLOAT_EQ(quad.size.height, 0.9f);
+}
+
+TEST(TestXrQuadLayout, CroppedCylinderKeepsItsPixelDensity)
+{
+  const auto full = ComputeLayerCylinder(XrLayerKind::VIDEO, 2.0f, 3.2f, OFFSETS, 3840, 2160, 0.5f);
+  ASSERT_TRUE(full);
+  const auto crop = ComputeVideoCrop({{0, 276}, {3840, 1608}}, 3840, 2160, false);
+  ASSERT_TRUE(crop);
+
+  const GuiCylinder cylinder = ApplyVideoCrop(*full, *crop);
+
+  const float fullHeight = full->radius * full->centralAngle / full->aspectRatio;
+  const float height = cylinder.radius * cylinder.centralAngle / cylinder.aspectRatio;
+  EXPECT_FLOAT_EQ(cylinder.centralAngle, full->centralAngle);
+  EXPECT_NEAR(height, fullHeight * crop->scaleY, 1e-6f);
+  EXPECT_FLOAT_EQ(cylinder.radius, full->radius);
+}
+
+TEST(TestXrQuadLayout, CroppedCylinderTurnsTowardsTheSideOfThePicture)
+{
+  const auto full = ComputeLayerCylinder(XrLayerKind::VIDEO, 2.0f, 3.2f, OFFSETS, 3840, 2160, 0.5f);
+  ASSERT_TRUE(full);
+  const auto crop = ComputeVideoCrop({{1920, 0}, {1920, 2160}}, 3840, 2160, false);
+  ASSERT_TRUE(crop);
+
+  const GuiCylinder cylinder = ApplyVideoCrop(*full, *crop);
+
+  // A turn about y by a negative angle takes the arc's center (-z) towards +x.
+  EXPECT_FLOAT_EQ(cylinder.centralAngle, full->centralAngle / 2.0f);
+  EXPECT_LT(cylinder.pose.orientation.y, 0.0f);
+  EXPECT_NEAR(2.0f * std::asin(-cylinder.pose.orientation.y), 0.25f * full->centralAngle, 1e-5f);
 }

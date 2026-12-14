@@ -9,6 +9,7 @@
 #include "windowing/openxr/output/XrQuadLayout.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace KODI::WINDOWING::OPENXR
 {
@@ -77,6 +78,59 @@ std::optional<GuiCylinder> ComputeLayerCylinder(XrLayerKind kind,
   cylinder.centralAngle = std::min(width / radius, MAX_CENTRAL_ANGLE);
   cylinder.aspectRatio = static_cast<float>(guiWidth) / static_cast<float>(guiHeight);
   return cylinder;
+}
+
+std::optional<VideoCrop> ComputeVideoCrop(const XrRect2Di& rect,
+                                          int imageWidth,
+                                          int imageHeight,
+                                          bool originBottomLeft)
+{
+  if (imageWidth <= 0 || imageHeight <= 0)
+    return std::nullopt;
+
+  const int x1 = std::max(rect.offset.x, 0);
+  const int y1 = std::max(rect.offset.y, 0);
+  const int x2 = std::min(rect.offset.x + rect.extent.width, imageWidth);
+  const int y2 = std::min(rect.offset.y + rect.extent.height, imageHeight);
+  if (x2 <= x1 || y2 <= y1)
+    return std::nullopt;
+  if (x2 - x1 == imageWidth && y2 - y1 == imageHeight)
+    return std::nullopt;
+
+  const float width = static_cast<float>(imageWidth);
+  const float height = static_cast<float>(imageHeight);
+
+  VideoCrop crop{};
+  crop.imageRect = {{x1, originBottomLeft ? imageHeight - y2 : y1}, {x2 - x1, y2 - y1}};
+  crop.scaleX = static_cast<float>(x2 - x1) / width;
+  crop.scaleY = static_cast<float>(y2 - y1) / height;
+  crop.offsetX = (static_cast<float>(x1 + x2) / 2.0f - width / 2.0f) / width;
+  crop.offsetY = (height / 2.0f - static_cast<float>(y1 + y2) / 2.0f) / height;
+  return crop;
+}
+
+GuiQuad ApplyVideoCrop(const GuiQuad& quad, const VideoCrop& crop)
+{
+  GuiQuad result = quad;
+  result.pose.position.x += crop.offsetX * quad.size.width;
+  result.pose.position.y += crop.offsetY * quad.size.height;
+  result.size.width = quad.size.width * crop.scaleX;
+  result.size.height = quad.size.height * crop.scaleY;
+  return result;
+}
+
+GuiCylinder ApplyVideoCrop(const GuiCylinder& cylinder, const VideoCrop& crop)
+{
+  // The pose is the axis of the cylinder, so turning it about y moves the arc sideways.
+  const float yaw = -crop.offsetX * cylinder.centralAngle;
+  const float height = cylinder.radius * cylinder.centralAngle / cylinder.aspectRatio;
+
+  GuiCylinder result = cylinder;
+  result.pose.orientation = {0.0f, std::sin(yaw / 2.0f), 0.0f, std::cos(yaw / 2.0f)};
+  result.pose.position.y += crop.offsetY * height;
+  result.centralAngle = cylinder.centralAngle * crop.scaleX;
+  result.aspectRatio = cylinder.aspectRatio * crop.scaleX / crop.scaleY;
+  return result;
 }
 
 XrRect2Di ComputeOverlayImageRect(const XrExtent2Di& size, int imageHeight, bool originBottomLeft)

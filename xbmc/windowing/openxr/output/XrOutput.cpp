@@ -20,6 +20,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace KODI::WINDOWING::OPENXR
@@ -464,6 +465,13 @@ void CXrOutput::SetLayerVisible(XrLayerKind kind, bool visible, bool perEye)
   layer.perEye = perEye;
 }
 
+void CXrOutput::SetVideoRect(float x, float y, float width, float height)
+{
+  m_layers[static_cast<size_t>(XrLayerKind::VIDEO)].picture = {
+      {static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y))},
+      {static_cast<int>(std::lround(width)), static_cast<int>(std::lround(height))}};
+}
+
 float CXrOutput::GetGuiShiftPixels(float depth, int guiWidth) const
 {
   const XrPlacement placement = m_placement;
@@ -651,6 +659,17 @@ void CXrOutput::SubmitFrame()
                 cylinder = ComputeLayerCylinder(kind, placement.screenDistance,
                                                 placement.screenWidth, placement.layerOffsets,
                                                 eye.width, eye.height, placement.curvature);
+              if (kind == XrLayerKind::VIDEO)
+              {
+                if (const auto crop = ComputeVideoCrop(layer.picture, eye.width, eye.height,
+                                                       ImageOriginIsBottomLeft()))
+                {
+                  placed.imageRect = crop->imageRect;
+                  placed.quad = ApplyVideoCrop(placed.quad, *crop);
+                  if (cylinder)
+                    cylinder = ApplyVideoCrop(*cylinder, *crop);
+                }
+              }
             }
             XrSpace space = m_space;
             if (placed.space != XrOverlaySpace::LOCAL)

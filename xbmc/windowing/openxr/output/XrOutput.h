@@ -136,6 +136,13 @@ public:
    * \param perEye The layer's eyes were rendered separately; otherwise eye 0 is shown to both.
    */
   void SetLayerVisible(XrLayerKind kind, bool visible, bool perEye);
+  /*!
+   * \brief Where the picture is in the video layer's image, in pixels from the top left.
+   *
+   * The video layer is submitted cropped to it, so what surrounds the picture shows what is
+   * behind the layer. An empty rectangle submits the whole image.
+   */
+  void SetVideoRect(float x, float y, float width, float height);
 
   //! Paces on the runtime and submits the visible layers, reusing their last released images.
   void SubmitFrame();
@@ -196,6 +203,8 @@ private:
     std::array<EyeImages, 2> eyes;
     bool visible{false};
     bool perEye{false};
+    //! The picture within the image of the video layer; empty when the whole image is shown.
+    XrRect2Di picture{};
     std::array<XrCompositionLayerQuad, 2> quads{};
     //! Used instead of the quads while the layer is curved.
     std::array<XrCompositionLayerCylinderKHR, 2> cylinders{};
