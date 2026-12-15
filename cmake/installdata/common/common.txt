@@ -7,6 +7,7 @@ system/keyboardlayouts/*
 system/keymaps/*
 system/language-subtag-registry.txt
 system/library/*
+system/openxr/*
 system/peripherals.xml
 system/playercorefactory.xml
 system/settings/*

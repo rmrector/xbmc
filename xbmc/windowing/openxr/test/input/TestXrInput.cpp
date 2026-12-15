@@ -5,6 +5,7 @@
  *  See LICENSES/README.md for more information.
  */
 
+#include "windowing/openxr/input/XrBindingsFile.h"
 #include "windowing/openxr/input/XrInput.h"
 #include "windowing/openxr/input/XrInputBindings.h"
 #include "windowing/openxr/test/FakeXrApi.h"
@@ -24,10 +25,23 @@ constexpr size_t kHapticCount = 2;
 
 const XrInstance kInstance = MakeHandle<XrInstance>(1);
 const XrSession kSession = MakeHandle<XrSession>(2);
-const std::vector<std::string> kWithValve{XR_VALVE_FRAME_CONTROLLER_EXTENSION};
+const std::vector<std::string> kWithValve{"XR_VALVE_frame_controller_interaction"};
 
 constexpr const char* kFrameProfile = "/interaction_profiles/valve/frame_controller_valve";
 constexpr const char* kTouchProfile = "/interaction_profiles/oculus/touch_controller";
+
+XrBindingProfile Profile(const char* path, std::vector<std::string> extensions = {})
+{
+  return {path,
+          std::move(extensions),
+          {{"/user/hand/right/input/a/click", "a"},
+           {"/user/hand/left/input/trigger/value", "lefttrigger"},
+           {"/user/hand/left/input/thumbstick", "leftstick"}}};
+}
+
+const std::vector<XrProfileChoice> kProfiles{
+    {Profile(kFrameProfile, {"XR_VALVE_frame_controller_interaction"}), std::nullopt},
+    {Profile(kTouchProfile), std::nullopt}};
 
 bool Contains(const std::vector<std::string>& values, const std::string& value)
 {
@@ -39,7 +53,7 @@ TEST(TestXrInput, CreatesEveryActionAndAttachesAfterSuggesting)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   EXPECT_EQ(api.Count("CreateActionSet"), 1);
   EXPECT_EQ(api.actionNames.size(), GetInputActions().size() + kPoseCount + kHapticCount);
@@ -60,17 +74,51 @@ TEST(TestXrInput, SuggestsTheFrameProfileOnlyWithItsExtension)
   {
     CFakeXrApi api;
     CXrInput input(api, kInstance, kSession);
-    ASSERT_TRUE(input.Initialize({}));
+    ASSERT_TRUE(input.Initialize({}, kProfiles));
     EXPECT_FALSE(Contains(api.suggestedProfiles, kFrameProfile));
     EXPECT_TRUE(Contains(api.suggestedProfiles, kTouchProfile));
   }
   {
     CFakeXrApi api;
     CXrInput input(api, kInstance, kSession);
-    ASSERT_TRUE(input.Initialize(kWithValve));
+    ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
     EXPECT_TRUE(Contains(api.suggestedProfiles, kFrameProfile));
     EXPECT_TRUE(Contains(api.suggestedProfiles, kTouchProfile));
   }
+}
+
+TEST(TestXrInput, RejectedUserProfileIsReplacedByTheSystemOne)
+{
+  CFakeXrApi api;
+  api.suggestResult = XR_ERROR_PATH_UNSUPPORTED;
+  CXrInput input(api, kInstance, kSession);
+  const std::vector<XrProfileChoice> profiles{
+      {Profile(kTouchProfile), Profile(kTouchProfile)}};
+  EXPECT_TRUE(input.Initialize({}, profiles));
+  EXPECT_EQ(api.Count("SuggestInteractionProfileBindings"), 2);
+}
+
+TEST(TestXrInput, DisabledProfileIsNotSuggestedAndHasNoFallback)
+{
+  CFakeXrApi api;
+  CXrInput input(api, kInstance, kSession);
+  XrBindingProfile disabled = Profile(kFrameProfile);
+  disabled.disabled = true;
+  const std::vector<XrProfileChoice> profiles{{disabled, Profile(kFrameProfile)},
+                                              {Profile(kTouchProfile), std::nullopt}};
+  EXPECT_TRUE(input.Initialize({}, profiles));
+  EXPECT_FALSE(Contains(api.suggestedProfiles, kFrameProfile));
+  EXPECT_TRUE(Contains(api.suggestedProfiles, kTouchProfile));
+}
+
+TEST(TestXrInput, AcceptedUserProfileIsSuggestedOnce)
+{
+  CFakeXrApi api;
+  CXrInput input(api, kInstance, kSession);
+  const std::vector<XrProfileChoice> profiles{
+      {Profile(kTouchProfile), Profile(kTouchProfile)}};
+  EXPECT_TRUE(input.Initialize({}, profiles));
+  EXPECT_EQ(api.Count("SuggestInteractionProfileBindings"), 1);
 }
 
 TEST(TestXrInput, RejectedSuggestionStillAttaches)
@@ -78,7 +126,7 @@ TEST(TestXrInput, RejectedSuggestionStillAttaches)
   CFakeXrApi api;
   api.suggestResult = XR_ERROR_PATH_UNSUPPORTED;
   CXrInput input(api, kInstance, kSession);
-  EXPECT_TRUE(input.Initialize(kWithValve));
+  EXPECT_TRUE(input.Initialize(kWithValve, kProfiles));
   EXPECT_EQ(api.Count("AttachSessionActionSets"), 1);
 }
 
@@ -87,7 +135,7 @@ TEST(TestXrInput, FailedAttachReportsFailureAndDisablesSync)
   CFakeXrApi api;
   api.attachResult = XR_ERROR_ACTIONSETS_ALREADY_ATTACHED;
   CXrInput input(api, kInstance, kSession);
-  EXPECT_FALSE(input.Initialize(kWithValve));
+  EXPECT_FALSE(input.Initialize(kWithValve, kProfiles));
 
   input.Sync();
   input.LogBindings();
@@ -102,7 +150,7 @@ TEST(TestXrInput, SyncNeedsAnAttachedSet)
   input.Sync();
   EXPECT_EQ(api.Count("SyncActions"), 0);
 
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
   input.Sync();
   EXPECT_EQ(api.Count("SyncActions"), 1);
 }
@@ -112,7 +160,7 @@ TEST(TestXrInput, DestroysTheActionSetOnce)
   CFakeXrApi api;
   {
     CXrInput input(api, kInstance, kSession);
-    ASSERT_TRUE(input.Initialize(kWithValve));
+    ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
   }
   EXPECT_EQ(api.Count("DestroyActionSet"), 1);
 }
@@ -125,7 +173,7 @@ TEST(TestXrInput, LogsTheActiveProfileAndEveryActionsSources)
   api.boundSources = {"/user/hand/right/input/a/click"};
 
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
   EXPECT_TRUE(input.LogBindings());
 
   EXPECT_GE(api.Count("GetCurrentInteractionProfile"), 2);
@@ -142,7 +190,7 @@ TEST(TestXrInput, PoseSpacesExistOnlyAfterAttaching)
   for (size_t i = 0; i < kPoseCount; ++i)
     EXPECT_EQ(input.GetPoseSpace(static_cast<XrPose>(i)), XR_NULL_HANDLE);
 
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
   for (size_t i = 0; i < kPoseCount; ++i)
     EXPECT_NE(input.GetPoseSpace(static_cast<XrPose>(i)), XR_NULL_HANDLE);
 
@@ -156,7 +204,7 @@ TEST(TestXrInput, EachPoseHasItsOwnActionAndSpace)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   EXPECT_TRUE(Contains(api.actionNames, "left_grip_pose"));
   EXPECT_TRUE(Contains(api.actionNames, "right_grip_pose"));
@@ -171,7 +219,7 @@ TEST(TestXrInput, PulseVibratesTheNamedHandWithTheClampedAmplitude)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   EXPECT_TRUE(input.Pulse(XrHand::LEFT, {0.5f, 20'000'000}));
   EXPECT_TRUE(input.Pulse(XrHand::RIGHT, {3.0f, 10'000'000}));
@@ -188,7 +236,7 @@ TEST(TestXrInput, CreatesAHapticActionPerHand)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   EXPECT_TRUE(Contains(api.actionNames, "left_haptic"));
   EXPECT_TRUE(Contains(api.actionNames, "right_haptic"));
@@ -199,7 +247,7 @@ TEST(TestXrInput, DestroysEveryPoseSpace)
   CFakeXrApi api;
   {
     CXrInput input(api, kInstance, kSession);
-    ASSERT_TRUE(input.Initialize(kWithValve));
+    ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
   }
   EXPECT_EQ(api.Count("DestroySpace"), static_cast<int>(kPoseCount));
 }
@@ -209,7 +257,7 @@ TEST(TestXrInput, RepeatedProfileChangesLogOnlyWhatChanged)
   CFakeXrApi api;
   api.boundSources = {"/user/hand/right/input/a/click"};
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   // No profile is active yet: one line, and the actions are not listed.
   EXPECT_TRUE(input.LogBindings());
@@ -232,7 +280,7 @@ TEST(TestXrInput, ReadStateIsNeutralBeforeAttach)
   CXrInput input(api, kInstance, kSession);
 
   const XrGamepadState state = input.ReadState();
-  EXPECT_FALSE(state.buttons[static_cast<size_t>(XrGamepadButton::A)]);
+  EXPECT_FALSE(state.buttons[0]);
   EXPECT_EQ(api.Count("GetActionStateBoolean"), 0);
 }
 
@@ -240,25 +288,23 @@ TEST(TestXrInput, ReadStateMapsEachActionToItsSlot)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
   api.booleanStates["a"] = true;
-  api.booleanStates["dpad_left"] = true;
-  api.booleanStates["stick_r_click"] = true;
-  api.booleanStates["shoulder_l"] = false;
-  api.floatStates["trigger_l"] = 0.25f;
-  api.floatStates["trigger_r"] = 0.75f;
-  api.vectorStates["stick_l"] = {-0.5f, 0.5f};
-  api.vectorStates["stick_r"] = {1.0f, -1.0f};
+  api.booleanStates["left"] = true;
+  api.booleanStates["rightthumb"] = true;
+  api.booleanStates["leftbumper"] = false;
+  api.floatStates["lefttrigger"] = 0.25f;
+  api.floatStates["righttrigger"] = 0.75f;
+  api.vectorStates["leftstick"] = {-0.5f, 0.5f};
+  api.vectorStates["rightstick"] = {1.0f, -1.0f};
 
   const XrGamepadState state = input.ReadState();
-  const auto pressed = [&state](XrGamepadButton button)
-  { return state.buttons[static_cast<size_t>(button)]; };
-  EXPECT_TRUE(pressed(XrGamepadButton::A));
-  EXPECT_TRUE(pressed(XrGamepadButton::DpadLeft));
-  EXPECT_TRUE(pressed(XrGamepadButton::StickRightClick));
-  EXPECT_FALSE(pressed(XrGamepadButton::ShoulderLeft));
-  EXPECT_FALSE(pressed(XrGamepadButton::B));
+  EXPECT_TRUE(state.buttons[0]); // a
+  EXPECT_TRUE(state.buttons[8]); // left
+  EXPECT_TRUE(state.buttons[13]); // rightthumb
+  EXPECT_FALSE(state.buttons[10]); // leftbumper
+  EXPECT_FALSE(state.buttons[1]); // b
   EXPECT_FLOAT_EQ(state.triggers[XR_GAMEPAD_LEFT], 0.25f);
   EXPECT_FLOAT_EQ(state.triggers[XR_GAMEPAD_RIGHT], 0.75f);
   EXPECT_FLOAT_EQ(state.sticks[XR_GAMEPAD_LEFT].x, -0.5f);
@@ -271,10 +317,10 @@ TEST(TestXrInput, ReadStateTreatsInactiveActionsAsNeutralAndClampsRange)
 {
   CFakeXrApi api;
   CXrInput input(api, kInstance, kSession);
-  ASSERT_TRUE(input.Initialize(kWithValve));
+  ASSERT_TRUE(input.Initialize(kWithValve, kProfiles));
 
-  api.floatStates["trigger_l"] = 1.5f;
-  api.vectorStates["stick_l"] = {-2.0f, 2.0f};
+  api.floatStates["lefttrigger"] = 1.5f;
+  api.vectorStates["leftstick"] = {-2.0f, 2.0f};
 
   const XrGamepadState state = input.ReadState();
   EXPECT_FLOAT_EQ(state.triggers[XR_GAMEPAD_LEFT], 1.0f);

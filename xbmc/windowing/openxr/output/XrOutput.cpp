@@ -12,7 +12,7 @@
 #include "utils/TimeUtils.h"
 #include "utils/log.h"
 #include "windowing/openxr/core/XrAndroid.h"
-#include "windowing/openxr/input/XrInputBindings.h"
+#include "windowing/openxr/input/XrBindingsFile.h"
 #include "windowing/openxr/overlays/XrPanelVisibility.h"
 
 #if defined(TARGET_ANDROID)
@@ -38,7 +38,8 @@ bool CXrOutput::Initialize()
   const std::vector<std::string> supported = m_loader.EnumerateInstanceExtensions();
   LogLoaderInfo(m_loader);
   std::vector<std::string> optional = OptionalExtensions();
-  optional.emplace_back(XR_VALVE_FRAME_CONTROLLER_EXTENSION);
+  for (std::string& name : GetRequiredExtensions(LoadBindingProfiles()))
+    optional.emplace_back(std::move(name));
   optional.emplace_back(XR_EXT_LOCAL_FLOOR_EXTENSION_NAME);
   optional.emplace_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME);
   optional.emplace_back(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
@@ -153,7 +154,7 @@ bool CXrOutput::CreateSession()
   UpdateStageBounds();
 
   m_input =std::make_unique<CXrInput>(m_loader, m_instance, m_session->Get());
-  m_input->Initialize(m_enabledExtensions);
+  m_input->Initialize(m_enabledExtensions, LoadBindingProfiles());
   m_session->SetEventObserver(
       [this](const XrEventDataBuffer& event)
       {

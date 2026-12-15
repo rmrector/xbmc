@@ -9,7 +9,6 @@
 #include "windowing/openxr/input/PeripheralBusOpenXR.h"
 
 #include "games/controllers/ControllerIDs.h"
-#include "games/controllers/DefaultController.h"
 #include "input/joysticks/DriverPrimitive.h"
 #include "input/joysticks/JoystickTypes.h"
 #include "input/joysticks/interfaces/IButtonMap.h"
@@ -30,32 +29,15 @@ constexpr const char* JOYSTICK_PROVIDER_OPENXR = "openxr";
 constexpr const char* DEVICE_LOCATION = "openxr/gamepad";
 constexpr const char* DEVICE_NAME = "OpenXR controllers";
 
-const std::array<const char*, XR_GAMEPAD_BUTTON_COUNT> BUTTON_FEATURES{
-    GAME::CDefaultController::FEATURE_A,
-    GAME::CDefaultController::FEATURE_B,
-    GAME::CDefaultController::FEATURE_X,
-    GAME::CDefaultController::FEATURE_Y,
-    GAME::CDefaultController::FEATURE_START,
-    GAME::CDefaultController::FEATURE_BACK,
-    GAME::CDefaultController::FEATURE_UP,
-    GAME::CDefaultController::FEATURE_DOWN,
-    GAME::CDefaultController::FEATURE_LEFT,
-    GAME::CDefaultController::FEATURE_RIGHT,
-    GAME::CDefaultController::FEATURE_LEFT_BUMPER,
-    GAME::CDefaultController::FEATURE_RIGHT_BUMPER,
-    GAME::CDefaultController::FEATURE_LEFT_THUMB,
-    GAME::CDefaultController::FEATURE_RIGHT_THUMB,
-};
-
-JOYSTICK::CDriverPrimitive Semiaxis(XrDriverAxis axis, JOYSTICK::SEMIAXIS_DIRECTION direction)
+JOYSTICK::CDriverPrimitive Semiaxis(unsigned int axis, JOYSTICK::SEMIAXIS_DIRECTION direction)
 {
-  return {static_cast<unsigned int>(axis), 0, direction, 1};
+  return {axis, 0, direction, 1};
 }
 
 void MapStick(JOYSTICK::IButtonMap& buttonMap,
               const char* feature,
-              XrDriverAxis x,
-              XrDriverAxis y)
+              unsigned int x,
+              unsigned int y)
 {
   using Direction = JOYSTICK::ANALOG_STICK_DIRECTION;
   using Semi = JOYSTICK::SEMIAXIS_DIRECTION;
@@ -99,18 +81,27 @@ bool CPeripheralBusOpenXR::InitializeButtonMap(const CPeripheral& peripheral,
   if (buttonMap.ControllerID() != GAME::DEFAULT_CONTROLLER_ID)
     return false;
 
-  for (unsigned int i = 0; i < XR_DRIVER_BUTTON_COUNT; ++i)
-    buttonMap.AddScalar(BUTTON_FEATURES[i], {JOYSTICK::PRIMITIVE_TYPE::BUTTON, i});
-
   using Semi = JOYSTICK::SEMIAXIS_DIRECTION;
-  buttonMap.AddScalar(GAME::CDefaultController::FEATURE_LEFT_TRIGGER,
-                      Semiaxis(XrDriverAxis::TriggerLeft, Semi::POSITIVE));
-  buttonMap.AddScalar(GAME::CDefaultController::FEATURE_RIGHT_TRIGGER,
-                      Semiaxis(XrDriverAxis::TriggerRight, Semi::POSITIVE));
-  MapStick(buttonMap, GAME::CDefaultController::FEATURE_LEFT_STICK, XrDriverAxis::StickLeftX,
-           XrDriverAxis::StickLeftY);
-  MapStick(buttonMap, GAME::CDefaultController::FEATURE_RIGHT_STICK, XrDriverAxis::StickRightX,
-           XrDriverAxis::StickRightY);
+  const auto actions = GetInputActions();
+  for (size_t i = 0; i < actions.size(); ++i)
+  {
+    const size_t index = GetTypeIndex(i);
+    switch (actions[i].type)
+    {
+      case XR_ACTION_TYPE_BOOLEAN_INPUT:
+        buttonMap.AddScalar(actions[i].feature,
+                            {JOYSTICK::PRIMITIVE_TYPE::BUTTON, static_cast<unsigned int>(index)});
+        break;
+      case XR_ACTION_TYPE_FLOAT_INPUT:
+        buttonMap.AddScalar(actions[i].feature, Semiaxis(GetTriggerAxis(index), Semi::POSITIVE));
+        break;
+      case XR_ACTION_TYPE_VECTOR2F_INPUT:
+        MapStick(buttonMap, actions[i].feature, GetStickAxisX(index), GetStickAxisY(index));
+        break;
+      default:
+        break;
+    }
+  }
 
   buttonMap.SaveButtonMap();
   return true;

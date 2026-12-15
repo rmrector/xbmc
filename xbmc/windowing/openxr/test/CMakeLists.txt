@@ -6,6 +6,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               core/TestXrSteamVr.cpp
               core/TestXrSwapchain.cpp
               graphics/TestXrGraphicsBindingGL.cpp
+              input/TestXrBindingsFile.cpp
               input/TestXrGamepadDriver.cpp
               input/TestXrInput.cpp
               input/TestXrInputBindings.cpp

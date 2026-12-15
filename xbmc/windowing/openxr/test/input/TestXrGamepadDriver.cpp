@@ -13,16 +13,36 @@ using namespace KODI::WINDOWING::OPENXR;
 
 namespace
 {
-constexpr unsigned int Index(XrGamepadButton button)
-{
-  return static_cast<unsigned int>(button);
-}
-
-constexpr unsigned int Index(XrDriverAxis axis)
-{
-  return static_cast<unsigned int>(axis);
-}
+// Table positions of the features used below.
+constexpr unsigned int BUTTON_A = 0;
+constexpr unsigned int BUTTON_B = 1;
+constexpr unsigned int BUTTON_UP = 6;
 } // namespace
+
+TEST(TestXrGamepadDriver, DriverIndexesFollowTheActionTable)
+{
+  const auto actions = GetInputActions();
+  size_t buttons = 0;
+  for (size_t i = 0; i < actions.size(); ++i)
+  {
+    if (actions[i].type == XR_ACTION_TYPE_BOOLEAN_INPUT)
+      EXPECT_EQ(GetTypeIndex(i), buttons++) << actions[i].feature;
+  }
+  EXPECT_EQ(buttons, XR_DRIVER_BUTTON_COUNT);
+
+  EXPECT_EQ(GetTypeIndex(14), 0u); // lefttrigger
+  EXPECT_EQ(GetTypeIndex(15), 1u); // righttrigger
+  EXPECT_EQ(GetTypeIndex(16), 0u); // leftstick
+  EXPECT_EQ(GetTypeIndex(17), 1u); // rightstick
+
+  EXPECT_EQ(GetTriggerAxis(0), 0u);
+  EXPECT_EQ(GetTriggerAxis(1), 1u);
+  EXPECT_EQ(GetStickAxisX(0), 2u);
+  EXPECT_EQ(GetStickAxisY(0), 3u);
+  EXPECT_EQ(GetStickAxisX(1), 4u);
+  EXPECT_EQ(GetStickAxisY(1), 5u);
+  EXPECT_EQ(XR_DRIVER_AXIS_COUNT, 6u);
+}
 
 TEST(TestXrGamepadDriver, AxesFollowTheDriverLayout)
 {
@@ -32,18 +52,18 @@ TEST(TestXrGamepadDriver, AxesFollowTheDriverLayout)
   state.sticks[XR_GAMEPAD_RIGHT] = {1.0f, -1.0f};
 
   const auto axes = GetDriverAxes(state);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::TriggerLeft)], 0.25f);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::TriggerRight)], 0.75f);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::StickLeftX)], -0.5f);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::StickLeftY)], 0.5f);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::StickRightX)], 1.0f);
-  EXPECT_FLOAT_EQ(axes[Index(XrDriverAxis::StickRightY)], -1.0f);
+  EXPECT_FLOAT_EQ(axes[GetTriggerAxis(XR_GAMEPAD_LEFT)], 0.25f);
+  EXPECT_FLOAT_EQ(axes[GetTriggerAxis(XR_GAMEPAD_RIGHT)], 0.75f);
+  EXPECT_FLOAT_EQ(axes[GetStickAxisX(XR_GAMEPAD_LEFT)], -0.5f);
+  EXPECT_FLOAT_EQ(axes[GetStickAxisY(XR_GAMEPAD_LEFT)], 0.5f);
+  EXPECT_FLOAT_EQ(axes[GetStickAxisX(XR_GAMEPAD_RIGHT)], 1.0f);
+  EXPECT_FLOAT_EQ(axes[GetStickAxisY(XR_GAMEPAD_RIGHT)], -1.0f);
 }
 
 TEST(TestXrGamepadDriver, IdenticalStatesHaveNoChanges)
 {
   XrGamepadState state;
-  state.buttons[Index(XrGamepadButton::A)] = true;
+  state.buttons[BUTTON_A] = true;
   state.triggers[XR_GAMEPAD_LEFT] = 0.5f;
 
   EXPECT_TRUE(GetDriverChanges(state, state).Empty());
@@ -53,13 +73,13 @@ TEST(TestXrGamepadDriver, ReportsPressAndReleaseOfOnlyTheChangedButtons)
 {
   XrGamepadState released;
   XrGamepadState pressed;
-  pressed.buttons[Index(XrGamepadButton::B)] = true;
-  pressed.buttons[Index(XrGamepadButton::DpadUp)] = true;
+  pressed.buttons[BUTTON_B] = true;
+  pressed.buttons[BUTTON_UP] = true;
 
   const XrDriverChanges down = GetDriverChanges(released, pressed);
   ASSERT_EQ(down.buttons.size(), 2u);
-  EXPECT_EQ(down.buttons[0], (std::pair<unsigned int, bool>{Index(XrGamepadButton::B), true}));
-  EXPECT_EQ(down.buttons[1], (std::pair<unsigned int, bool>{Index(XrGamepadButton::DpadUp), true}));
+  EXPECT_EQ(down.buttons[0], (std::pair<unsigned int, bool>{BUTTON_B, true}));
+  EXPECT_EQ(down.buttons[1], (std::pair<unsigned int, bool>{BUTTON_UP, true}));
   EXPECT_TRUE(down.axes.empty());
 
   const XrDriverChanges up = GetDriverChanges(pressed, released);
@@ -78,9 +98,9 @@ TEST(TestXrGamepadDriver, ReportsChangedAxesWithTheirNewValue)
   const XrDriverChanges changes = GetDriverChanges(before, after);
   EXPECT_TRUE(changes.buttons.empty());
   ASSERT_EQ(changes.axes.size(), 2u);
-  EXPECT_EQ(changes.axes[0].first, Index(XrDriverAxis::TriggerRight));
+  EXPECT_EQ(changes.axes[0].first, GetTriggerAxis(XR_GAMEPAD_RIGHT));
   EXPECT_FLOAT_EQ(changes.axes[0].second, 0.5f);
-  EXPECT_EQ(changes.axes[1].first, Index(XrDriverAxis::StickLeftY));
+  EXPECT_EQ(changes.axes[1].first, GetStickAxisY(XR_GAMEPAD_LEFT));
   EXPECT_FLOAT_EQ(changes.axes[1].second, -1.0f);
 }
 

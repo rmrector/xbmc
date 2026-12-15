@@ -9,7 +9,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               input/PeripheralBusOpenXR.cpp
               input/XrGamepadDriver.cpp
               input/XrInput.cpp
-              input/XrInputBindings.cpp
+              input/XrBindingsFile.cpp
               output/XrBackendCore.cpp
               output/XrDebugText.cpp
               output/XrDiagnostics.cpp
@@ -55,6 +55,7 @@ if(TARGET ${APP_NAME_LC}::OpenXR)
               input/XrGamepadDriver.h
               input/XrHaptics.h
               input/XrInput.h
+              input/XrBindingsFile.h
               input/XrInputBindings.h
               output/XrBackendCore.h
               output/XrDebugText.h

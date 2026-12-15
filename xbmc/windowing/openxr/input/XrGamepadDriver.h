@@ -17,20 +17,25 @@
 namespace KODI::WINDOWING::OPENXR
 {
 
-//! Driver indexes of the virtual joystick. Buttons follow XrGamepadButton.
-enum class XrDriverAxis : unsigned int
-{
-  TriggerLeft,
-  TriggerRight,
-  StickLeftX,
-  StickLeftY,
-  StickRightX,
-  StickRightY,
-  Count,
-};
-
+//! Driver indexes of the virtual joystick, derived from the action table (see XR_INPUT_ACTIONS).
 constexpr unsigned int XR_DRIVER_BUTTON_COUNT = XR_GAMEPAD_BUTTON_COUNT;
-constexpr unsigned int XR_DRIVER_AXIS_COUNT = static_cast<unsigned int>(XrDriverAxis::Count);
+constexpr unsigned int XR_DRIVER_AXIS_COUNT =
+    static_cast<unsigned int>(XR_GAMEPAD_TRIGGER_COUNT + 2 * XR_GAMEPAD_STICK_COUNT);
+
+constexpr unsigned int GetTriggerAxis(size_t trigger)
+{
+  return static_cast<unsigned int>(trigger);
+}
+
+constexpr unsigned int GetStickAxisX(size_t stick)
+{
+  return static_cast<unsigned int>(XR_GAMEPAD_TRIGGER_COUNT + 2 * stick);
+}
+
+constexpr unsigned int GetStickAxisY(size_t stick)
+{
+  return GetStickAxisX(stick) + 1;
+}
 
 //! What differs between two gamepad states, as driver indexes and new values.
 struct XrDriverChanges
@@ -42,7 +47,7 @@ struct XrDriverChanges
 };
 
 /*!
- * \brief Axis values of a state by XrDriverAxis. Stick y is positive up.
+ * \brief Axis values of a state by driver axis index. Stick y is positive up.
  */
 std::array<float, XR_DRIVER_AXIS_COUNT> GetDriverAxes(const XrGamepadState& state);
 

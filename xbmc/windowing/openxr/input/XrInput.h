@@ -9,6 +9,7 @@
 #pragma once
 
 #include "windowing/openxr/core/IXrApi.h"
+#include "windowing/openxr/input/XrBindingsFile.h"
 #include "windowing/openxr/input/XrHaptics.h"
 #include "windowing/openxr/input/XrInputBindings.h"
 
@@ -48,9 +49,12 @@ public:
    * \brief Creates the actions, suggests bindings and attaches the set to the session.
    * \param enabledExtensions Extensions enabled on the instance; profiles that need another one
    *        are skipped.
+   * \param profiles The suggested bindings. A user profile the runtime rejects is replaced by
+   *        its system fallback.
    * \return False when the set could not be attached.
    */
-  bool Initialize(const std::vector<std::string>& enabledExtensions);
+  bool Initialize(const std::vector<std::string>& enabledExtensions,
+                  const std::vector<XrProfileChoice>& profiles);
 
   //! Syncs the actions. Only meaningful while the session is focused.
   void Sync();

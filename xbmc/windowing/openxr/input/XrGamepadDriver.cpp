@@ -14,15 +14,13 @@ namespace KODI::WINDOWING::OPENXR
 std::array<float, XR_DRIVER_AXIS_COUNT> GetDriverAxes(const XrGamepadState& state)
 {
   std::array<float, XR_DRIVER_AXIS_COUNT> axes{};
-  const auto set = [&axes](XrDriverAxis axis, float value)
-  { axes[static_cast<size_t>(axis)] = value; };
-
-  set(XrDriverAxis::TriggerLeft, state.triggers[XR_GAMEPAD_LEFT]);
-  set(XrDriverAxis::TriggerRight, state.triggers[XR_GAMEPAD_RIGHT]);
-  set(XrDriverAxis::StickLeftX, state.sticks[XR_GAMEPAD_LEFT].x);
-  set(XrDriverAxis::StickLeftY, state.sticks[XR_GAMEPAD_LEFT].y);
-  set(XrDriverAxis::StickRightX, state.sticks[XR_GAMEPAD_RIGHT].x);
-  set(XrDriverAxis::StickRightY, state.sticks[XR_GAMEPAD_RIGHT].y);
+  for (size_t i = 0; i < XR_GAMEPAD_TRIGGER_COUNT; ++i)
+    axes[GetTriggerAxis(i)] = state.triggers[i];
+  for (size_t i = 0; i < XR_GAMEPAD_STICK_COUNT; ++i)
+  {
+    axes[GetStickAxisX(i)] = state.sticks[i].x;
+    axes[GetStickAxisY(i)] = state.sticks[i].y;
+  }
   return axes;
 }
 

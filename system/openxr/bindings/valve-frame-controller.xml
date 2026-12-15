@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Suggested bindings for the Steam Frame controllers. To change them, copy this file to
+     userdata/openxr/bindings and edit it; it replaces this file for the same profile.
+     To turn the profile off (for example to test the Touch bindings on a Frame), make the user
+     file just <interactionprofile path="..." disabled="true"/>; its extension is then not enabled.
+     Changes apply the next time Kodi starts in VR. -->
+<interactionprofile path="/interaction_profiles/valve/frame_controller_valve">
+  <requires extension="XR_VALVE_frame_controller_interaction"/>
+  <bindings type="controller" id="game.controller.default">
+    <binding path="/user/hand/right/input/a/click" target="a"/>
+    <binding path="/user/hand/right/input/b/click" target="b"/>
+    <binding path="/user/hand/right/input/x/click" target="x"/>
+    <binding path="/user/hand/right/input/y/click" target="y"/>
+    <binding path="/user/hand/right/input/menu/click" target="start"/>
+    <binding path="/user/hand/left/input/view/click" target="back"/>
+    <binding path="/user/hand/left/input/dpad_up/click" target="up"/>
+    <binding path="/user/hand/left/input/dpad_down/click" target="down"/>
+    <binding path="/user/hand/left/input/dpad_left/click" target="left"/>
+    <binding path="/user/hand/left/input/dpad_right/click" target="right"/>
+    <binding path="/user/hand/left/input/bumper/click" target="leftbumper"/>
+    <binding path="/user/hand/right/input/bumper/click" target="rightbumper"/>
+    <binding path="/user/hand/left/input/thumbstick/click" target="leftthumb"/>
+    <binding path="/user/hand/right/input/thumbstick/click" target="rightthumb"/>
+    <binding path="/user/hand/left/input/trigger/value" target="lefttrigger"/>
+    <binding path="/user/hand/right/input/trigger/value" target="righttrigger"/>
+    <binding path="/user/hand/left/input/thumbstick" target="leftstick"/>
+    <binding path="/user/hand/right/input/thumbstick" target="rightstick"/>
+  </bindings>
+</interactionprofile>

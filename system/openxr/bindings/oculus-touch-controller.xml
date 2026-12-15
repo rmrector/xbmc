@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Suggested bindings for the Quest (Touch) controllers. To change them, copy this file to
+     userdata/openxr/bindings and edit it; it replaces this file for the same profile.
+     Changes apply the next time Kodi starts in VR. -->
+<interactionprofile path="/interaction_profiles/oculus/touch_controller">
+  <bindings type="controller" id="game.controller.default">
+    <binding path="/user/hand/right/input/a/click" target="a"/>
+    <binding path="/user/hand/right/input/b/click" target="b"/>
+    <binding path="/user/hand/left/input/x/click" target="x"/>
+    <binding path="/user/hand/left/input/y/click" target="y"/>
+    <binding path="/user/hand/left/input/menu/click" target="start"/>
+    <binding path="/user/hand/left/input/thumbstick/click" target="leftthumb"/>
+    <binding path="/user/hand/right/input/thumbstick/click" target="rightthumb"/>
+    <binding path="/user/hand/left/input/trigger/value" target="lefttrigger"/>
+    <binding path="/user/hand/right/input/trigger/value" target="righttrigger"/>
+    <binding path="/user/hand/left/input/thumbstick" target="leftstick"/>
+    <binding path="/user/hand/right/input/thumbstick" target="rightstick"/>
+  </bindings>
+</interactionprofile>

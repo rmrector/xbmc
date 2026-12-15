@@ -67,7 +67,8 @@ CXrInput::~CXrInput()
     m_api.DestroyActionSet(m_actionSet);
 }
 
-bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
+bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions,
+                          const std::vector<XrProfileChoice>& profiles)
 {
   XrActionSetCreateInfo setInfo = XrStruct<XrActionSetCreateInfo>(XR_TYPE_ACTION_SET_CREATE_INFO);
   CopyString(setInfo.actionSetName, XR_MAX_ACTION_SET_NAME_SIZE, "kodi_gamepad");
@@ -84,19 +85,19 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
   for (const XrInputAction& action : GetInputActions())
   {
     XrActionCreateInfo info = XrStruct<XrActionCreateInfo>(XR_TYPE_ACTION_CREATE_INFO);
-    CopyString(info.actionName, XR_MAX_ACTION_NAME_SIZE, action.name);
-    CopyString(info.localizedActionName, XR_MAX_LOCALIZED_ACTION_NAME_SIZE, action.localizedName);
+    CopyString(info.actionName, XR_MAX_ACTION_NAME_SIZE, action.feature);
+    CopyString(info.localizedActionName, XR_MAX_LOCALIZED_ACTION_NAME_SIZE, action.feature);
     info.actionType = action.type;
 
     XrAction handle{XR_NULL_HANDLE};
     result = m_api.CreateAction(m_actionSet, &info, &handle);
     if (XR_FAILED(result))
     {
-      CLog::Log(LOGERROR, "OpenXR input: unable to create action {} ({})", action.name,
+      CLog::Log(LOGERROR, "OpenXR input: unable to create action {} ({})", action.feature,
                 static_cast<int>(result));
       return false;
     }
-    m_actions.emplace_back(action.name, handle);
+    m_actions.emplace_back(action.feature, handle);
   }
 
   // Not part of GetInputActions(): they are not gamepad inputs. Kept last so the table's indexes
@@ -143,28 +144,19 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
     return it != m_actions.end() ? it->second : XR_NULL_HANDLE;
   };
 
-  for (const XrInputProfile& profile : GetInputProfiles())
+  const auto suggest = [&](const XrBindingProfile& profile) -> XrResult
   {
-    if (profile.extension &&
-        std::ranges::find(enabledExtensions, std::string(profile.extension)) ==
-            enabledExtensions.end())
-    {
-      CLog::Log(LOGINFO, "OpenXR input: {} skipped, {} is not enabled", profile.path,
-                profile.extension);
-      continue;
-    }
-
     XrPath profilePath{XR_NULL_PATH};
-    std::vector<XrActionSuggestedBinding> bindings;
-    if (XR_FAILED(m_api.StringToPath(m_instance, profile.path, &profilePath)))
-      continue;
+    if (XR_FAILED(m_api.StringToPath(m_instance, profile.path.c_str(), &profilePath)))
+      return XR_ERROR_PATH_FORMAT_INVALID;
 
-    for (const XrInputBinding& binding : profile.bindings)
+    std::vector<XrActionSuggestedBinding> bindings;
+    for (const XrBinding& binding : profile.bindings)
     {
       XrActionSuggestedBinding suggested{};
-      suggested.action = findAction(binding.action);
+      suggested.action = findAction(binding.target);
       if (suggested.action == XR_NULL_HANDLE ||
-          XR_FAILED(m_api.StringToPath(m_instance, binding.path, &suggested.binding)))
+          XR_FAILED(m_api.StringToPath(m_instance, binding.path.c_str(), &suggested.binding)))
         continue;
       bindings.push_back(suggested);
     }
@@ -189,10 +181,43 @@ bool CXrInput::Initialize(const std::vector<std::string>& enabledExtensions)
     suggestion.interactionProfile = profilePath;
     suggestion.countSuggestedBindings = static_cast<uint32_t>(bindings.size());
     suggestion.suggestedBindings = bindings.data();
-    result = m_api.SuggestInteractionProfileBindings(m_instance, &suggestion);
-    CLog::Log(result == XR_SUCCESS ? LOGINFO : LOGWARNING,
+    const XrResult suggested = m_api.SuggestInteractionProfileBindings(m_instance, &suggestion);
+    CLog::Log(suggested == XR_SUCCESS ? LOGINFO : LOGWARNING,
               "OpenXR input: suggested {} bindings for {} (result {})", bindings.size(),
-              profile.path, static_cast<int>(result));
+              profile.path, static_cast<int>(suggested));
+    return suggested;
+  };
+
+  const auto supported = [&enabledExtensions](const XrBindingProfile& profile)
+  {
+    for (const std::string& extension : profile.extensions)
+    {
+      if (std::ranges::find(enabledExtensions, extension) == enabledExtensions.end())
+      {
+        CLog::Log(LOGINFO, "OpenXR input: {} skipped, {} is not enabled", profile.path, extension);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  for (const XrProfileChoice& choice : profiles)
+  {
+    if (choice.primary.disabled)
+    {
+      CLog::Log(LOGINFO, "OpenXR input: {} is disabled", choice.primary.path);
+      continue;
+    }
+
+    const bool usePrimary = supported(choice.primary);
+    if (usePrimary && XR_SUCCEEDED(suggest(choice.primary)))
+      continue;
+
+    if (choice.fallback && supported(*choice.fallback))
+    {
+      CLog::Log(LOGWARNING, "OpenXR input: using the system bindings for {}", choice.fallback->path);
+      suggest(*choice.fallback);
+    }
   }
 
   XrSessionActionSetsAttachInfo attachInfo = XrStruct<XrSessionActionSetsAttachInfo>(XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO);
@@ -248,6 +273,7 @@ XrGamepadState CXrInput::ReadState() const
   for (size_t i = 0; i < actions.size(); ++i)
   {
     const XrInputAction& action = actions[i];
+    const size_t slot = GetTypeIndex(i);
     XrActionStateGetInfo info = XrStruct<XrActionStateGetInfo>(XR_TYPE_ACTION_STATE_GET_INFO);
     info.action = m_actions[i].second;
 
@@ -257,21 +283,21 @@ XrGamepadState CXrInput::ReadState() const
       {
         XrActionStateBoolean value = XrStruct<XrActionStateBoolean>(XR_TYPE_ACTION_STATE_BOOLEAN);
         if (XR_SUCCEEDED(m_api.GetActionStateBoolean(m_session, &info, &value)) && value.isActive)
-          state.buttons[action.slot] = value.currentState == XR_TRUE;
+          state.buttons[slot] = value.currentState == XR_TRUE;
         break;
       }
       case XR_ACTION_TYPE_FLOAT_INPUT:
       {
         XrActionStateFloat value = XrStruct<XrActionStateFloat>(XR_TYPE_ACTION_STATE_FLOAT);
         if (XR_SUCCEEDED(m_api.GetActionStateFloat(m_session, &info, &value)) && value.isActive)
-          state.triggers[action.slot] = std::clamp(value.currentState, 0.0f, 1.0f);
+          state.triggers[slot] = std::clamp(value.currentState, 0.0f, 1.0f);
         break;
       }
       case XR_ACTION_TYPE_VECTOR2F_INPUT:
       {
         XrActionStateVector2f value = XrStruct<XrActionStateVector2f>(XR_TYPE_ACTION_STATE_VECTOR2F);
         if (XR_SUCCEEDED(m_api.GetActionStateVector2f(m_session, &info, &value)) && value.isActive)
-          state.sticks[action.slot] = {std::clamp(value.currentState.x, -1.0f, 1.0f),
+          state.sticks[slot] = {std::clamp(value.currentState.x, -1.0f, 1.0f),
                                        std::clamp(value.currentState.y, -1.0f, 1.0f)};
         break;
       }
