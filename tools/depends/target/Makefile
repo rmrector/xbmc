@@ -63,6 +63,10 @@ ifeq ($(OS),android)
   DEPENDS += dummy-libxbmc libdovi libuuid
   PYMODULE_DEPS = dummy-libxbmc
   LIBUUID = libuuid
+
+  ifneq (,$(filter aarch64 x86_64,$(CPU)))
+    DEPENDS += edge264mvc
+  endif
 endif
 
 ifeq ($(OS),wasm)

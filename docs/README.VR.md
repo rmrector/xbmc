@@ -19,10 +19,11 @@ Follow [README.Windows.md](./README.Windows.md) (prerequisites, source, environm
 add the OpenXR options when configuring:
 
 ```
-cmake -G "Visual Studio 18 2026" -A x64 -T host=x64 -DENABLE_OPENXR=ON -DENABLE_INTERNAL_OPENXR=ON <path-to-xbmc>
+cmake -G "Visual Studio 18 2026" -A x64 -T host=x64 -DENABLE_OPENXR=ON -DENABLE_INTERNAL_OPENXR=ON -DENABLE_INTERNAL_EDGE264MVC=ON <path-to-xbmc>
 cmake --build . --config Release
 ```
 
+`ENABLE_INTERNAL_EDGE264MVC` enables [edge264-mvc](https://github.com/jens-duttke/edge264-mvc) to decode MVC 3D in MKV/MP4 files.
 `ENABLE_INTERNAL_OPENXR` downloads and builds the Khronos loader and installs `openxr_loader.dll`
 next to the executable. Use a Visual Studio generator that matches your installation (see the
 Windows guide). Run with the SteamVR (or another OpenXR) runtime active:
@@ -56,6 +57,8 @@ of the unpacked archive.
 
 The joystick add-on is needed for controller input: Kodi's VR gamepad is a virtual
 joystick that uses `peripheral.joystick`'s button map, as on Android.
+
+It includes [edge264-mvc](https://github.com/jens-duttke/edge264-mvc) to decode MVC 3D in MKV/MP4 files.
 
 ## Quest 2/3 (Android)
 

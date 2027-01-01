@@ -22,6 +22,9 @@
 #include "Video/AddonVideoCodec.h"
 #include "Video/DVDVideoCodec.h"
 #include "Video/DVDVideoCodecFFmpeg.h"
+#if defined(HAVE_EDGE264MVC)
+#include "Video/DVDVideoCodecEdge264MVC.h"
+#endif
 #include "addons/AddonProvider.h"
 #include "cores/VideoPlayer/DVDCodecs/DVDCodecs.h"
 #include "utils/StringUtils.h"
@@ -67,6 +70,16 @@ std::unique_ptr<CDVDVideoCodec> CDVDFactoryCodec::CreateVideoCodec(CDVDStreamInf
     }
     return nullptr;
   }
+
+#if defined(HAVE_EDGE264MVC)
+  // hardware decoders only decode the base view of MVC
+  if (CDVDVideoCodecEdge264MVC::Supports(hint))
+  {
+    pCodec = std::make_unique<CDVDVideoCodecEdge264MVC>(processInfo);
+    if (pCodec->Open(hint, options))
+      return pCodec;
+  }
+#endif
 
   // platform specific video decoders
   if (!(hint.codecOptions & CODEC_FORCE_SOFTWARE))

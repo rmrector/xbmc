@@ -1,11 +1,20 @@
 set(SOURCES AddonVideoCodec.cpp
             DVDVideoCodec.cpp
-            DVDVideoCodecFFmpeg.cpp)
+            DVDVideoCodecFFmpeg.cpp
+            MvcBitstream.cpp)
 
 set(HEADERS AddonVideoCodec.h
             DVDVideoCodec.h
             DVDVideoCodecFFmpeg.h
-            DVDVideoPP.h)
+            DVDVideoPP.h
+            MvcBitstream.h)
+
+if(TARGET ${APP_NAME_LC}::Edge264MVC)
+  list(APPEND SOURCES DVDVideoCodecEdge264MVC.cpp
+                      Edge264MvcApi.cpp)
+  list(APPEND HEADERS DVDVideoCodecEdge264MVC.h
+                      Edge264MvcApi.h)
+endif()
 
 if(TARGET ffmpeg::libpostproc)
   list(APPEND SOURCES DVDVideoPPFFmpeg.cpp)

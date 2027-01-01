@@ -1,0 +1,6 @@
+LIBNAME=edge264mvc
+VERSION=2.0.0
+ARCHIVE=$(LIBNAME)-$(VERSION).tar.gz
+FULL_URL=https://github.com/jens-duttke/edge264-mvc/archive/4da0fc1c2b1134e5aebb330ba4146d5e5e69f255.tar.gz
+SHA512=24eb45d0265ae827fb972109797b585af4dcee3c8b0b5b259f6af921683e466197de64f5ce72f3c1ad3827b31e831a56fcdfcae841e049b089e659e0aaa71825
+BYPRODUCT=libedge264mvc.a
